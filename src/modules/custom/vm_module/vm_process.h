@@ -6,12 +6,14 @@
 #define SIMPLEOS_VM_PROCESS_H
 
 #include "../../../lib/types.h"
+#include "vm_process_status.h"
 
 struct vm_process;
 
 struct vm_process* vm_process_create(const char16_t *name, const char* script);
 void vm_process_destroy(struct vm_process* this);
 
+enum vm_process_status vm_process_tick(struct vm_process* this);
 
 
 #endif //SIMPLEOS_VM_PROCESS_H

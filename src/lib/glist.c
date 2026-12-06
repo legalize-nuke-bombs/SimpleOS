@@ -48,6 +48,18 @@ void* glist_get(const struct glist *this, const uint64_t index) {
     }
     return this->data[index];
 }
+void* glist_front(const struct glist *this) {
+    if (this->count == 0) {
+        return NULL;
+    }
+    return this->data[0];
+}
+void* glist_back(const struct glist *this) {
+    if (this->count == 0) {
+        return NULL;
+    }
+    return this->data[this->count - 1];
+}
 
 uint64_t glist_capacity(const struct glist *this) {
     return this->capacity;
@@ -61,6 +73,12 @@ bool glist_empty(const struct glist *this) {
 
 void glist_clear(struct glist *this) {
     this->count = 0;
+}
+void glist_pop_back(struct glist *this) {
+    if (this->count == 0) {
+        return;
+    }
+    this->count--;
 }
 
 

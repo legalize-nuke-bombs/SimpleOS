@@ -36,5 +36,15 @@ static void vm_module_on_destroy() {
 
 
 static void vm_module_on_tick() {
-
+    for (uint64_t i = 0; i < glist_count(&vm_module.processes); i++) {
+        struct vm_process *process = glist_get(&vm_module.processes, i);
+        const enum vm_process_status status = vm_process_tick(process);
+        if (status != vm_process_status_running) {
+            vm_process_destroy(process);
+            struct vm_process *last = glist_back(&vm_module.processes);
+            glist_set(&vm_module.processes, i, last);
+            glist_pop_back(&vm_module.processes);
+            i--;
+        }
+    }
 }
