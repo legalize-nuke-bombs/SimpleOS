@@ -15,7 +15,11 @@ FetchContent_MakeAvailable(gnu_efi)
 
 add_executable(SimpleOS
         src/main.h
-        src/main.c)
+        src/main.c
+        src/core/engine.h
+        src/core/engine.c
+        src/core/engine_context.h
+        src/core/version.h)
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
 target_include_directories(SimpleOS SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")

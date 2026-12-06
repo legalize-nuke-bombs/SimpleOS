@@ -3,24 +3,19 @@
 //
 
 #include "main.h"
+#include "core/engine.h"
+#include "core/engine_context.h"
 
 
 EFI_STATUS EFIAPI efi_main(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table) {
-    (void)image_handle;
+    struct engine_context engine_context = {
+        .image_handle = image_handle,
+        .system_table = system_table,
+    };
 
-    SIMPLE_TEXT_OUTPUT_INTERFACE *out = system_table->ConOut;
-    out->ClearScreen(out);
-    out->OutputString(out, u"SimpleOS booted on AMD64 UEFI.\r\n");
-    out->OutputString(out, u"Press any key to return to the firmware.\r\n");
-
-    UINTN event_index;
-    EFI_INPUT_KEY key;
-    system_table->BootServices->WaitForEvent(
-        1,
-        &system_table->ConIn->WaitForKey,
-        &event_index
-    );
-    system_table->ConIn->ReadKeyStroke(system_table->ConIn, &key);
+    engine_create(&engine_context);
+    engine_run();
+    engine_destroy();
 
     return EFI_SUCCESS;
 }
