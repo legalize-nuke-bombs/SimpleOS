@@ -35,6 +35,9 @@ static void memory_module_on_destroy() {
 
 
 void* memory_module_alloc(const uint64_t size) {
+    if (memory_module.boot_services == NULL) {
+        return NULL;
+    }
     void *result = NULL;
     const EFI_STATUS status = memory_module.boot_services->AllocatePool(EfiLoaderData, size, &result);
     if (EFI_ERROR(status)) {
@@ -44,7 +47,7 @@ void* memory_module_alloc(const uint64_t size) {
     return result;
 }
 void memory_module_free(void *ptr) {
-    if (ptr == NULL) {
+    if (ptr == NULL || memory_module.boot_services == NULL) {
         return;
     }
     memory_module.boot_services->FreePool(ptr);
