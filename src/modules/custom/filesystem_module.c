@@ -59,42 +59,54 @@ static void filesystem_module_on_destroy() {
 }
 
 
-uint64_t filesystem_module_get_file_size(char16_t *path) {
+bool filesystem_module_get_file_size(char16_t *path, uint64_t *size) {
+    if (size == NULL) {
+        return false;
+    }
+    *size = 0;
     if (!filesystem_module.ok) {
-        return 0;
+        return false;
     }
     EFI_FILE_HANDLE file = NULL;
-    filesystem_module.root->Open(
+    EFI_STATUS status = filesystem_module.root->Open(
         filesystem_module.root,
         &file,
         path,
         EFI_FILE_MODE_READ,
         0
     );
-    if (file == NULL) {
-        return 0;
+    if (EFI_ERROR(status) || file == NULL) {
+        return false;
     }
-    uint64_t result;
-    file->SetPosition(file, 0xFFFFFFFFFFFFFFFF);
-    file->GetPosition(file, &result);
+    uint64_t result = 0;
+    status = file->SetPosition(file, 0xFFFFFFFFFFFFFFFF);
+    if (!EFI_ERROR(status)) {
+        status = file->GetPosition(file, &result);
+    }
     file->Close(file);
-    return result;
+    if (EFI_ERROR(status)) {
+        return false;
+    }
+    *size = result;
+    return true;
 }
-void filesystem_module_read_file(char16_t *path, char* buffer, uint64_t len) {
-    if (!filesystem_module.ok) {
-        return;
+bool filesystem_module_read_file(char16_t *path, void *buffer, const uint64_t len) {
+    if (!filesystem_module.ok || buffer == NULL) {
+        return false;
     }
     EFI_FILE_HANDLE file = NULL;
-    filesystem_module.root->Open(
+    EFI_STATUS status = filesystem_module.root->Open(
         filesystem_module.root,
         &file,
         path,
         EFI_FILE_MODE_READ,
         0
     );
-    if (file == NULL) {
-        return;
+    if (EFI_ERROR(status) || file == NULL) {
+        return false;
     }
-    file->Read(file, &len, buffer);
+    UINTN read_size = len;
+    status = file->Read(file, &read_size, buffer);
     file->Close(file);
+    return !EFI_ERROR(status) && read_size == len;
 }

@@ -92,17 +92,30 @@ static void console_module_handle_key_pressed(void *listener, void *context) {
 
 static void console_module_parse_line() {
     console_module.line[console_module.line_len] = '\0';
-    const uint64_t size = filesystem_module_get_file_size(console_module.line);
+    uint64_t size = 0;
+    if (!filesystem_module_get_file_size(console_module.line, &size)) {
+        efi_printer_module_println("Failed to get file size");
+        return;
+    }
     if (size == 0) {
-        efi_printer_module_println("Your file is empty or does not exist");
+        efi_printer_module_println("File is empty");
         return;
     }
     if (size > 16 * 1024) {
         efi_printer_module_println("Your file is too big lil bro");
         return;
     }
-    char* buffer = malloc(sizeof(char) * size);
-    filesystem_module_read_file(console_module.line, buffer, size);
+    char* buffer = malloc(size + 1);
+    if (buffer == NULL) {
+        efi_printer_module_println("Not enough memory");
+        return;
+    }
+    if (!filesystem_module_read_file(console_module.line, buffer, size)) {
+        efi_printer_module_println("Failed to read file");
+        free(buffer);
+        return;
+    }
+    buffer[size] = '\0';
     efi_printer_module_println("Here is your file content:");
     efi_printer_module_println(buffer);
     free(buffer);
