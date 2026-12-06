@@ -24,6 +24,7 @@ void engine_run() {
     for (;;) {
         module_manager_tick();
     }
+    module_manager_stop();
 }
 
 

@@ -23,6 +23,11 @@ void module_start(const struct module *module) {
         module->vtable->on_start();
     }
 }
+void module_stop(const struct module *module) {
+    if (module->vtable->on_stop) {
+        module->vtable->on_stop();
+    }
+}
 
 void module_tick(const struct module *module) {
     if (module->vtable->on_tick) {

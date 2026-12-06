@@ -3,10 +3,10 @@
 //
 
 #include "keyboard_module.h"
-
 #include "efi_printer_module.h"
 #include "../../core/engine_context.h"
 #include "../../core/engine.h"
+#include "../../lib/saction.h"
 
 
 static void keyboard_module_on_create();
@@ -24,6 +24,7 @@ struct keyboard_module {
     struct module base;
     EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL *input;
     bool ok;
+    struct saction on_key_pressed;
 } keyboard_module;
 
 
@@ -37,20 +38,30 @@ static void keyboard_module_on_create() {
         return;
     }
     keyboard_module.ok = true;
+    keyboard_module.on_key_pressed = saction_create();
 }
 static void keyboard_module_on_destroy() {
-
+    saction_destroy(&keyboard_module.on_key_pressed);
 }
 
 static void keyboard_module_on_tick() {
-    if (!keyboard_module.ok) {
+    if (!keyboard_module.ok || !saction_has_subscribers(&keyboard_module.on_key_pressed)) {
         return;
     }
-    EFI_KEY_DATA key = {0};
-    const EFI_STATUS status = keyboard_module.input->ReadKeyStrokeEx(keyboard_module.input, &key);
-    if (EFI_ERROR(status)) {
-        return;
+    while (true) {
+        struct keyboard_module_on_key_pressed_callback_data callback_data = {
+            .key = {0}
+        };
+        const EFI_STATUS status = keyboard_module.input->ReadKeyStrokeEx(keyboard_module.input, &callback_data.key);
+        if (EFI_ERROR(status)) {
+            break;
+        }
+        saction_invoke(&keyboard_module.on_key_pressed, &callback_data);
     }
 }
 
+
+struct saction* keyboard_module_get_on_key_pressed() {
+    return &keyboard_module.on_key_pressed;
+}
 

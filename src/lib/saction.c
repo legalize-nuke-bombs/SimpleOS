@@ -1,0 +1,55 @@
+//
+// Created by nikita on 06.12.2026.
+//
+
+
+#include "saction.h"
+
+
+struct saction saction_create() {
+    const struct saction this = {};
+    return this;
+}
+void saction_destroy(struct saction *this) {
+
+}
+
+void saction_invoke(const struct saction *this, void *context) {
+    for (uint16_t i = 0; i < this->methods_count; i++) {
+        const struct saction_method *action_method = &this->methods[i];
+        action_method->f(action_method->listener, context);
+    }
+}
+
+bool saction_subscribe(struct saction* this, void *listener, void (*f)(void *listener, void *context)) {
+    if (this->methods_count >= SACTION_SIZE) {
+        return false;
+    }
+    this->methods[this->methods_count] = (struct saction_method){
+        .listener = listener,
+        .f = f,
+    };
+    this->methods_count++;
+    return true;
+}
+bool saction_unsubscribe(struct saction *this, void *listener) {
+    bool any = false;
+    for (uint16_t i = 0; i < this->methods_count; i++) {
+        const struct saction_method action_method = this->methods[i];
+        if (action_method.listener == listener) {
+            this->methods[i] = this->methods[this->methods_count - 1];
+            this->methods_count--;
+            i--;
+            any = true;
+        }
+    }
+    return any;
+}
+
+
+uint16_t saction_subscribers_count(const struct saction *this) {
+    return this->methods_count;
+}
+bool saction_has_subscribers(const struct saction *this) {
+    return this->methods_count > 0;
+}

@@ -62,6 +62,12 @@ void module_manager_start() {
         module_start(module);
     }
 }
+void module_manager_stop() {
+    for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
+        const struct module* module = module_manager.modules[i];
+        module_stop(module);
+    }
+}
 
 
 void module_manager_tick() {
