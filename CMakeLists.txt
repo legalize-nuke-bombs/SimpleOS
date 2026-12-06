@@ -26,7 +26,9 @@ add_executable(SimpleOS
         src/modules/module_manager.c
         src/lib/types.h
         src/modules/custom/efi_printer_module.h
-        src/modules/custom/efi_printer_module.c)
+        src/modules/custom/efi_printer_module.c
+        src/modules/custom/keyboard_module.h
+        src/modules/custom/keyboard_module.c)
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
 target_include_directories(SimpleOS SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")

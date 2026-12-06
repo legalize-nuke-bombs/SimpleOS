@@ -7,23 +7,29 @@
 #include "module.h"
 #include "../lib/types.h"
 #include "custom/efi_printer_module.h"
+#include "custom/keyboard_module.h"
 
 
 #define MAX_MODULE_NUM 128
+#define MAX_TICKABLE_COUNT 16
 
 
 static struct module_manager {
     struct module* modules[MAX_MODULE_NUM];
     uint16_t modules_count;
+
+    struct module* tickable[MAX_MODULE_NUM];
+    uint16_t tickable_count;
 } module_manager;
 
 
-static bool module_manager_try_capture(struct module* module);
+static bool module_manager_try_register(void *module, const struct module_vtable *module_vtable);
 
 
 
 void module_manager_create() {
-    module_manager_try_capture(module_create((struct module*)&efi_printer_module, &efi_printer_module_vtable));
+    module_manager_try_register(&efi_printer_module, &efi_printer_module_vtable);
+    module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
 }
 void module_manager_destroy() {
     for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
@@ -35,15 +41,25 @@ void module_manager_destroy() {
 
 
 
-
-
-
-static bool module_manager_try_capture(struct module* module) {
+static bool module_manager_try_register(void *module, const struct module_vtable *module_vtable) {
     if (module_manager.modules_count >= MAX_MODULE_NUM) {
-        module_destroy(module);
         return false;
     }
-    module_manager.modules[module_manager.modules_count] = module;
+    module_manager.modules[module_manager.modules_count] = module_create(module, module_vtable);
     module_manager.modules_count++;
+    if (module_is_tickable(module) && module_manager.tickable_count < MAX_TICKABLE_COUNT) {
+        module_manager.tickable[module_manager.tickable_count] = module;
+        module_manager.tickable_count++;
+    }
     return true;
+}
+
+
+
+
+void module_manager_tick() {
+    for (uint16_t i = 0; i < module_manager.tickable_count; i++) {
+        const struct module* module = module_manager.tickable[i];
+        module_tick(module);
+    }
 }

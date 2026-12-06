@@ -29,15 +29,9 @@ void engine_run() {
     efi_printer_module_println("Press any key to exit");
     efi_printer_module_flush();
 
-    const EFI_SYSTEM_TABLE *system_table = engine.context->system_table;
-    UINTN event_index;
-    EFI_INPUT_KEY key;
-    system_table->BootServices->WaitForEvent(
-        1,
-        &system_table->ConIn->WaitForKey,
-        &event_index
-    );
-    system_table->ConIn->ReadKeyStroke(system_table->ConIn, &key);
+    for (;;) {
+        module_manager_tick();
+    }
 }
 
 

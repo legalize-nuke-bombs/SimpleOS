@@ -8,4 +8,6 @@
 void module_manager_create();
 void module_manager_destroy();
 
+void module_manager_tick();
+
 #endif //SIMPLEOS_MODULE_MANAGER_H

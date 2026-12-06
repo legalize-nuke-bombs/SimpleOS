@@ -17,3 +17,12 @@ void module_destroy(const struct module *module) {
         module->vtable->on_destroy();
     }
 }
+
+void module_tick(const struct module *module) {
+    if (module->vtable->on_tick) {
+        module->vtable->on_tick();
+    }
+}
+bool module_is_tickable(const struct module *module) {
+    return module->vtable->on_tick;
+}
