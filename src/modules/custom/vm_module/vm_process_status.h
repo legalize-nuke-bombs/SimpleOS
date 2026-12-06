@@ -2,13 +2,21 @@
 // Created by nikita on 07.12.2026.
 //
 
-#ifndef SIMPLEOS_VM_PROCESS_STATUS_H
-#define SIMPLEOS_VM_PROCESS_STATUS_H
+#ifndef SIMPLEOS_VM_PROCESS_STATE_H
+#define SIMPLEOS_VM_PROCESS_STATE_H
+
+#include "../../../lib/types.h"
 
 enum vm_process_status {
     vm_process_status_compile_error,
     vm_process_status_running,
-    vm_process_status_finished
+    vm_process_status_done
 };
 
-#endif //SIMPLEOS_VM_PROCESS_STATUS_H
+struct vm_process_state {
+    enum vm_process_status status;
+    uint64_t exit_code;
+};
+
+
+#endif //SIMPLEOS_VM_PROCESS_STATE_H

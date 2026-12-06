@@ -27,6 +27,13 @@ void vm_process_destroy(struct vm_process* this) {
 }
 
 
-enum vm_process_status vm_process_tick(struct vm_process* this) {
-    return vm_process_status_running;
+struct vm_process_state vm_process_tick(struct vm_process* this) {
+    const struct vm_process_state state = {
+        .status = vm_process_status_running
+    };
+    return state;
+}
+
+const char16_t* vm_process_get_name(const struct vm_process* this) {
+    return this->name;
 }
