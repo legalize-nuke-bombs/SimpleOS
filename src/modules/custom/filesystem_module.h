@@ -6,8 +6,12 @@
 #define SIMPLEOS_FILESYSTEM_MODULE_H
 
 #include "../module.h"
+#include "../../lib/types.h"
 
 extern const struct module_vtable filesystem_module_vtable;
 extern struct filesystem_module filesystem_module;
+
+uint64_t filesystem_get_file_size(char16_t *path);
+void filesystem_read_file(char16_t *path, char* buffer, uint64_t len);
 
 #endif //SIMPLEOS_FILESYSTEM_MODULE_H

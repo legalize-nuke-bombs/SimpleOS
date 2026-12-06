@@ -52,5 +52,49 @@ static void filesystem_module_on_create() {
     filesystem_module.ok = true;
 }
 static void filesystem_module_on_destroy() {
+    if (filesystem_module.root) {
+        filesystem_module.root->Close(filesystem_module.root);
+        filesystem_module.root = NULL;
+    }
+}
 
+
+uint64_t filesystem_get_file_size(char16_t *path) {
+    if (!filesystem_module.ok) {
+        return 0;
+    }
+    EFI_FILE_HANDLE file = NULL;
+    filesystem_module.root->Open(
+        filesystem_module.root,
+        &file,
+        path,
+        EFI_FILE_MODE_READ,
+        0
+    );
+    if (file == NULL) {
+        return 0;
+    }
+    uint64_t result;
+    file->SetPosition(file, 0xFFFFFFFFFFFFFFFF);
+    file->GetPosition(file, &result);
+    file->Close(file);
+    return result;
+}
+void filesystem_read_file(char16_t *path, char* buffer, uint64_t len) {
+    if (!filesystem_module.ok) {
+        return;
+    }
+    EFI_FILE_HANDLE file = NULL;
+    filesystem_module.root->Open(
+        filesystem_module.root,
+        &file,
+        path,
+        EFI_FILE_MODE_READ,
+        0
+    );
+    if (file == NULL) {
+        return;
+    }
+    file->Read(file, &len, buffer);
+    file->Close(file);
 }
