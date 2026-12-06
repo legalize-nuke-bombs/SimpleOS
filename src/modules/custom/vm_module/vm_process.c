@@ -29,7 +29,8 @@ void vm_process_destroy(struct vm_process* this) {
 
 struct vm_process_state vm_process_tick(struct vm_process* this) {
     const struct vm_process_state state = {
-        .status = vm_process_status_running
+        .status = vm_process_status_done,
+        .exit_code = 993
     };
     return state;
 }

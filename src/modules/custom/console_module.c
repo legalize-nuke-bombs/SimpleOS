@@ -9,6 +9,7 @@
 #include "../../core/version.h"
 #include "../../lib/saction.h"
 #include "../../lib/memory.h"
+#include "vm_module/vm_module.h"
 
 
 #define CONSOLE_MODULE_MAX_LINE_LEN 256
@@ -116,7 +117,6 @@ static void console_module_parse_line() {
         return;
     }
     buffer[size] = '\0';
-    efi_printer_module_println("Here is your file content:");
-    efi_printer_module_println(buffer);
+    vm_module_start_process(console_module.line, buffer);
     free(buffer);
 }

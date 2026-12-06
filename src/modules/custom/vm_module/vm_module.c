@@ -35,6 +35,12 @@ static void vm_module_on_destroy() {
     glist_destroy(&vm_module.processes);
 }
 
+void vm_module_start_process(const char16_t* name, const char* script) {
+    if (glist_add(&vm_module.processes, NULL)) {
+        glist_set_back(&vm_module.processes, vm_process_create(name, script));
+    }
+}
+
 
 
 static void vm_module_on_tick() {

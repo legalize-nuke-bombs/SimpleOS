@@ -41,6 +41,20 @@ bool glist_set(const struct glist *this, const uint64_t index, void *element) {
     this->data[index] = element;
     return true;
 }
+bool glist_set_front(const struct glist *this, void *element) {
+    if (this->count == 0) {
+        return false;
+    }
+    this->data[0] = element;
+    return true;
+}
+bool glist_set_back(const struct glist *this, void *element) {
+    if (this->count == 0) {
+        return false;
+    }
+    this->data[this->count] = element;
+    return true;
+}
 
 void* glist_get(const struct glist *this, const uint64_t index) {
     if (index >= this->count) {
