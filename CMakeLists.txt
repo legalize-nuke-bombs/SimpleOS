@@ -43,7 +43,12 @@ add_executable(SimpleOS
         src/modules/custom/filesystem_module.c
         src/modules/custom/logger_module.h
         src/modules/custom/logger_module.c
-        src/modules/module_status.h)
+        src/modules/module_status.h
+        src/modules/custom/vm_module/vm_module.h
+        src/modules/custom/vm_module/vm_module.c
+        src/modules/custom/vm_module/vm_process.h
+        src/modules/custom/vm_module/vm_process.c
+)
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
 target_include_directories(SimpleOS SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")
