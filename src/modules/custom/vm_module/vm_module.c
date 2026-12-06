@@ -4,9 +4,7 @@
 
 #include "vm_module.h"
 #include "vm_process.h"
-#include "../efi_printer_module.h"
 #include "../../../lib/glist.h"
-#include "../../../lib/string.h"
 
 static void vm_module_on_create();
 static void vm_module_on_destroy();
@@ -35,9 +33,9 @@ static void vm_module_on_destroy() {
     glist_destroy(&vm_module.processes);
 }
 
-void vm_module_start_process(const char16_t* name, const char* script, void (*handle_finished)(const struct vm_process_state *state)) {
+void vm_module_start_process(const char16_t* name, const char* script, void (*handle_output)(char c), void (*handle_finished)(const struct vm_process_state *state)) {
     if (glist_add(&vm_module.processes, NULL)) {
-        glist_set_back(&vm_module.processes, vm_process_create(name, script, handle_finished));
+        glist_set_back(&vm_module.processes, vm_process_create(name, script, handle_output, handle_finished));
         return;
     }
     if (handle_finished) {

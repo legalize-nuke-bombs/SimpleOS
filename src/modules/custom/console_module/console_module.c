@@ -51,6 +51,7 @@ static void console_module_on_destroy() {
 static void console_module_wait_input();
 static void console_module_handle_key_pressed(void *listener, void *context);
 static void console_module_execute();
+static void console_module_handle_process_output(char c);
 static void console_module_handle_process_finished(const struct vm_process_state *process_state);
 
 static void console_module_on_start() {
@@ -138,8 +139,13 @@ static void console_module_execute() {
     }
     buffer[size] = '\0';
     console_module.state.status = console_status_execution;
-    vm_module_start_process(console_module.input, buffer, console_module_handle_process_finished);
+    vm_module_start_process(console_module.input, buffer, console_module_handle_process_output, console_module_handle_process_finished);
     free(buffer);
+}
+
+static void console_module_handle_process_output(const char c) {
+    efi_printer_module_put_char(c);
+    efi_printer_module_flush();
 }
 
 static void console_module_handle_process_finished(const struct vm_process_state *process_state) {
@@ -150,7 +156,7 @@ static void console_module_handle_process_finished(const struct vm_process_state
         case vm_process_status_compile_error:
             efi_printer_module_println("Process finished due to a compilation error");
             break;
-        case vm_process_status_done:
+        case vm_process_status_finished:
             efi_printer_module_print("Process finished with exit code ");
             char buffer[32];
             string_from_uint64_t(process_state->exit_code, buffer);

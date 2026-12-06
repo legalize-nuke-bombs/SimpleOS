@@ -12,7 +12,7 @@ enum vm_process_status {
     vm_process_status_compiling,
     vm_process_status_compile_error,
     vm_process_status_running,
-    vm_process_status_done
+    vm_process_status_finished
 };
 
 struct vm_process_state {

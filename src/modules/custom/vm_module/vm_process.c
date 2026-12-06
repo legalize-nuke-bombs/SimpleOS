@@ -13,20 +13,21 @@ struct vm_process {
     char16_t *name;
 
     struct vm_process_state state;
+    void (*handle_output)(char c);
     void (*handle_finished)(const struct vm_process_state *state);
 
     sstack64 stack;
 };
 
 
-struct vm_process* vm_process_create(const char16_t *name, const char *script, void (*handle_finished)(const struct vm_process_state *state)) {
+struct vm_process* vm_process_create(const char16_t *name, const char *script, void (*handle_output)(char c), void (*handle_finished)(const struct vm_process_state *state)) {
     struct vm_process* this = calloc(sizeof(struct vm_process));
     this->name = strdup16(name);
 
     this->state = (struct vm_process_state){
-        .status = vm_process_status_done,
-        .exit_code = 993
+        .status = vm_process_status_running,
     };
+    this->handle_output = handle_output;
     this->handle_finished = handle_finished;
 
     this->stack = sstack64_create();
@@ -41,7 +42,16 @@ void vm_process_destroy(struct vm_process* this) {
 }
 
 
-struct vm_process_state vm_process_tick(const struct vm_process* this) {
+struct vm_process_state vm_process_tick(struct vm_process* this) {
+    this->state = (struct vm_process_state){
+        .status = vm_process_status_finished,
+        .exit_code = 7777
+    };
+    const char* message = "hello (:\n";
+    while (*message != '\0') {
+        this->handle_output(*message);
+        message++;
+    }
     return this->state;
 }
 
