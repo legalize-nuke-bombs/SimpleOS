@@ -18,6 +18,12 @@ void module_destroy(const struct module *module) {
     }
 }
 
+void module_start(const struct module *module) {
+    if (module->vtable->on_start) {
+        module->vtable->on_start();
+    }
+}
+
 void module_tick(const struct module *module) {
     if (module->vtable->on_tick) {
         module->vtable->on_tick();

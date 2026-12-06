@@ -6,6 +6,7 @@
 
 #include "module.h"
 #include "../lib/types.h"
+#include "custom/console_module.h"
 #include "custom/efi_printer_module.h"
 #include "custom/keyboard_module.h"
 
@@ -30,6 +31,7 @@ static bool module_manager_try_register(void *module, const struct module_vtable
 void module_manager_create() {
     module_manager_try_register(&efi_printer_module, &efi_printer_module_vtable);
     module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
+    module_manager_try_register(&console_module, &console_module_vtable);
 }
 void module_manager_destroy() {
     for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
@@ -54,7 +56,12 @@ static bool module_manager_try_register(void *module, const struct module_vtable
     return true;
 }
 
-
+void module_manager_start() {
+    for (uint16_t i = 0; i < module_manager.modules_count; i++) {
+        const struct module* module = module_manager.modules[i];
+        module_start(module);
+    }
+}
 
 
 void module_manager_tick() {

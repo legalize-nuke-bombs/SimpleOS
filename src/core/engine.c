@@ -3,10 +3,7 @@
 //
 
 #include "engine.h"
-#include "engine_context.h"
-#include "version.h"
 #include "../modules/module_manager.h"
-#include "../modules/custom/efi_printer_module.h"
 
 
 static struct engine {
@@ -23,12 +20,7 @@ void engine_destroy() {
 }
 
 void engine_run() {
-    efi_printer_module_clear();
-    efi_printer_module_println("SimpleOS");
-    efi_printer_module_println(VERSION_STR);
-    efi_printer_module_println("Press any key to exit");
-    efi_printer_module_flush();
-
+    module_manager_start();
     for (;;) {
         module_manager_tick();
     }
