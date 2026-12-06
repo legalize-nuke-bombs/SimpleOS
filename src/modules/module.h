@@ -18,13 +18,15 @@ struct module {
     const struct module_vtable *vtable;
 };
 
-struct module* module_create(struct module *module, const struct module_vtable *vtable);
-void module_destroy(const struct module *module);
+struct module* module_create(struct module *this, const struct module_vtable *vtable);
+void module_destroy(const struct module *this);
 
-void module_start(const struct module *module);
-void module_stop(const struct module *module);
+void module_start(const struct module *this);
+void module_stop(const struct module *this);
 
-void module_tick(const struct module *module);
-bool module_is_tickable(const struct module *module);
+void module_tick(const struct module *this);
+bool module_is_tickable(const struct module *this);
+
+const char* module_get_name(const struct module *this);
 
 #endif //SIMPLEOS_MODULE_H
