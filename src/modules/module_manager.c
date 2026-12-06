@@ -12,11 +12,12 @@
 #include "custom/memory_module.h"
 
 
-#define MAX_MODULE_NUM 128
-#define MAX_TICKABLE_COUNT 16
+#define MAX_MODULE_NUM 256
+#define MAX_TICKABLE_COUNT 128
 
 
 static struct module_manager {
+    // Engine modules are stored on stack instead of memory because work with memory requires memory_module
     struct module* modules[MAX_MODULE_NUM];
     uint16_t modules_count;
 
