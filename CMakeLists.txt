@@ -1,0 +1,43 @@
+cmake_minimum_required(VERSION 4.3)
+project(SimpleOS C)
+
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+include(FetchContent)
+FetchContent_Declare(
+    gnu_efi
+    GIT_REPOSITORY https://github.com/ncroxon/gnu-efi.git
+    GIT_TAG 4.0.4
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(gnu_efi)
+
+add_executable(SimpleOS
+        main.h
+        main.c)
+
+target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
+target_include_directories(SimpleOS SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")
+target_compile_options(SimpleOS PRIVATE
+    -ffreestanding
+    -fno-stack-protector
+    -fno-stack-check
+    -mno-red-zone
+    -Wall
+    -Wextra
+    $<$<CONFIG:Release>:-O2>
+)
+target_link_options(SimpleOS PRIVATE
+    -nostdlib
+    -Wl,--entry,efi_main
+    -Wl,--subsystem,10
+    $<$<CONFIG:Release>:-O2>
+)
+
+set_target_properties(SimpleOS PROPERTIES
+    PREFIX ""
+    SUFFIX ".EFI"
+    OUTPUT_NAME "BOOTX64"
+    INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE
+)
