@@ -32,7 +32,7 @@ static void keyboard_module_on_create() {
     const struct engine_context *context = engine_get_context();
     const EFI_SYSTEM_TABLE *system_table = context->system_table;
     const EFI_BOOT_SERVICES *boot_services = system_table->BootServices;
-    static EFI_GUID input_ex_guid = EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL_GUID;
+    EFI_GUID input_ex_guid = EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL_GUID;
     const EFI_STATUS status = boot_services->LocateProtocol(&input_ex_guid, NULL, (VOID**)&keyboard_module.input);
     if (EFI_ERROR(status)) {
         return;

@@ -38,7 +38,9 @@ add_executable(SimpleOS
         src/lib/memory.h
         src/lib/memory.c
         src/lib/glist.h
-        src/lib/glist.c)
+        src/lib/glist.c
+        src/modules/custom/filesystem_module.h
+        src/modules/custom/filesystem_module.c)
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
 target_include_directories(SimpleOS SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")
