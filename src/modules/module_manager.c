@@ -18,12 +18,12 @@ static struct module_manager {
 } module_manager;
 
 
-static bool module_manager_try_register(struct module* module);
+static bool module_manager_try_capture(struct module* module);
 
 
 
 void module_manager_create() {
-    module_manager_try_register(module_create((struct module*)&efi_printer_module, &efi_printer_module_vtable));
+    module_manager_try_capture(module_create((struct module*)&efi_printer_module, &efi_printer_module_vtable));
 }
 void module_manager_destroy() {
     for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
@@ -38,8 +38,9 @@ void module_manager_destroy() {
 
 
 
-static bool module_manager_try_register(struct module* module) {
+static bool module_manager_try_capture(struct module* module) {
     if (module_manager.modules_count >= MAX_MODULE_NUM) {
+        module_destroy(module);
         return false;
     }
     module_manager.modules[module_manager.modules_count] = module;

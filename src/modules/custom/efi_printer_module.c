@@ -12,6 +12,7 @@
 static void efi_printer_module_on_create();
 static void efi_printer_module_on_destroy();
 const struct module_vtable efi_printer_module_vtable = {
+    .name = "efi_printer_module",
     .on_create = efi_printer_module_on_create,
     .on_destroy = efi_printer_module_on_destroy
 };
