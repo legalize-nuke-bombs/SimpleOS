@@ -23,7 +23,7 @@ typedef __CHAR32_TYPE__ char32_t;
 
 #ifndef NULL
     #define NULL (void*)0
-#elif
+#endif
 
 
 #endif //SIMPLEOS_TYPES_H

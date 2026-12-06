@@ -35,7 +35,7 @@ static void memory_module_on_destroy() {
 
 
 void* memory_module_alloc(const uint64_t size) {
-    auto *result = NULL;
+    void *result = NULL;
     const EFI_STATUS status = memory_module.boot_services->AllocatePool(EfiLoaderData, size, &result);
     if (EFI_ERROR(status)) {
         return NULL;
