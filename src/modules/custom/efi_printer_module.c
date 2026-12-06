@@ -12,7 +12,7 @@
 static void efi_printer_module_on_create();
 static void efi_printer_module_on_destroy();
 const struct module_vtable efi_printer_module_vtable = {
-    .name = "efi_printer_module",
+    .name = "efi_printer",
     .on_create = efi_printer_module_on_create,
     .on_destroy = efi_printer_module_on_destroy
 };
@@ -39,11 +39,11 @@ void efi_printer_module_clear() {
     efi_printer_module.out->ClearScreen(efi_printer_module.out);
 }
 void efi_printer_module_flush() {
-    if (efi_printer_module.buffer_len == 0) {
+    if (efi_printer_module.buffer_len == 0 || (efi_printer_module.out == NULL && efi_printer_module.buffer_len + 1 < EFI_PRINTER_MODULE_BUFFER_SIZE)) {
         return;
     }
     efi_printer_module.buffer[efi_printer_module.buffer_len] = '\0';
-    efi_printer_module.out->OutputString(efi_printer_module.out, efi_printer_module.buffer);
+    if (efi_printer_module.out) efi_printer_module.out->OutputString(efi_printer_module.out, efi_printer_module.buffer);
     efi_printer_module.buffer_len = 0;
 }
 

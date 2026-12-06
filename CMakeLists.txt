@@ -40,7 +40,10 @@ add_executable(SimpleOS
         src/lib/glist.h
         src/lib/glist.c
         src/modules/custom/filesystem_module.h
-        src/modules/custom/filesystem_module.c)
+        src/modules/custom/filesystem_module.c
+        src/modules/custom/logger_module.h
+        src/modules/custom/logger_module.c
+        src/modules/module_status.h)
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
 target_include_directories(SimpleOS SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")

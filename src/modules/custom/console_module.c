@@ -17,7 +17,7 @@ static void console_module_on_destroy();
 static void console_module_on_start();
 static void console_module_on_stop();
 const struct module_vtable console_module_vtable = {
-    .name = "console_module",
+    .name = "console",
     .on_create = console_module_on_create,
     .on_destroy = console_module_on_destroy,
     .on_start = console_module_on_start,

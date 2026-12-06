@@ -10,6 +10,7 @@
 #include "custom/efi_printer_module.h"
 #include "custom/filesystem_module.h"
 #include "custom/keyboard_module.h"
+#include "custom/logger_module.h"
 #include "custom/memory_module.h"
 
 
@@ -18,7 +19,6 @@
 
 
 static struct module_manager {
-    // Engine modules are stored on stack instead of memory because work with memory requires memory_module
     struct module* modules[MAX_MODULE_NUM];
     uint16_t modules_count;
 
@@ -27,20 +27,24 @@ static struct module_manager {
 } module_manager;
 
 
+static void module_manager_report_module_progress(const char *module_name, const char *verb);
 static bool module_manager_try_register(void *module, const struct module_vtable *module_vtable);
 
 
 
 void module_manager_create() {
     module_manager_try_register(&efi_printer_module, &efi_printer_module_vtable);
+    module_manager_try_register(&logger_module, &logger_module_vtable);
     module_manager_try_register(&memory_module, &memory_module_vtable);
     module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
-    module_manager_try_register(&console_module, &console_module_vtable);
     module_manager_try_register(&filesystem_module, &filesystem_module_vtable);
+
+    module_manager_try_register(&console_module, &console_module_vtable);
 }
 void module_manager_destroy() {
     for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
-        const struct module* module = module_manager.modules[i];
+        struct module* module = module_manager.modules[i];
+        module_manager_report_module_progress(module_get_name(module), "destroying");
         module_destroy(module);
     }
     module_manager.modules_count = 0;
@@ -48,10 +52,13 @@ void module_manager_destroy() {
 
 
 
+
+
 static bool module_manager_try_register(void *module, const struct module_vtable *module_vtable) {
     if (module_manager.modules_count >= MAX_MODULE_NUM) {
         return false;
     }
+    module_manager_report_module_progress(module_vtable->name, "creating");
     module_manager.modules[module_manager.modules_count] = module_create(module, module_vtable);
     module_manager.modules_count++;
     if (module_is_tickable(module) && module_manager.tickable_count < MAX_TICKABLE_COUNT) {
@@ -63,13 +70,15 @@ static bool module_manager_try_register(void *module, const struct module_vtable
 
 void module_manager_start() {
     for (uint16_t i = 0; i < module_manager.modules_count; i++) {
-        const struct module* module = module_manager.modules[i];
+        struct module* module = module_manager.modules[i];
+        module_manager_report_module_progress(module_get_name(module), "starting");
         module_start(module);
     }
 }
 void module_manager_stop() {
     for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
-        const struct module* module = module_manager.modules[i];
+        struct module* module = module_manager.modules[i];
+        module_manager_report_module_progress(module_get_name(module), "stopping");
         module_stop(module);
     }
 }
@@ -80,4 +89,15 @@ void module_manager_tick() {
         const struct module* module = module_manager.tickable[i];
         module_tick(module);
     }
+}
+
+
+
+static void module_manager_report_module_progress(const char *module_name, const char *verb) {
+    logger_module_log("Module `");
+    logger_module_log(module_name);
+    logger_module_log("` is ");
+    logger_module_log(verb);
+    logger_module_log("...\n");
+    logger_module_flush();
 }

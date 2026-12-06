@@ -11,7 +11,7 @@
 static void memory_module_on_create();
 static void memory_module_on_destroy();
 const struct module_vtable memory_module_vtable = {
-    .name = "memory_module",
+    .name = "memory",
     .on_create = memory_module_on_create,
     .on_destroy = memory_module_on_destroy
 };
