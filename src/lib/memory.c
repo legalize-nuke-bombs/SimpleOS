@@ -25,11 +25,29 @@ void free(void *ptr) {
 
 
 
-void memset(void *ptr, const uint8_t value, const uint64_t size) {
-    // TODO If performance will be important, it is probably better to rewrite it with uint64_t
-    uint8_t *ptr8 = ptr;
-    for (uint64_t i = 0; i < size; i++) {
-        *ptr8 = value;
-        ptr8++;
+void memset(void *ptr, const uint8_t value, uint64_t size) {
+    uint8_t *p = ptr;
+    const uint64_t val64 = (uint64_t)value * 0x0101010101010101ULL;
+    while (size >= 8) {
+        *(uint64_t*)p = val64;
+        p += 8;
+        size -= 8;
     }
+    while (size--) {
+        *p++ = value;
+    }
+}
+void* memcpy(void* dest, const void* src, uint64_t n) {
+    uint8_t* d = dest;
+    const uint8_t* s = src;
+    while (n >= 8) {
+        *(uint64_t*)d = *(const uint64_t*)s;
+        d += 8;
+        s += 8;
+        n -= 8;
+    }
+    while (n--) {
+        *d++ = *s++;
+    }
+    return dest;
 }

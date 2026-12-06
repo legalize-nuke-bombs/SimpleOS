@@ -48,6 +48,8 @@ add_executable(SimpleOS
         src/modules/custom/vm_module/vm_module.c
         src/modules/custom/vm_module/vm_process.h
         src/modules/custom/vm_module/vm_process.c
+        src/lib/string.h
+        src/lib/string.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

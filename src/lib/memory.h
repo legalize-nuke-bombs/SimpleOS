@@ -15,5 +15,6 @@ void free(void *ptr);
 
 
 void memset(void *ptr, uint8_t value, uint64_t size);
+void* memcpy(void* dest, const void* src, uint64_t n);
 
 #endif //SIMPLEOS_MEMORY_H
