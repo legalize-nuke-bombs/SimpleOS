@@ -8,6 +8,8 @@
 #include "../../../lib/types.h"
 
 enum vm_process_status {
+    vm_process_status_vm_error,
+    vm_process_status_compiling,
     vm_process_status_compile_error,
     vm_process_status_running,
     vm_process_status_done

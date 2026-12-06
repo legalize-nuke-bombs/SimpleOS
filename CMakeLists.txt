@@ -29,8 +29,8 @@ add_executable(SimpleOS
         src/modules/custom/efi_printer_module.c
         src/modules/custom/keyboard_module.h
         src/modules/custom/keyboard_module.c
-        src/modules/custom/console_module.h
-        src/modules/custom/console_module.c
+        src/modules/custom/console_module/console_module.h
+        src/modules/custom/console_module/console_module.c
         src/lib/saction.h
         src/lib/saction.c
         src/modules/custom/memory_module.h
@@ -52,6 +52,7 @@ add_executable(SimpleOS
         src/lib/string.c
         src/lib/sstack.h
         src/modules/custom/vm_module/vm_process_state.h
+        src/modules/custom/console_module/console_state.h
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

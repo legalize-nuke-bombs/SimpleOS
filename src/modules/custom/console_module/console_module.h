@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_CONSOLE_MODULE_H
 #define SIMPLEOS_CONSOLE_MODULE_H
 
-#include "../module.h"
+#include "../../module.h"
 
 extern const struct module_vtable console_module_vtable;
 extern struct console_module console_module;

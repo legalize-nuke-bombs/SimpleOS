@@ -52,7 +52,7 @@ bool glist_set_back(const struct glist *this, void *element) {
     if (this->count == 0) {
         return false;
     }
-    this->data[this->count] = element;
+    this->data[this->count - 1] = element;
     return true;
 }
 

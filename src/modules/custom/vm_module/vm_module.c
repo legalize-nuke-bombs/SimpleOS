@@ -35,9 +35,16 @@ static void vm_module_on_destroy() {
     glist_destroy(&vm_module.processes);
 }
 
-void vm_module_start_process(const char16_t* name, const char* script) {
+void vm_module_start_process(const char16_t* name, const char* script, void (*handle_finished)(const struct vm_process_state *state)) {
     if (glist_add(&vm_module.processes, NULL)) {
-        glist_set_back(&vm_module.processes, vm_process_create(name, script));
+        glist_set_back(&vm_module.processes, vm_process_create(name, script, handle_finished));
+        return;
+    }
+    if (handle_finished) {
+        const struct vm_process_state process_state = {
+            .status = vm_process_status_vm_error
+        };
+        handle_finished(&process_state);
     }
 }
 
@@ -49,22 +56,7 @@ static void vm_module_on_tick() {
         const struct vm_process_state state = vm_process_tick(process);
 
         const enum vm_process_status status = state.status;
-        if (status == vm_process_status_compile_error) {
-            efi_printer_module_print("Process ");
-            efi_printer_module_print16(vm_process_get_name(process));
-            efi_printer_module_println(" was terminated due to a compilation error");
-            efi_printer_module_flush();
-        }
-        else if (status == vm_process_status_done) {
-            efi_printer_module_print("Process ");
-            efi_printer_module_print16(vm_process_get_name(process));
-            efi_printer_module_print(" finished with exit code ");
-            char buffer[32];
-            string_from_uint64_t(state.exit_code, buffer);
-            efi_printer_module_println(buffer);
-            efi_printer_module_flush();
-        }
-        if (status != vm_process_status_running) {
+        if (status != vm_process_status_compiling && status != vm_process_status_running) {
             vm_process_destroy(process);
             struct vm_process *last = glist_back(&vm_module.processes);
             glist_set(&vm_module.processes, i, last);

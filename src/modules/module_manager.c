@@ -6,7 +6,7 @@
 
 #include "module.h"
 #include "../lib/types.h"
-#include "custom/console_module.h"
+#include "custom/console_module/console_module.h"
 #include "custom/efi_printer_module.h"
 #include "custom/filesystem_module.h"
 #include "custom/keyboard_module.h"
