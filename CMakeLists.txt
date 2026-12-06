@@ -19,7 +19,14 @@ add_executable(SimpleOS
         src/core/engine.h
         src/core/engine.c
         src/core/engine_context.h
-        src/core/version.h)
+        src/core/version.h
+        src/modules/module.h
+        src/modules/module.c
+        src/modules/module_manager.h
+        src/modules/module_manager.c
+        src/lib/types.h
+        src/modules/custom/efi_printer_module.h
+        src/modules/custom/efi_printer_module.c)
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
 target_include_directories(SimpleOS SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")

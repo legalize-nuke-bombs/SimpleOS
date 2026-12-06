@@ -12,4 +12,6 @@ void engine_destroy();
 
 void engine_run();
 
+struct engine_context* engine_get_context();
+
 #endif //SIMPLEOS_ENGINE_H

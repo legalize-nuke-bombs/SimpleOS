@@ -5,6 +5,8 @@
 #include "engine.h"
 #include "engine_context.h"
 #include "version.h"
+#include "../modules/module_manager.h"
+#include "../modules/custom/efi_printer_module.h"
 
 
 static struct engine {
@@ -14,21 +16,20 @@ static struct engine {
 
 void engine_create(struct engine_context *context) {
     engine.context = context;
+    module_manager_create();
 }
 void engine_destroy() {
-
+    module_manager_destroy();
 }
 
 void engine_run() {
-    EFI_SYSTEM_TABLE *system_table = engine.context->system_table;
+    efi_printer_module_clear();
+    efi_printer_module_println("SimpleOS");
+    efi_printer_module_println(VERSION_STR);
+    efi_printer_module_println("Press any key to exit");
+    efi_printer_module_flush();
 
-    SIMPLE_TEXT_OUTPUT_INTERFACE *out = system_table->ConOut;
-    out->ClearScreen(out);
-    out->OutputString(out, u"SimpleOS booted on AMD64 UEFI.\r\n");
-    out->OutputString(out, VERSION_STR16);
-    out->OutputString(out, u"\r\n");
-    out->OutputString(out, u"Press any key to return to the firmware.\r\n");
-
+    const EFI_SYSTEM_TABLE *system_table = engine.context->system_table;
     UINTN event_index;
     EFI_INPUT_KEY key;
     system_table->BootServices->WaitForEvent(
@@ -37,4 +38,9 @@ void engine_run() {
         &event_index
     );
     system_table->ConIn->ReadKeyStroke(system_table->ConIn, &key);
+}
+
+
+struct engine_context* engine_get_context() {
+    return engine.context;
 }
