@@ -33,7 +33,10 @@ add_executable(SimpleOS
         src/modules/custom/console_module.c
         src/lib/saction.h
         src/lib/saction.c
-        src/lib/algorithm.h)
+        src/modules/custom/memory_module.h
+        src/modules/custom/memory_module.c
+        src/lib/memory.h
+        src/lib/memory.c)
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
 target_include_directories(SimpleOS SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")

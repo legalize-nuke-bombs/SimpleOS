@@ -1,0 +1,19 @@
+//
+// Created by nikita on 06.12.2026.
+//
+
+#ifndef SIMPLEOS_MEMORY_H
+#define SIMPLEOS_MEMORY_H
+
+#include "types.h"
+
+void* malloc(uint64_t size);
+void* calloc(uint64_t size);
+
+void free(void *ptr);
+
+
+
+void memset(void *ptr, uint8_t value, uint64_t size);
+
+#endif //SIMPLEOS_MEMORY_H

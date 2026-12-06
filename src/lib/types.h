@@ -21,6 +21,9 @@ typedef __CHAR32_TYPE__ char32_t;
 #define true  1
 #define false 0
 
+#ifndef NULL
+    #define NULL (void*)0
+#elif
 
 
 #endif //SIMPLEOS_TYPES_H
