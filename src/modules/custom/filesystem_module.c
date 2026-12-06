@@ -59,7 +59,7 @@ static void filesystem_module_on_destroy() {
 }
 
 
-uint64_t filesystem_get_file_size(char16_t *path) {
+uint64_t filesystem_module_get_file_size(char16_t *path) {
     if (!filesystem_module.ok) {
         return 0;
     }
@@ -80,7 +80,7 @@ uint64_t filesystem_get_file_size(char16_t *path) {
     file->Close(file);
     return result;
 }
-void filesystem_read_file(char16_t *path, char* buffer, uint64_t len) {
+void filesystem_module_read_file(char16_t *path, char* buffer, uint64_t len) {
     if (!filesystem_module.ok) {
         return;
     }

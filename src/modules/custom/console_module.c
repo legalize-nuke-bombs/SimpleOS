@@ -4,6 +4,7 @@
 
 #include "console_module.h"
 #include "efi_printer_module.h"
+#include "filesystem_module.h"
 #include "keyboard_module.h"
 #include "../../core/version.h"
 #include "../../lib/saction.h"
