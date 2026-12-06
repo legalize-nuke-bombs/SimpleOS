@@ -51,7 +51,7 @@ add_executable(SimpleOS
         src/lib/string.h
         src/lib/string.c
         src/lib/sstack.h
-        src/modules/custom/vm_module/vm_process_status.h
+        src/modules/custom/vm_module/vm_process_state.h
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

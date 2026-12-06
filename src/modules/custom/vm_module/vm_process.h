@@ -6,7 +6,7 @@
 #define SIMPLEOS_VM_PROCESS_H
 
 #include "../../../lib/types.h"
-#include "vm_process_status.h"
+#include "vm_process_state.h"
 
 struct vm_process;
 
