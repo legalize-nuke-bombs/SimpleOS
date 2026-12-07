@@ -70,6 +70,8 @@ add_executable(SimpleOS
         src/lib/limits.h
         src/lib/lexer.h
         src/lib/lexer.c
+        src/modules/custom/vm_module/commands/custom/vmcmd_add.h
+        src/modules/custom/vm_module/commands/custom/vmcmd_add.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

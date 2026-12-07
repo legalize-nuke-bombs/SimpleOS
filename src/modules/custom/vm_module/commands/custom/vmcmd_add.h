@@ -1,0 +1,24 @@
+//
+// Created by nikita on 07.12.2026.
+//
+
+#ifndef SIMPLEOS_VMCMD_ADD_H
+#define SIMPLEOS_VMCMD_ADD_H
+
+#include "../../script/vm_script.h"
+#include "../vm_dvar.h"
+
+void vmcmd_addu8(struct vm_script* script, union vm_dvar imm);
+void vmcmd_addu16(struct vm_script* script, union vm_dvar imm);
+void vmcmd_addu32(struct vm_script* script, union vm_dvar imm);
+void vmcmd_addu64(struct vm_script* script, union vm_dvar imm);
+
+void vmcmd_addi8(struct vm_script* script, union vm_dvar imm);
+void vmcmd_addi16(struct vm_script* script, union vm_dvar imm);
+void vmcmd_addi32(struct vm_script* script, union vm_dvar imm);
+void vmcmd_addi64(struct vm_script* script, union vm_dvar imm);
+
+void vmcmd_addf32(struct vm_script* script, union vm_dvar imm);
+void vmcmd_addf64(struct vm_script* script, union vm_dvar imm);
+
+#endif //SIMPLEOS_VMCMD_ADD_H

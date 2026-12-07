@@ -7,7 +7,7 @@
 
 #include "vm_command.h"
 
-#define VM_COMMANDS_NUM 10
+#define VM_COMMANDS_NUM 20
 
 extern const struct vm_command vm_commands[VM_COMMANDS_NUM];
 
