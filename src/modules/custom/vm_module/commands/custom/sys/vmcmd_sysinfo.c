@@ -4,7 +4,7 @@
 
 #include "vmcmd_sysinfo.h"
 
-#include "../../../memory_module.h"
+#include "../../../../memory_module.h"
 
 
 void vmcmd_sysinfo_allocations(struct vm_process* process, union vm_dvar imm) {

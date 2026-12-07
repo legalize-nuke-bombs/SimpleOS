@@ -5,8 +5,8 @@
 #ifndef SIMPLEOS_VMCMD_SYSINFO_H
 #define SIMPLEOS_VMCMD_SYSINFO_H
 
-#include "../../process/vm_process.h"
-#include "../vm_dvar.h"
+#include "../../../process/vm_process.h"
+#include "../../vm_dvar.h"
 
 void vmcmd_sysinfo_allocations(struct vm_process* process, union vm_dvar imm);
 void vmcmd_sysinfo_frees(struct vm_process* process, union vm_dvar imm);

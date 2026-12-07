@@ -6,6 +6,7 @@
 #include "../../../../lib/memory.h"
 #include "../../../../lib/string.h"
 #include "vm_stack.h"
+#include "vm_memory.h"
 #include "../compiler/vm_calls.h"
 #include "../compiler/vm_compiler.h"
 #include "../commands/vm_commands.h"
@@ -18,6 +19,7 @@ struct vm_process {
     void (*finalizer)(const struct vm_process_state *state);
 
     vm_stack stack;
+    vm_memory memory;
     vm_calls calls;
     uint64_t current_call;
 };
@@ -44,6 +46,7 @@ struct vm_process* vm_process_create(const char16_t *name, const char *text, voi
     this->finalizer = finalizer;
 
     this->stack = vm_stack_create();
+    this->memory = vm_memory_create();
     this->current_call = 0;
 
     return this;
@@ -51,6 +54,7 @@ struct vm_process* vm_process_create(const char16_t *name, const char *text, voi
 void vm_process_destroy(struct vm_process* this) {
     if (this->finalizer) this->finalizer(&this->state);
     vm_calls_destroy(&this->calls);
+    vm_memory_destroy(&this->memory);
     vm_stack_destroy(&this->stack);
     free(this->name);
     free(this);
@@ -90,6 +94,9 @@ void vm_process_set_current_call(struct vm_process* this, const uint64_t current
 
 vm_stack* vm_process_get_stack(struct vm_process* this) {
     return &this->stack;
+}
+vm_memory* vm_process_get_memory(struct vm_process* this) {
+    return &this->memory;
 }
 uint64_t vm_process_get_current_call(const struct vm_process* this) {
     return this->current_call;

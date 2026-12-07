@@ -16,18 +16,38 @@
         uint64_t capacity; \
         uint64_t count; \
     } NAME; \
-    static inline bool NAME##_grow(NAME *this) { \
-        const uint64_t new_capacity = this->capacity > 0 ? this->capacity * 2 : TLIST_DEFAULT_CAPACITY; \
+    static inline bool NAME##_grow_to(NAME *this, uint64_t min_capacity) { \
+        if (min_capacity <= this->capacity) { \
+            return true; \
+        } \
+        uint64_t new_capacity = this->capacity > 0 ? this->capacity : TLIST_DEFAULT_CAPACITY; \
+        while (new_capacity < min_capacity) { \
+            new_capacity *= 2; \
+        } \
         TYPE *new_ptr = malloc(sizeof(TYPE) * new_capacity); \
         if (new_ptr == NULL) { \
             return false; \
         } \
         if (this->data) { \
-            __builtin_memcpy(new_ptr, this->data, sizeof(TYPE) * this->count); \
+            memcpy(new_ptr, this->data, sizeof(TYPE) * this->count); \
             free(this->data); \
         } \
         this->data = new_ptr; \
         this->capacity = new_capacity; \
+        return true; \
+    } \
+    static inline bool NAME##_grow(NAME *this) { \
+        const uint64_t new_capacity = this->capacity > 0 ? this->capacity * 2 : TLIST_DEFAULT_CAPACITY; \
+        return NAME##_grow_to(this, new_capacity); \
+    } \
+    static inline bool NAME##_resize(NAME *this, uint64_t new_count) { \
+        if (!NAME##_grow_to(this, new_count)) { \
+            return false; \
+        } \
+        if (new_count > this->count) { \
+            memset(&this->data[this->count], 0, (new_count - this->count) * sizeof(TYPE)); \
+        } \
+        this->count = new_count; \
         return true; \
     } \
     static inline NAME NAME##_create(void) { \
@@ -52,11 +72,14 @@
         this->data[this->count++] = element; \
         return true; \
     } \
-    static inline bool NAME##_set(NAME *this, uint64_t index, TYPE element) { \
-        if (index >= this->count) { \
+    static inline bool NAME##_set_n(NAME *this, uint64_t index, const TYPE *elements, uint64_t n) { \
+        if (n == 0) { \
+            return index <= this->count; \
+        } \
+        if (index >= this->count || n > this->count - index) { \
             return false; \
         } \
-        this->data[index] = element; \
+        memcpy(&this->data[index], elements, n * sizeof(TYPE)); \
         return true; \
     } \
     static inline bool NAME##_set_front(NAME *this, TYPE element) { \
@@ -73,17 +96,21 @@
         this->data[this->count - 1] = element; \
         return true; \
     } \
-    static inline TYPE *NAME##_get(NAME *this, uint64_t index) { \
+    static inline const TYPE *NAME##_get(const NAME *this, uint64_t index) { \
         if (index >= this->count) { \
             return NULL; \
         } \
         return &this->data[index]; \
     } \
-    static inline const TYPE *NAME##_cget(const NAME *this, uint64_t index) { \
-        if (index >= this->count) { \
-            return NULL; \
+    static inline bool NAME##_get_n(const NAME *this, uint64_t index, TYPE *out_elements, uint64_t n) { \
+        if (n == 0) { \
+            return index <= this->count; \
         } \
-        return &this->data[index]; \
+        if (index >= this->count || n > this->count - index) { \
+            return false; \
+        } \
+        memcpy(out_elements, &this->data[index], n * sizeof(TYPE)); \
+        return true; \
     } \
     static inline TYPE *NAME##_front(NAME *this) { \
         if (this->count == 0) { \

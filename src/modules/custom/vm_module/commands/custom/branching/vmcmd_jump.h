@@ -5,8 +5,8 @@
 #ifndef SIMPLEOS_VMCMD_JUMP_H
 #define SIMPLEOS_VMCMD_JUMP_H
 
-#include "../../process/vm_process.h"
-#include "../vm_dvar.h"
+#include "../../../process/vm_process.h"
+#include "../../vm_dvar.h"
 
 void vmcmd_jump(struct vm_process* process, union vm_dvar imm);
 

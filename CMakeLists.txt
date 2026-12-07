@@ -60,23 +60,32 @@ add_executable(SimpleOS
         src/modules/custom/vm_module/commands/vm_dvar.h
         src/modules/custom/vm_module/commands/vm_commands.h
         src/modules/custom/vm_module/commands/vm_commands.c
-        src/modules/custom/vm_module/commands/custom/vmcmd_push.h
-        src/modules/custom/vm_module/commands/custom/vmcmd_push.c
+        src/modules/custom/vm_module/commands/custom/core/vmcmd_push.h
+        src/modules/custom/vm_module/commands/custom/core/vmcmd_push.c
         src/modules/custom/vm_module/commands/vm_imm_type.h
         src/modules/custom/vm_module/commands/vm_call.h
         src/lib/tlist.h
         src/lib/limits.h
         src/lib/lexer.h
         src/lib/lexer.c
-        src/modules/custom/vm_module/commands/custom/vmcmd_add.h
-        src/modules/custom/vm_module/commands/custom/vmcmd_add.c
+        src/modules/custom/vm_module/commands/custom/math/vmcmd_math.h
+        src/modules/custom/vm_module/commands/custom/math/vmcmd_math.c
         src/modules/custom/vm_module/compiler/vm_calls.h
         src/modules/custom/vm_module/compiler/vm_compiler.h
         src/modules/custom/vm_module/compiler/vm_compiler.c
-        src/modules/custom/vm_module/commands/custom/vmcmd_sysinfo.h
-        src/modules/custom/vm_module/commands/custom/vmcmd_sysinfo.c
-        src/modules/custom/vm_module/commands/custom/vmcmd_jump.h
-        src/modules/custom/vm_module/commands/custom/vmcmd_jump.c
+        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysinfo.h
+        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysinfo.c
+        src/modules/custom/vm_module/commands/custom/branching/vmcmd_jump.h
+        src/modules/custom/vm_module/commands/custom/branching/vmcmd_jump.c
+        src/modules/custom/vm_module/process/vm_memory.h
+        src/modules/custom/vm_module/commands/custom/memory/vmcmd_load.h
+        src/modules/custom/vm_module/commands/custom/memory/vmcmd_load.c
+        src/modules/custom/vm_module/commands/custom/memory/vmcmd_store.h
+        src/modules/custom/vm_module/commands/custom/memory/vmcmd_store.c
+        src/modules/custom/vm_module/commands/custom/core/vmcmd_pop.h
+        src/modules/custom/vm_module/commands/custom/core/vmcmd_pop.c
+        src/lib/math.h
+        src/lib/math.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

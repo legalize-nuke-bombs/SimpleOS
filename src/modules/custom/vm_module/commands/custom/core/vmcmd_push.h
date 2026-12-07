@@ -5,8 +5,8 @@
 #ifndef SIMPLEOS_VMCMD_STACK_H
 #define SIMPLEOS_VMCMD_STACK_H
 
-#include "../../process/vm_process.h"
-#include "../vm_dvar.h"
+#include "../../../process/vm_process.h"
+#include "../../vm_dvar.h"
 
 void vmcmd_pushu8(struct vm_process* process, union vm_dvar imm);
 void vmcmd_pushu16(struct vm_process* process, union vm_dvar imm);

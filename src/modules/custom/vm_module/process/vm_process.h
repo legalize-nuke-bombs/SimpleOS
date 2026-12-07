@@ -5,6 +5,7 @@
 #ifndef SIMPLEOS_VM_PROCESS_H
 #define SIMPLEOS_VM_PROCESS_H
 
+#include "vm_memory.h"
 #include "../../../../lib/types.h"
 #include "vm_process_state.h"
 #include "vm_stack.h"
@@ -22,6 +23,7 @@ void vm_process_set_current_call(struct vm_process* this, uint64_t current_call)
 
 const char16_t* vm_process_get_name(const struct vm_process* this);
 vm_stack* vm_process_get_stack(struct vm_process* this);
+vm_memory* vm_process_get_memory(struct vm_process* this);
 uint64_t vm_process_get_current_call(const struct vm_process* this);
 
 
