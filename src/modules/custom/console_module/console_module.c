@@ -97,9 +97,10 @@ static void console_module_handle_key_pressed_input(const struct keyboard_module
         case '\b':
             if (console_module.state.input_buffer.len > 0) {
                 console_module.state.input_buffer.len--;
-                efi_printer_module_put_char('\b');
+                efi_printer_module_print("\b \b");
                 efi_printer_module_flush();
             }
+            break;
             break;
         default:
             if (console_module.state.input_buffer.len < CONSOLE_MAX_INPUT_BUFFER_LEN - 1) {
