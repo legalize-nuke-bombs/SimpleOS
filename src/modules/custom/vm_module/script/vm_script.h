@@ -7,8 +7,14 @@
 
 #include "vm_compile_error.h"
 #include "vm_stack.h"
+#include "../../../../lib/tlist.h"
+#include "../commands/vm_call.h"
+
+TLIST_DEFINE(vm_calls, struct vm_call)
 
 struct vm_script {
+    vm_calls calls;
+    uint64_t current_call;
     vm_stack stack;
 };
 
@@ -24,5 +30,7 @@ struct vm_script_compile_output vm_script_create(const char *text);
 void vm_script_destroy(struct vm_script *this);
 
 vm_stack* vm_script_get_stack(struct vm_script *this);
+
+bool vm_script_tick(struct vm_script *this);
 
 #endif //SIMPLEOS_VM_SCRIPT_H

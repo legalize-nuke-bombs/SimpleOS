@@ -184,6 +184,12 @@ static void console_module_handle_process_finished(const struct vm_process_state
                 case vm_compile_error_unknown_command:
                     efi_printer_module_println("unknown command");
                     break;
+                case vm_compile_error_invalid_imm:
+                    efi_printer_module_println("invalid imm");
+                    break;
+                case vm_compile_error_insufficient_memory:
+                    efi_printer_module_println("insufficient memory");
+                    break;
                 default:
                     efi_printer_module_println("unknown error");
             }

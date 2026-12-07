@@ -64,7 +64,12 @@ add_executable(SimpleOS
         src/modules/custom/vm_module/commands/vm_commands.c
         src/modules/custom/vm_module/commands/custom/vmcmd_push.h
         src/modules/custom/vm_module/commands/custom/vmcmd_push.c
-        src/modules/custom/vm_module/commands/vm_imm.h
+        src/modules/custom/vm_module/commands/vm_imm_type.h
+        src/modules/custom/vm_module/commands/vm_call.h
+        src/lib/tlist.h
+        src/lib/limits.h
+        src/lib/lexer.h
+        src/lib/lexer.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
@@ -72,6 +77,7 @@ target_include_directories(SimpleOS SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")
 target_compile_options(SimpleOS PRIVATE
     -ffreestanding
     -fno-stack-protector
+    -mno-stack-arg-probe
     -fno-stack-check
     -mno-red-zone
     -Wall

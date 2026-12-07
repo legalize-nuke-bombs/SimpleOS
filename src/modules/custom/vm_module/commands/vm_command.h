@@ -6,14 +6,14 @@
 #define SIMPLEOS_VM_COMMAND_H
 
 #include "vm_dvar.h"
-#include "vm_imm.h"
+#include "vm_imm_type.h"
 
 struct vm_script;
 
 struct vm_command {
     const char *name;
     void (*execute)(struct vm_script* script, union vm_dvar imm);
-    enum vm_imm expected_imm;
+    enum vm_imm_type expected_imm;
 };
 
 #endif //SIMPLEOS_VM_COMMAND_H

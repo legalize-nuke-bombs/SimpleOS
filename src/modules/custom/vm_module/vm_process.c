@@ -47,12 +47,14 @@ void vm_process_destroy(struct vm_process* this) {
 
 
 struct vm_process_state* vm_process_tick(struct vm_process* this) {
-    const char* message = "hello (:\n";
-    while (*message != '\0') {
-        if (this->stdout) this->stdout(*message);
-        message++;
+    if (this->state.status != vm_process_status_running) {
+        return &this->state;
     }
-    this->stdout = NULL;
+    if (!vm_script_tick(&this->script)) {
+        this->state.status = vm_process_status_finished;
+        const uint8_t *back = vm_stack_back(vm_script_get_stack(&this->script));
+        this->state.exit_code = back == NULL ? 0 : *back;
+    }
     return &this->state;
 }
 

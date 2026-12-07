@@ -22,7 +22,7 @@ enum vm_process_status {
 struct vm_process_state {
     enum vm_process_status status;
     union {
-        uint64_t exit_code;
+        uint8_t exit_code;
         enum vm_error vm_error;
         enum vm_compile_error vm_compile_error;
     };
