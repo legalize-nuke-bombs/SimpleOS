@@ -13,9 +13,7 @@
 #include "../vm_module/vm_module.h"
 #include "../vm_module/vm_process_state.h"
 #include "console_state.h"
-
-
-#define CONSOLE_MODULE_MAX_LINE_LEN 256
+#include "../vm_module/vm_process.h"
 
 
 static void console_module_on_create();
@@ -32,11 +30,8 @@ const struct module_vtable console_module_vtable = {
 
 struct console_module {
     struct module base;
-
     struct console_state state;
 
-    char16_t input[CONSOLE_MODULE_MAX_LINE_LEN];
-    uint16_t input_len;
 } console_module;
 
 
@@ -50,6 +45,8 @@ static void console_module_on_destroy() {
 
 static void console_module_wait_input();
 static void console_module_handle_key_pressed(void *listener, void *context);
+static void console_module_handle_key_pressed_input(const struct keyboard_module_on_key_pressed_callback_data *context);
+static void console_module_handle_key_pressed_execution(const struct keyboard_module_on_key_pressed_callback_data *context);
 static void console_module_execute();
 static void console_module_handle_process_output(char c);
 static void console_module_handle_process_finished(const struct vm_process_state *process_state);
@@ -75,11 +72,19 @@ static void console_module_wait_input() {
 }
 
 static void console_module_handle_key_pressed(void *listener, void *context) {
-    if (console_module.state.status != console_status_input) {
-        return;
-    }
     const struct keyboard_module_on_key_pressed_callback_data *cnt = context;
-    const char16_t char16 = cnt->key.Key.UnicodeChar;
+    switch (console_module.state.status) {
+        case console_status_input:
+            console_module_handle_key_pressed_input(cnt);
+            break;
+        case console_status_execution:
+            console_module_handle_key_pressed_execution(cnt);
+            break;
+    }
+}
+
+static void console_module_handle_key_pressed_input(const struct keyboard_module_on_key_pressed_callback_data *context) {
+    const char16_t char16 = context->key.Key.UnicodeChar;
     switch (char16) {
         case 0:
             break;
@@ -87,19 +92,19 @@ static void console_module_handle_key_pressed(void *listener, void *context) {
             efi_printer_module_put_char('\n');
             efi_printer_module_flush();
             console_module_execute();
-            console_module.input_len = 0;
+            console_module.state.input_buffer.len = 0;
             break;
         case '\b':
-            if (console_module.input_len > 0) {
-                console_module.input_len--;
+            if (console_module.state.input_buffer.len > 0) {
+                console_module.state.input_buffer.len--;
                 efi_printer_module_put_char('\b');
                 efi_printer_module_flush();
             }
             break;
         default:
-            if (console_module.input_len < CONSOLE_MODULE_MAX_LINE_LEN - 1) {
-                console_module.input[console_module.input_len] = char16;
-                console_module.input_len++;
+            if (console_module.state.input_buffer.len < CONSOLE_MAX_INPUT_BUFFER_LEN - 1) {
+                console_module.state.input_buffer.data[console_module.state.input_buffer.len] = char16;
+                console_module.state.input_buffer.len++;
                 efi_printer_module_put_char16(char16);
                 efi_printer_module_flush();
             }
@@ -107,10 +112,22 @@ static void console_module_handle_key_pressed(void *listener, void *context) {
     }
 }
 
+static void console_module_handle_key_pressed_execution(const struct keyboard_module_on_key_pressed_callback_data *context) {
+    const EFI_KEY_DATA kd = context->key;
+    const UINT32 shift = kd.KeyState.KeyShiftState;
+
+    const BOOLEAN is_ctrl = (shift & EFI_SHIFT_STATE_VALID) && (shift & (EFI_LEFT_CONTROL_PRESSED | EFI_RIGHT_CONTROL_PRESSED));
+    const BOOLEAN is_ctrl_c = (is_ctrl && (kd.Key.UnicodeChar == L'c' || kd.Key.UnicodeChar == L'C' || kd.Key.UnicodeChar == 0x03)) || (kd.Key.UnicodeChar == 0x03 && kd.Key.ScanCode == SCAN_NULL);
+
+    if (is_ctrl_c) {
+        vm_process_kill(console_module.state.current_process);
+    }
+}
+
 static void console_module_execute() {
-    console_module.input[console_module.input_len] = '\0';
+    console_module.state.input_buffer.data[console_module.state.input_buffer.len] = '\0';
     uint64_t size = 0;
-    if (!filesystem_module_get_file_size(console_module.input, &size)) {
+    if (!filesystem_module_get_file_size(console_module.state.input_buffer.data, &size)) {
         efi_printer_module_println("Failed to get file size");
         console_module_wait_input();
         return;
@@ -131,7 +148,7 @@ static void console_module_execute() {
         console_module_wait_input();
         return;
     }
-    if (!filesystem_module_read_file(console_module.input, buffer, size)) {
+    if (!filesystem_module_read_file(console_module.state.input_buffer.data, buffer, size)) {
         efi_printer_module_println("Failed to read file");
         free(buffer);
         console_module_wait_input();
@@ -139,7 +156,7 @@ static void console_module_execute() {
     }
     buffer[size] = '\0';
     console_module.state.status = console_status_execution;
-    vm_module_start_process(console_module.input, buffer, console_module_handle_process_output, console_module_handle_process_finished);
+    console_module.state.current_process = vm_module_start_process(console_module.state.input_buffer.data, buffer, console_module_handle_process_output, console_module_handle_process_finished);
     free(buffer);
 }
 
@@ -151,10 +168,28 @@ static void console_module_handle_process_output(const char c) {
 static void console_module_handle_process_finished(const struct vm_process_state *process_state) {
     switch (process_state->status) {
         case vm_process_status_vm_error:
-            efi_printer_module_println("Process finished due to a VM error");
+            efi_printer_module_print("Process finished due to a VM error: ");
+            switch (process_state->vm_error) {
+                case vm_error_insufficient_memory:
+                    efi_printer_module_println("insufficient memory");
+                    break;
+                default:
+                    efi_printer_module_println("unknown error");
+                    break;
+            }
             break;
         case vm_process_status_compile_error:
-            efi_printer_module_println("Process finished due to a compilation error");
+            efi_printer_module_print("Process finished due to a compilation error: ");
+            switch (process_state->vm_compile_error) {
+                case vm_compile_error_unknown_command:
+                    efi_printer_module_println("unknown command");
+                    break;
+                default:
+                    efi_printer_module_println("unknown error");
+            }
+            break;
+        case vm_process_status_killed:
+            efi_printer_module_println("Process was killed");
             break;
         case vm_process_status_finished:
             efi_printer_module_print("Process finished with exit code ");
@@ -166,5 +201,6 @@ static void console_module_handle_process_finished(const struct vm_process_state
             efi_printer_module_println("Process unexpectedly finished");
             break;
     }
+    console_module.state.current_process = NULL;
     console_module_wait_input();
 }
