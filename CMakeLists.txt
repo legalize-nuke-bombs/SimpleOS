@@ -75,6 +75,8 @@ add_executable(SimpleOS
         src/modules/custom/vm_module/compiler/vm_compiler.c
         src/modules/custom/vm_module/commands/custom/vmcmd_sysinfo.h
         src/modules/custom/vm_module/commands/custom/vmcmd_sysinfo.c
+        src/modules/custom/vm_module/commands/custom/vmcmd_jump.h
+        src/modules/custom/vm_module/commands/custom/vmcmd_jump.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

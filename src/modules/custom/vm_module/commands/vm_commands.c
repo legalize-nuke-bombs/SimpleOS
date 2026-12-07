@@ -5,6 +5,7 @@
 #include "vm_commands.h"
 #include "custom/vmcmd_push.h"
 #include "custom/vmcmd_add.h"
+#include "custom/vmcmd_jump.h"
 #include "custom/vmcmd_sysinfo.h"
 
 
@@ -103,6 +104,15 @@ const struct vm_command vm_commands[VM_COMMANDS_NUM] = {
         .name = "addf64",
         .execute = vmcmd_addf64
     },
+
+
+
+    {
+        .name = "jump",
+        .execute = vmcmd_jump,
+        .expected_imm = vm_imm_type_u64
+    },
+
 
 
     {

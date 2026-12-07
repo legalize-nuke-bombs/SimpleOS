@@ -84,6 +84,13 @@ const char16_t* vm_process_get_name(const struct vm_process* this) {
     return this->name;
 }
 
+void vm_process_set_current_call(struct vm_process* this, const uint64_t current_call) {
+    this->current_call = current_call;
+}
+
 vm_stack* vm_process_get_stack(struct vm_process* this) {
     return &this->stack;
+}
+uint64_t vm_process_get_current_call(const struct vm_process* this) {
+    return this->current_call;
 }
