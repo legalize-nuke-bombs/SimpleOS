@@ -101,7 +101,6 @@ static void console_module_handle_key_pressed_input(const struct keyboard_module
                 efi_printer_module_flush();
             }
             break;
-            break;
         default:
             if (console_module.state.input_buffer.len < CONSOLE_MAX_INPUT_BUFFER_LEN - 1) {
                 console_module.state.input_buffer.data[console_module.state.input_buffer.len] = char16;
