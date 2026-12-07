@@ -7,6 +7,9 @@
 
 #include "../../../lib/types.h"
 
+#include "vm_error.h"
+#include "script/vm_compile_error.h"
+
 enum vm_process_status {
     vm_process_status_vm_error,
     vm_process_status_compiling,
@@ -14,14 +17,6 @@ enum vm_process_status {
     vm_process_status_running,
     vm_process_status_killed,
     vm_process_status_finished
-};
-
-enum vm_error {
-    vm_error_insufficient_memory
-};
-
-enum vm_compile_error {
-    vm_compile_error_unknown_command
 };
 
 struct vm_process_state {

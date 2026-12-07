@@ -53,6 +53,18 @@ add_executable(SimpleOS
         src/lib/sstack.h
         src/modules/custom/vm_module/vm_process_state.h
         src/modules/custom/console_module/console_state.h
+        src/modules/custom/vm_module/script/vm_script.h
+        src/modules/custom/vm_module/script/vm_script.c
+        src/modules/custom/vm_module/script/vm_compile_error.h
+        src/modules/custom/vm_module/vm_error.h
+        src/modules/custom/vm_module/commands/vm_command.h
+        src/modules/custom/vm_module/script/vm_stack.h
+        src/modules/custom/vm_module/commands/vm_dvar.h
+        src/modules/custom/vm_module/commands/vm_commands.h
+        src/modules/custom/vm_module/commands/vm_commands.c
+        src/modules/custom/vm_module/commands/custom/vmcmd_push.h
+        src/modules/custom/vm_module/commands/custom/vmcmd_push.c
+        src/modules/custom/vm_module/commands/vm_imm.h
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

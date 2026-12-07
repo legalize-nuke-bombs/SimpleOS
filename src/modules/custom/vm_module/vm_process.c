@@ -5,39 +5,42 @@
 #include "vm_process.h"
 #include "../../../lib/memory.h"
 #include "../../../lib/string.h"
-#include "../../../lib/sstack.h"
-
-SSTACK_DEFINE(sstack64, uint64_t, 256)
+#include "script/vm_script.h"
 
 struct vm_process {
     char16_t *name;
 
+    struct vm_script script;
+
     struct vm_process_state state;
     void (*stdout)(char c);
     void (*finalizer)(const struct vm_process_state *state);
-
-    sstack64 stack;
 };
 
 
-struct vm_process* vm_process_create(const char16_t *name, const char *script, void (*stdout)(char c), void (*finalizer)(const struct vm_process_state *state)) {
+struct vm_process* vm_process_create(const char16_t *name, const char *text, void (*stdout)(char c), void (*finalizer)(const struct vm_process_state *state)) {
     struct vm_process* this = calloc(sizeof(struct vm_process));
     if (this == NULL) return NULL;
+
     this->name = strdup16(name);
 
-    this->state = (struct vm_process_state){
-        .status = vm_process_status_running,
-    };
+    const struct vm_script_compile_output compile_output = vm_script_create(text);
+    if (compile_output.ok) {
+        this->script = compile_output.script;
+        this->state.status = vm_process_status_running;
+    }
+    else {
+        this->state.status = vm_process_status_compile_error;
+        this->state.vm_compile_error = compile_output.error;
+    }
+
     this->stdout = stdout;
     this->finalizer = finalizer;
-
-    this->stack = sstack64_create();
 
     return this;
 }
 void vm_process_destroy(struct vm_process* this) {
     if (this->finalizer) this->finalizer(&this->state);
-    sstack64_destroy(&this->stack);
     free(this->name);
     free(this);
 }

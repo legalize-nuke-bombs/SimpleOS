@@ -1,9 +1,13 @@
 <component name="ProjectDictionaryState">
   <dictionary name="project">
     <words>
+      <w>dvar</w>
       <w>memcpy</w>
+      <w>pushf</w>
+      <w>pushu</w>
       <w>saction</w>
       <w>strdup</w>
+      <w>vmcmd</w>
     </words>
   </dictionary>
 </component>

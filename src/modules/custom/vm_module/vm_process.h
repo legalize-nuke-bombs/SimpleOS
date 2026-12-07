@@ -10,7 +10,7 @@
 
 struct vm_process;
 
-struct vm_process* vm_process_create(const char16_t *name, const char* script, void (*stdout)(char c), void (*finalizer)(const struct vm_process_state *state));
+struct vm_process* vm_process_create(const char16_t *name, const char* text, void (*stdout)(char c), void (*finalizer)(const struct vm_process_state *state));
 void vm_process_destroy(struct vm_process* this);
 
 struct vm_process_state* vm_process_tick(struct vm_process* this);

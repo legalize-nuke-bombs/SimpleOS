@@ -1,6 +1,8 @@
 #ifndef SSTACK_H
 #define SSTACK_H
 
+#include "types.h"
+
 #define SSTACK_DEFINE(NAME, TYPE, CAP) \
     typedef struct { \
         TYPE data[(CAP)]; \
@@ -27,6 +29,18 @@
         if (this->top == 0) return false; \
         if (out) *out = this->data[--this->top]; \
         else --this->top; \
+        return true; \
+    } \
+    static inline bool NAME##_push_n(NAME *self, const TYPE *src, uint64_t n) { \
+        if (self->top + n > (CAP)) return false; \
+        __builtin_memcpy(&self->data[self->top], src, n * sizeof(TYPE)); \
+        self->top += n; \
+        return true; \
+    } \
+    static inline bool NAME##_pop_n(NAME *self, TYPE *dst, uint64_t n) { \
+        if (self->top < n) return false; \
+        self->top -= n; \
+        if (dst) __builtin_memcpy(dst, &self->data[self->top], n * sizeof(TYPE)); \
         return true; \
     } \
     static inline TYPE *NAME##_back(NAME *this) { \

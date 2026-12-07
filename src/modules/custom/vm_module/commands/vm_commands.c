@@ -1,0 +1,62 @@
+//
+// Created by nikita on 07.12.2026.
+//
+
+#include "vm_commands.h"
+#include "custom/vmcmd_push.h"
+
+
+const struct vm_command vm_commands[VM_COMMANDS_NUM] = {
+    {
+        .name = "pushu8",
+        .execute = vmcmd_pushu8,
+        .expected_imm = vm_imm_u8
+    },
+    {
+        .name = "pushu16",
+        .execute = vmcmd_pushu16,
+        .expected_imm = vm_imm_u16
+    },
+    {
+        .name = "pushu32",
+        .execute = vmcmd_pushu32,
+        .expected_imm = vm_imm_u32
+    },
+    {
+        .name = "pushu64",
+        .execute = vmcmd_pushu64,
+        .expected_imm = vm_imm_u64
+    },
+
+{
+    .name = "pushi8",
+    .execute = vmcmd_pushi8,
+    .expected_imm = vm_imm_i8
+    },
+{
+    .name = "pushi16",
+    .execute = vmcmd_pushi16,
+    .expected_imm = vm_imm_i16
+    },
+{
+    .name = "pushi32",
+    .execute = vmcmd_pushi32,
+    .expected_imm = vm_imm_i32
+    },
+{
+    .name = "pushi64",
+    .execute = vmcmd_pushi64,
+    .expected_imm = vm_imm_i64
+    },
+
+{
+        .name = "pushf32",
+        .execute = vmcmd_pushf32,
+    .expected_imm = vm_imm_f32
+    },
+{
+        .name = "pushf64",
+        .execute = vmcmd_pushf64,
+    .expected_imm = vm_imm_f64
+    }
+};

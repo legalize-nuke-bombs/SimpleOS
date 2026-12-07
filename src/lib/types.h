@@ -17,6 +17,9 @@ typedef __UINT64_TYPE__ uint64_t;
 typedef __CHAR16_TYPE__ char16_t;
 typedef __CHAR32_TYPE__ char32_t;
 
+typedef float float32 __attribute__((mode(SF)));
+typedef float float64 __attribute__((mode(DF)));
+
 #define bool  _Bool
 #define true  1
 #define false 0
