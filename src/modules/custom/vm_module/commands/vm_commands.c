@@ -5,6 +5,7 @@
 #include "vm_commands.h"
 #include "custom/vmcmd_push.h"
 #include "custom/vmcmd_add.h"
+#include "custom/vmcmd_sysinfo.h"
 
 
 const struct vm_command vm_commands[VM_COMMANDS_NUM] = {
@@ -101,5 +102,19 @@ const struct vm_command vm_commands[VM_COMMANDS_NUM] = {
     {
         .name = "addf64",
         .execute = vmcmd_addf64
+    },
+
+
+    {
+        .name = "sysinfo_allocations",
+        .execute = vmcmd_sysinfo_allocations,
+    },
+    {
+        .name = "sysinfo_frees",
+        .execute = vmcmd_sysinfo_frees
+    },
+    {
+        .name = "sysinfo_active_allocations",
+        .execute = vmcmd_sysinfo_active_allocations
     }
 };
