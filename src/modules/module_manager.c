@@ -49,6 +49,7 @@ void module_manager_destroy() {
         module_destroy(module);
     }
     module_manager.modules_count = 0;
+    module_manager.tickable_count = 0;
 }
 
 
