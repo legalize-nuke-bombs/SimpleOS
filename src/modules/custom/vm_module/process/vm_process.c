@@ -67,22 +67,24 @@ void vm_process_destroy(struct vm_process* this) {
 }
 
 
-struct vm_process_state* vm_process_tick(struct vm_process* this) {
+struct vm_process_state* vm_process_tick(struct vm_process* this, uint64_t ops_number) {
     if (this->state.status != vm_process_status_running) {
         return &this->state;
     }
-    if (this->current_call >= vm_calls_count(&this->calls)) {
-        this->state.status = vm_process_status_finished;
-        uint64_t code = 0;
-        vm_stack_pop_n(&this->stack, (uint8_t*)&code, 8);
-        this->state.exit_code = code;
-        return &this->state;
+    for (uint64_t i = 0; i < ops_number; i++) {
+        if (this->current_call >= vm_calls_count(&this->calls)) {
+            this->state.status = vm_process_status_finished;
+            uint64_t code = 0;
+            vm_stack_pop_n(&this->stack, (uint8_t*)&code, 8);
+            this->state.exit_code = code;
+            return &this->state;
+        }
+        const struct vm_call *call = vm_calls_get(&this->calls, this->current_call);
+        const struct vm_command* cmd = &vm_commands[call->command];
+        const union vm_dvar imm = call->imm;
+        this->current_call++;
+        cmd->execute(this, imm);
     }
-    const struct vm_call *call = vm_calls_get(&this->calls, this->current_call);
-    const struct vm_command* cmd = &vm_commands[call->command];
-    const union vm_dvar imm = call->imm;
-    this->current_call++;
-    cmd->execute(this, imm);
     return &this->state;
 }
 
