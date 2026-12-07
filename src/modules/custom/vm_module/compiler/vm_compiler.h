@@ -8,13 +8,18 @@
 #include "vm_calls.h"
 #include "vm_compile_error.h"
 
+#define VM_COMPILER_OUTPUT_ERROR_MAX_DETAILS_LEN 256
+
 struct vm_compiler_output {
     bool ok;
     union {
         struct {
             vm_calls calls;
         } program;
-        enum vm_compile_error error;
+        struct {
+            enum vm_compile_error code;
+            char details[VM_COMPILER_OUTPUT_ERROR_MAX_DETAILS_LEN];
+        } error;
     };
 };
 

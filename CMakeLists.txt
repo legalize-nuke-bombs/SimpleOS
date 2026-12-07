@@ -75,8 +75,8 @@ add_executable(SimpleOS
         src/modules/custom/vm_module/compiler/vm_compiler.c
         src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysinfo.h
         src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysinfo.c
-        src/modules/custom/vm_module/commands/custom/branching/vmcmd_jump.h
-        src/modules/custom/vm_module/commands/custom/branching/vmcmd_jump.c
+        src/modules/custom/vm_module/commands/custom/branching/vmcmd_j.h
+        src/modules/custom/vm_module/commands/custom/branching/vmcmd_j.c
         src/modules/custom/vm_module/process/vm_memory.h
         src/modules/custom/vm_module/commands/custom/memory/vmcmd_load.h
         src/modules/custom/vm_module/commands/custom/memory/vmcmd_load.c

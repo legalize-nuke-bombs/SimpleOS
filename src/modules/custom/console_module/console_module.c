@@ -182,17 +182,18 @@ static void console_module_handle_process_finished(const struct vm_process_state
             efi_printer_module_print("Process finished due to a compilation error: ");
             switch (process_state->vm_compile_error) {
                 case vm_compile_error_unknown_command:
-                    efi_printer_module_println("unknown command");
+                    efi_printer_module_print("unknown command ");
                     break;
                 case vm_compile_error_invalid_imm:
-                    efi_printer_module_println("invalid imm");
+                    efi_printer_module_print("invalid imm ");
                     break;
                 case vm_compile_error_insufficient_memory:
-                    efi_printer_module_println("insufficient memory");
+                    efi_printer_module_print("insufficient memory ");
                     break;
                 default:
-                    efi_printer_module_println("unknown error");
+                    efi_printer_module_print("unknown error ");
             }
+            efi_printer_module_println(process_state->details);
             break;
         case vm_process_status_killed:
             efi_printer_module_println("Process was killed");

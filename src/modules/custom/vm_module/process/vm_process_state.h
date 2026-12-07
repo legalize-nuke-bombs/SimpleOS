@@ -10,6 +10,8 @@
 #include "../vm_error.h"
 #include "../compiler/vm_compile_error.h"
 
+#define VM_PROCESS_STATE_DETAILS_MAX_LEN 128
+
 enum vm_process_status {
     vm_process_status_vm_error,
     vm_process_status_compile_error,
@@ -25,7 +27,7 @@ struct vm_process_state {
         enum vm_error vm_error;
         enum vm_compile_error vm_compile_error;
     };
-    char details[128];
+    char details[VM_PROCESS_STATE_DETAILS_MAX_LEN];
 };
 
 

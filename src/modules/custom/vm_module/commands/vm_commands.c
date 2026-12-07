@@ -5,7 +5,7 @@
 #include "vm_commands.h"
 #include "custom/core/vmcmd_push.h"
 #include "custom/math/vmcmd_math.h"
-#include "custom/branching/vmcmd_jump.h"
+#include "custom/branching/vmcmd_j.h"
 #include "custom/core/vmcmd_pop.h"
 #include "custom/memory/vmcmd_load.h"
 #include "custom/memory/vmcmd_store.h"
@@ -29,7 +29,15 @@ const struct vm_command vm_commands[VM_COMMANDS_NUM] = {
     { .name = "pop32",                      .execute = vmcmd_pop32 },
     { .name = "pop64",                      .execute = vmcmd_pop64 },
 
-    { .name = "jump",                       .execute = vmcmd_jump,                       .expected_imm = vm_imm_type_u64 },
+    { .name = "j",                          .execute = vmcmd_j,                          .expected_imm = vm_imm_type_u64 },
+    { .name = "jz8",                        .execute = vmcmd_jz8,                        .expected_imm = vm_imm_type_u64 },
+    { .name = "jz16",                       .execute = vmcmd_jz16,                       .expected_imm = vm_imm_type_u64 },
+    { .name = "jz32",                       .execute = vmcmd_jz32,                       .expected_imm = vm_imm_type_u64 },
+    { .name = "jz64",                       .execute = vmcmd_jz64,                       .expected_imm = vm_imm_type_u64 },
+    { .name = "jnz8",                       .execute = vmcmd_jnz8,                       .expected_imm = vm_imm_type_u64 },
+    { .name = "jnz16",                      .execute = vmcmd_jnz16,                      .expected_imm = vm_imm_type_u64 },
+    { .name = "jnz32",                      .execute = vmcmd_jnz32,                      .expected_imm = vm_imm_type_u64 },
+    { .name = "jnz64",                      .execute = vmcmd_jnz64,                      .expected_imm = vm_imm_type_u64 },
 
     { .name = "addu8",                      .execute = vmcmd_addu8 },
     { .name = "addu16",                     .execute = vmcmd_addu16 },
@@ -41,6 +49,17 @@ const struct vm_command vm_commands[VM_COMMANDS_NUM] = {
     { .name = "addi64",                     .execute = vmcmd_addi64 },
     { .name = "addf32",                     .execute = vmcmd_addf32 },
     { .name = "addf64",                     .execute = vmcmd_addf64 },
+
+    { .name = "subu8",                      .execute = vmcmd_subu8 },
+    { .name = "subu16",                     .execute = vmcmd_subu16 },
+    { .name = "subu32",                     .execute = vmcmd_subu32 },
+    { .name = "subu64",                     .execute = vmcmd_subu64 },
+    { .name = "subi8",                      .execute = vmcmd_subi8 },
+    { .name = "subi16",                     .execute = vmcmd_subi16 },
+    { .name = "subi32",                     .execute = vmcmd_subi32 },
+    { .name = "subi64",                     .execute = vmcmd_subi64 },
+    { .name = "subf32",                     .execute = vmcmd_subf32 },
+    { .name = "subf64",                     .execute = vmcmd_subf64 },
 
     { .name = "load8",                      .execute = vmcmd_load8,                      .expected_imm = vm_imm_type_u64 },
     { .name = "load16",                     .execute = vmcmd_load16,                     .expected_imm = vm_imm_type_u64 },

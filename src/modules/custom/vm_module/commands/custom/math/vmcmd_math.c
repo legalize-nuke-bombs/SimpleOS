@@ -16,6 +16,8 @@
         vm_stack_push_n(stack, (uint8_t*)&res, sizeof(TYPE)); \
     }
 
+
+
 DEFINE_BINOP(addu8,  uint8_t,  +)
 DEFINE_BINOP(addu16, uint16_t, +)
 DEFINE_BINOP(addu32, uint32_t, +)
@@ -28,4 +30,21 @@ DEFINE_BINOP(addi64, int64_t,  +)
 
 DEFINE_BINOP(addf32, float32,  +)
 DEFINE_BINOP(addf64, float64,  +)
+
+
+
+
+DEFINE_BINOP(subu8,  uint8_t,  -)
+DEFINE_BINOP(subu16, uint16_t, -)
+DEFINE_BINOP(subu32, uint32_t, -)
+DEFINE_BINOP(subu64, uint64_t, -)
+
+DEFINE_BINOP(subi8,  int8_t,   -)
+DEFINE_BINOP(subi16, int16_t,  -)
+DEFINE_BINOP(subi32, int32_t,  -)
+DEFINE_BINOP(subi64, int64_t,  -)
+
+DEFINE_BINOP(subf32, float32,  -)
+DEFINE_BINOP(subf64, float64,  -)
+
 

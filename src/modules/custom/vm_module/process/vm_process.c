@@ -10,6 +10,7 @@
 #include "../compiler/vm_calls.h"
 #include "../compiler/vm_compiler.h"
 #include "../commands/vm_commands.h"
+#include "../../../../lib/math.h"
 
 struct vm_process {
     char16_t *name;
@@ -38,7 +39,12 @@ struct vm_process* vm_process_create(const char16_t *name, const char *text, voi
     }
     else {
         this->state.status = vm_process_status_compile_error;
-        this->state.vm_compile_error = output.error;
+        this->state.vm_compile_error = output.error.code;
+
+        const uint32_t len = minu32(strlen(output.error.details), sizeof(this->state.details) - 1);
+        memcpy(this->state.details, output.error.details, len);
+        this->state.details[len] = '\0';
+
         this->calls = vm_calls_create();
     }
 
