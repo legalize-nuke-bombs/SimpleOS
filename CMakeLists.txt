@@ -46,19 +46,17 @@ add_executable(SimpleOS
         src/modules/module_status.h
         src/modules/custom/vm_module/vm_module.h
         src/modules/custom/vm_module/vm_module.c
-        src/modules/custom/vm_module/vm_process.h
-        src/modules/custom/vm_module/vm_process.c
+        src/modules/custom/vm_module/process/vm_process.h
+        src/modules/custom/vm_module/process/vm_process.c
         src/lib/string.h
         src/lib/string.c
         src/lib/sstack.h
-        src/modules/custom/vm_module/vm_process_state.h
+        src/modules/custom/vm_module/process/vm_process_state.h
         src/modules/custom/console_module/console_state.h
-        src/modules/custom/vm_module/script/vm_script.h
-        src/modules/custom/vm_module/script/vm_script.c
-        src/modules/custom/vm_module/script/vm_compile_error.h
+        src/modules/custom/vm_module/compiler/vm_compile_error.h
         src/modules/custom/vm_module/vm_error.h
         src/modules/custom/vm_module/commands/vm_command.h
-        src/modules/custom/vm_module/script/vm_stack.h
+        src/modules/custom/vm_module/process/vm_stack.h
         src/modules/custom/vm_module/commands/vm_dvar.h
         src/modules/custom/vm_module/commands/vm_commands.h
         src/modules/custom/vm_module/commands/vm_commands.c
@@ -72,6 +70,9 @@ add_executable(SimpleOS
         src/lib/lexer.c
         src/modules/custom/vm_module/commands/custom/vmcmd_add.h
         src/modules/custom/vm_module/commands/custom/vmcmd_add.c
+        src/modules/custom/vm_module/compiler/vm_calls.h
+        src/modules/custom/vm_module/compiler/vm_compiler.h
+        src/modules/custom/vm_module/compiler/vm_compiler.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

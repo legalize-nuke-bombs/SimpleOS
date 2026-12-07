@@ -8,11 +8,11 @@
 #include "vm_dvar.h"
 #include "vm_imm_type.h"
 
-struct vm_script;
+struct vm_process;
 
 struct vm_command {
     const char *name;
-    void (*execute)(struct vm_script* script, union vm_dvar imm);
+    void (*execute)(struct vm_process *proc, union vm_dvar imm);
     enum vm_imm_type expected_imm;
 };
 

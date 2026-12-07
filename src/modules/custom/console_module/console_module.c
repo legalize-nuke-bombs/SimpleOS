@@ -11,9 +11,9 @@
 #include "../../../lib/memory.h"
 #include "../../../lib/string.h"
 #include "../vm_module/vm_module.h"
-#include "../vm_module/vm_process_state.h"
+#include "../vm_module/process/vm_process_state.h"
 #include "console_state.h"
-#include "../vm_module/vm_process.h"
+#include "../vm_module/process/vm_process.h"
 
 
 static void console_module_on_create();

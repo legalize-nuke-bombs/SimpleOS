@@ -5,8 +5,9 @@
 #ifndef SIMPLEOS_VM_PROCESS_H
 #define SIMPLEOS_VM_PROCESS_H
 
-#include "../../../lib/types.h"
+#include "../../../../lib/types.h"
 #include "vm_process_state.h"
+#include "vm_stack.h"
 
 struct vm_process;
 
@@ -18,6 +19,8 @@ struct vm_process_state* vm_process_tick(struct vm_process* this);
 void vm_process_kill(struct vm_process* this);
 
 const char16_t* vm_process_get_name(const struct vm_process* this);
+
+vm_stack* vm_process_get_stack(struct vm_process* this);
 
 
 #endif //SIMPLEOS_VM_PROCESS_H

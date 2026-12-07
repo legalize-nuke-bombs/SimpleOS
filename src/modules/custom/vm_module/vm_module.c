@@ -3,8 +3,9 @@
 //
 
 #include "vm_module.h"
-#include "vm_process.h"
+#include "process/vm_process.h"
 #include "../../../lib/glist.h"
+#include "compiler/vm_compiler.h"
 
 static void vm_module_on_create();
 static void vm_module_on_destroy();
@@ -23,6 +24,7 @@ struct vm_module {
 
 
 static void vm_module_on_create() {
+    vm_compiler_create();
     vm_module.processes = glist_create();
 }
 static void vm_module_on_destroy() {
@@ -31,6 +33,7 @@ static void vm_module_on_destroy() {
         vm_process_destroy(process);
     }
     glist_destroy(&vm_module.processes);
+    vm_compiler_destroy();
 }
 
 struct vm_process* vm_module_start_process(const char16_t* name, const char* script, void (*stdout)(char c), void (*finalizer)(const struct vm_process_state *state)) {
@@ -70,7 +73,7 @@ static void vm_module_on_tick() {
         const struct vm_process_state* process_state = vm_process_tick(process);
 
         const enum vm_process_status process_status = process_state->status;
-        if (process_status != vm_process_status_compiling && process_status != vm_process_status_running) {
+        if (process_status != vm_process_status_running) {
             vm_process_destroy(process);
             struct vm_process *last = glist_back(&vm_module.processes);
             glist_set(&vm_module.processes, i, last);

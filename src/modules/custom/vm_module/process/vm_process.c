@@ -3,18 +3,23 @@
 //
 
 #include "vm_process.h"
-#include "../../../lib/memory.h"
-#include "../../../lib/string.h"
-#include "script/vm_script.h"
+#include "../../../../lib/memory.h"
+#include "../../../../lib/string.h"
+#include "vm_stack.h"
+#include "../compiler/vm_calls.h"
+#include "../compiler/vm_compiler.h"
+#include "../commands/vm_commands.h"
 
 struct vm_process {
     char16_t *name;
 
-    struct vm_script script;
-
     struct vm_process_state state;
     void (*stdout)(char c);
     void (*finalizer)(const struct vm_process_state *state);
+
+    vm_stack stack;
+    vm_calls calls;
+    uint64_t current_call;
 };
 
 
@@ -24,23 +29,29 @@ struct vm_process* vm_process_create(const char16_t *name, const char *text, voi
 
     this->name = strdup16(name);
 
-    const struct vm_script_compile_output compile_output = vm_script_create(text);
-    if (compile_output.ok) {
-        this->script = compile_output.script;
+    const struct vm_compiler_output output = vm_compiler_compile(text);
+    if (output.ok) {
         this->state.status = vm_process_status_running;
+        this->calls = output.program.calls;
     }
     else {
         this->state.status = vm_process_status_compile_error;
-        this->state.vm_compile_error = compile_output.error;
+        this->state.vm_compile_error = output.error;
+        this->calls = vm_calls_create();
     }
 
     this->stdout = stdout;
     this->finalizer = finalizer;
 
+    this->stack = vm_stack_create();
+    this->current_call = 0;
+
     return this;
 }
 void vm_process_destroy(struct vm_process* this) {
     if (this->finalizer) this->finalizer(&this->state);
+    vm_calls_destroy(&this->calls);
+    vm_stack_destroy(&this->stack);
     free(this->name);
     free(this);
 }
@@ -50,11 +61,17 @@ struct vm_process_state* vm_process_tick(struct vm_process* this) {
     if (this->state.status != vm_process_status_running) {
         return &this->state;
     }
-    if (!vm_script_tick(&this->script)) {
+    if (this->current_call >= vm_calls_count(&this->calls)) {
         this->state.status = vm_process_status_finished;
-        const uint8_t *back = vm_stack_back(vm_script_get_stack(&this->script));
+        const uint8_t *back = vm_stack_back(&this->stack);
         this->state.exit_code = back == NULL ? 0 : *back;
+        return &this->state;
     }
+    const struct vm_call *call = vm_calls_get(&this->calls, this->current_call);
+    const struct vm_command* cmd = &vm_commands[call->command];
+    const union vm_dvar imm = call->imm;
+    this->current_call++;
+    cmd->execute(this, imm);
     return &this->state;
 }
 
@@ -64,4 +81,8 @@ void vm_process_kill(struct vm_process* this) {
 
 const char16_t* vm_process_get_name(const struct vm_process* this) {
     return this->name;
+}
+
+vm_stack* vm_process_get_stack(struct vm_process* this) {
+    return &this->stack;
 }

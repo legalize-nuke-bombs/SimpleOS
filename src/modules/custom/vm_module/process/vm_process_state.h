@@ -5,14 +5,13 @@
 #ifndef SIMPLEOS_VM_PROCESS_STATE_H
 #define SIMPLEOS_VM_PROCESS_STATE_H
 
-#include "../../../lib/types.h"
+#include "../../../../lib/types.h"
 
-#include "vm_error.h"
-#include "script/vm_compile_error.h"
+#include "../vm_error.h"
+#include "../compiler/vm_compile_error.h"
 
 enum vm_process_status {
     vm_process_status_vm_error,
-    vm_process_status_compiling,
     vm_process_status_compile_error,
     vm_process_status_running,
     vm_process_status_killed,
