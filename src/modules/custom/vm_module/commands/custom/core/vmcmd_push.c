@@ -7,6 +7,7 @@
 static void vmcmd_push(struct vm_process* process, const void* data, const uint64_t size) {
     if (!vm_stack_push_n(vm_process_get_stack(process), data, size)) {
         vm_process_raise_runtime_error(process, vm_runtime_error_stack_overflow);
+        return;
     }
 }
 

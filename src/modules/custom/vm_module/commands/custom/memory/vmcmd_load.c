@@ -13,7 +13,10 @@ static void vmcmd_load(struct vm_process* process, const uint64_t addr, const ui
     if (!vm_memory_get_n(memory, addr, buf, size)) {
         return;
     }
-    vm_stack_push_n(stack, buf, size);
+    if (!vm_stack_push_n(stack, buf, size)) {
+        vm_process_raise_runtime_error(process, vm_runtime_error_stack_overflow);
+        return;
+    }
 }
 
 void vmcmd_load8(struct vm_process* process, const union vm_dvar imm)  { vmcmd_load(process, imm.u64, 1); }
