@@ -12,6 +12,7 @@
 #include "custom/sys/vmcmd_sysinfo.h"
 #include "custom/rand/vmcmd_rand.h"
 #include "custom/sys/vmcmd_sysspecial.h"
+#include "custom/sys/vmcmd_sysprint.h"
 
 
 #define VMCMD(NAME)               { .name = #NAME, .execute = vmcmd_##NAME }
@@ -104,8 +105,8 @@ const struct vm_command vm_commands[] = {
     VMCMD(srandu64), VMCMD(srandi64),
 
     VMCMD(sysinfo_allocations),VMCMD(sysinfo_frees),VMCMD(sysinfo_active_allocations),
-
     VMCMD(syscrash),
+    VMCMD(sysprint8), VMCMD(sysflush)
 };
 
 const uint64_t vm_commands_num = sizeof(vm_commands) / sizeof(vm_commands[0]);
