@@ -8,6 +8,7 @@
 
 static struct engine {
     struct engine_context *context;
+    bool running;
 } engine;
 
 
@@ -20,8 +21,9 @@ void engine_destroy() {
 }
 
 void engine_run() {
+    engine.running = true;
     module_manager_start();
-    for (;;) {
+    while (engine.running) {
         module_manager_tick();
     }
     module_manager_stop();
@@ -30,4 +32,9 @@ void engine_run() {
 
 struct engine_context* engine_get_context() {
     return engine.context;
+}
+
+
+void engine_halt() {
+    engine.running = false;
 }
