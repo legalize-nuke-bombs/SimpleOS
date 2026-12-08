@@ -48,7 +48,8 @@ static void console_module_handle_key_pressed(void *listener, void *context);
 static void console_module_handle_key_pressed_input(const struct keyboard_module_on_key_pressed_callback_data *context);
 static void console_module_handle_key_pressed_execution(const struct keyboard_module_on_key_pressed_callback_data *context);
 static void console_module_execute();
-static void console_module_handle_process_output(char c);
+static void console_module_handle_process_print(char c);
+static void console_module_handle_process_flush();
 static void console_module_print_process_exit_state(const struct vm_process_state *process_state);
 static void console_module_handle_process_finished(const struct vm_process_state *process_state);
 
@@ -157,12 +158,15 @@ static void console_module_execute() {
     }
     buffer[size] = '\0';
     console_module.state.status = console_status_execution;
-    console_module.state.current_process = vm_module_start_process(console_module.state.input_buffer.data, buffer, console_module_handle_process_output, console_module_handle_process_finished);
+    console_module.state.current_process = vm_module_start_process(console_module.state.input_buffer.data, buffer, console_module_handle_process_print, console_module_handle_process_flush, console_module_handle_process_finished);
     free(buffer);
 }
 
-static void console_module_handle_process_output(const char c) {
+static void console_module_handle_process_print(const char c) {
     efi_printer_module_put_char(c);
+}
+
+static void console_module_handle_process_flush() {
     efi_printer_module_flush();
 }
 

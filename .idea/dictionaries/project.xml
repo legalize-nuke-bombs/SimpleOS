@@ -39,12 +39,15 @@
       <w>srand</w>
       <w>srandi</w>
       <w>srandu</w>
+      <w>stdprint</w>
       <w>stpcpy</w>
       <w>strdup</w>
       <w>subf</w>
       <w>subi</w>
       <w>syscrash</w>
+      <w>sysflush</w>
       <w>sysinfo</w>
+      <w>sysprint</w>
       <w>vmcmd</w>
       <w>vsnprintf</w>
     </words>

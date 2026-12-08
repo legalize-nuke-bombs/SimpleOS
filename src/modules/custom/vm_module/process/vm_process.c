@@ -16,7 +16,9 @@ struct vm_process {
     char16_t *name;
 
     struct vm_process_state state;
-    void (*stdout)(char c);
+    void (*print)(char c);
+    void (*flush)();
+
     void (*finalizer)(const struct vm_process_state *state);
 
     vm_stack stack;
@@ -26,7 +28,7 @@ struct vm_process {
 };
 
 
-struct vm_process* vm_process_create(const char16_t *name, const char *text, void (*stdout)(char c), void (*finalizer)(const struct vm_process_state *state)) {
+struct vm_process* vm_process_create(const char16_t *name, const char *text, void (*print)(char c), void (*flush)(), void (*finalizer)(const struct vm_process_state *state)) {
     struct vm_process* this = calloc(sizeof(struct vm_process));
     if (this == NULL) return NULL;
 
@@ -48,7 +50,8 @@ struct vm_process* vm_process_create(const char16_t *name, const char *text, voi
         this->calls = vm_calls_create();
     }
 
-    this->stdout = stdout;
+    this->print = print;
+    this->flush = flush;
     this->finalizer = finalizer;
 
     this->stack = vm_stack_create();
@@ -105,6 +108,12 @@ void vm_process_raise_runtime_error(struct vm_process* this, const enum vm_runti
         .runtime_error = code
     };
     snprintf(this->state.details, sizeof(this->state.details), "Call %llu (%s)", this->current_call, vm_commands[vm_calls_get(&this->calls, this->current_call)->command].name);
+}
+void vm_process_print(const struct vm_process* this, const char c) {
+    return this->print(c);
+}
+void vm_process_flush(const struct vm_process* this) {
+    return this->flush();
 }
 
 vm_stack* vm_process_get_stack(struct vm_process* this) {

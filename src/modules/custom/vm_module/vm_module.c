@@ -43,7 +43,7 @@ static void vm_module_on_destroy() {
 
 static void vm_module_handle_process_number_changed();
 
-struct vm_process* vm_module_start_process(const char16_t* name, const char* script, void (*stdout)(char c), void (*finalizer)(const struct vm_process_state *state)) {
+struct vm_process* vm_module_start_process(const char16_t* name, const char* script, void (*print)(char c), void (*flush)(), void (*finalizer)(const struct vm_process_state *state)) {
     if (!glist_add(&vm_module.processes, NULL)) {
         if (finalizer) {
             const struct vm_process_state process_state = {
@@ -55,7 +55,7 @@ struct vm_process* vm_module_start_process(const char16_t* name, const char* scr
         return NULL;
     }
 
-    struct vm_process *process = vm_process_create(name, script, stdout, finalizer);
+    struct vm_process *process = vm_process_create(name, script, print, flush, finalizer);
     if (process == NULL) {
         glist_pop_back(&vm_module.processes);
         if (finalizer) {

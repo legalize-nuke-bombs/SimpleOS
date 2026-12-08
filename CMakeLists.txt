@@ -104,6 +104,8 @@ add_executable(SimpleOS
         src/modules/custom/graphics_module/debug_font.c
         src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysspecial.h
         src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysspecial.c
+        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysprint.h
+        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysprint.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
