@@ -10,6 +10,7 @@
 #include "custom/memory/vmcmd_load.h"
 #include "custom/memory/vmcmd_store.h"
 #include "custom/sys/vmcmd_sysinfo.h"
+#include "custom/rand/vmcmd_rand.h"
 
 
 #define VMCMD(NAME)               { .name = #NAME, .execute = vmcmd_##NAME }
@@ -71,6 +72,8 @@ const struct vm_command vm_commands[] = {
     VMCMD_IMM(store16, u64),
     VMCMD_IMM(store32, u64),
     VMCMD_IMM(store64, u64),
+    
+    VMCMD(srandu64), VMCMD(srandi64),
 
     VMCMD(sysinfo_allocations),
     VMCMD(sysinfo_frees),

@@ -17,6 +17,9 @@
       <w>pushi</w>
       <w>pushu</w>
       <w>saction</w>
+      <w>srand</w>
+      <w>srandi</w>
+      <w>srandu</w>
       <w>stpcpy</w>
       <w>strdup</w>
       <w>subf</w>
