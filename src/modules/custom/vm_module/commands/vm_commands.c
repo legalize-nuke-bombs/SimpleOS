@@ -12,79 +12,69 @@
 #include "custom/sys/vmcmd_sysinfo.h"
 
 
-const struct vm_command vm_commands[VM_COMMANDS_NUM] = {
-    { .name = "pushu8",                     .execute = vmcmd_pushu8,                     .expected_imm = vm_imm_type_u8 },
-    { .name = "pushu16",                    .execute = vmcmd_pushu16,                    .expected_imm = vm_imm_type_u16 },
-    { .name = "pushu32",                    .execute = vmcmd_pushu32,                    .expected_imm = vm_imm_type_u32 },
-    { .name = "pushu64",                    .execute = vmcmd_pushu64,                    .expected_imm = vm_imm_type_u64 },
-    { .name = "pushi8",                     .execute = vmcmd_pushi8,                     .expected_imm = vm_imm_type_i8 },
-    { .name = "pushi16",                    .execute = vmcmd_pushi16,                    .expected_imm = vm_imm_type_i16 },
-    { .name = "pushi32",                    .execute = vmcmd_pushi32,                    .expected_imm = vm_imm_type_i32 },
-    { .name = "pushi64",                    .execute = vmcmd_pushi64,                    .expected_imm = vm_imm_type_i64 },
-    { .name = "pushf32",                    .execute = vmcmd_pushf32,                    .expected_imm = vm_imm_type_f32 },
-    { .name = "pushf64",                    .execute = vmcmd_pushf64,                    .expected_imm = vm_imm_type_f64 },
-
-    { .name = "pop8",                       .execute = vmcmd_pop8 },
-    { .name = "pop16",                      .execute = vmcmd_pop16 },
-    { .name = "pop32",                      .execute = vmcmd_pop32 },
-    { .name = "pop64",                      .execute = vmcmd_pop64 },
-
-    { .name = "j",                          .execute = vmcmd_j,                          .expected_imm = vm_imm_type_u64 },
-    { .name = "jz8",                        .execute = vmcmd_jz8,                        .expected_imm = vm_imm_type_u64 },
-    { .name = "jz16",                       .execute = vmcmd_jz16,                       .expected_imm = vm_imm_type_u64 },
-    { .name = "jz32",                       .execute = vmcmd_jz32,                       .expected_imm = vm_imm_type_u64 },
-    { .name = "jz64",                       .execute = vmcmd_jz64,                       .expected_imm = vm_imm_type_u64 },
-    { .name = "jnz8",                       .execute = vmcmd_jnz8,                       .expected_imm = vm_imm_type_u64 },
-    { .name = "jnz16",                      .execute = vmcmd_jnz16,                      .expected_imm = vm_imm_type_u64 },
-    { .name = "jnz32",                      .execute = vmcmd_jnz32,                      .expected_imm = vm_imm_type_u64 },
-    { .name = "jnz64",                      .execute = vmcmd_jnz64,                      .expected_imm = vm_imm_type_u64 },
-
-    { .name = "addu8",                      .execute = vmcmd_addu8 },
-    { .name = "addu16",                     .execute = vmcmd_addu16 },
-    { .name = "addu32",                     .execute = vmcmd_addu32 },
-    { .name = "addu64",                     .execute = vmcmd_addu64 },
-    { .name = "addi8",                      .execute = vmcmd_addi8 },
-    { .name = "addi16",                     .execute = vmcmd_addi16 },
-    { .name = "addi32",                     .execute = vmcmd_addi32 },
-    { .name = "addi64",                     .execute = vmcmd_addi64 },
-    { .name = "addf32",                     .execute = vmcmd_addf32 },
-    { .name = "addf64",                     .execute = vmcmd_addf64 },
-
-    { .name = "subu8",                      .execute = vmcmd_subu8 },
-    { .name = "subu16",                     .execute = vmcmd_subu16 },
-    { .name = "subu32",                     .execute = vmcmd_subu32 },
-    { .name = "subu64",                     .execute = vmcmd_subu64 },
-    { .name = "subi8",                      .execute = vmcmd_subi8 },
-    { .name = "subi16",                     .execute = vmcmd_subi16 },
-    { .name = "subi32",                     .execute = vmcmd_subi32 },
-    { .name = "subi64",                     .execute = vmcmd_subi64 },
-    { .name = "subf32",                     .execute = vmcmd_subf32 },
-    { .name = "subf64",                     .execute = vmcmd_subf64 },
-
-    { .name = "mulu8",                      .execute = vmcmd_mulu8  },
-    { .name = "mulu16",                     .execute = vmcmd_mulu16 },
-    { .name = "mulu32",                     .execute = vmcmd_mulu32  },
-    { .name = "mulu64",                     .execute = vmcmd_mulu64  },
-    { .name = "muli8",                      .execute = vmcmd_muli8  },
-    { .name = "muli16",                     .execute = vmcmd_muli16 },
-    { .name = "muli32",                     .execute = vmcmd_muli32  },
-    { .name = "muli64",                     .execute = vmcmd_muli64  },
-    { .name = "mulf32",                     .execute = vmcmd_mulf32  },
-    { .name = "mulf64",                     .execute = vmcmd_mulf64  },
+#define VMCMD(NAME)               { .name = #NAME, .execute = vmcmd_##NAME }
+#define VMCMD_IMM(NAME, IMM_TYPE) { .name = #NAME, .execute = vmcmd_##NAME, .expected_imm = vm_imm_type_##IMM_TYPE }
 
 
-    { .name = "load8",                      .execute = vmcmd_load8,                      .expected_imm = vm_imm_type_u64 },
-    { .name = "load16",                     .execute = vmcmd_load16,                     .expected_imm = vm_imm_type_u64 },
-    { .name = "load32",                     .execute = vmcmd_load32,                     .expected_imm = vm_imm_type_u64 },
-    { .name = "load64",                     .execute = vmcmd_load64,                     .expected_imm = vm_imm_type_u64 },
+const struct vm_command vm_commands[] = {
+    VMCMD_IMM(pushu8,  u8),
+    VMCMD_IMM(pushu16, u16),
+    VMCMD_IMM(pushu32, u32),
+    VMCMD_IMM(pushu64, u64),
+    VMCMD_IMM(pushi8,  i8),
+    VMCMD_IMM(pushi16, i16),
+    VMCMD_IMM(pushi32, i32),
+    VMCMD_IMM(pushi64, i64),
+    VMCMD_IMM(pushf32, f32),
+    VMCMD_IMM(pushf64, f64),
 
-    { .name = "store8",                     .execute = vmcmd_store8,                     .expected_imm = vm_imm_type_u64 },
-    { .name = "store16",                    .execute = vmcmd_store16,                    .expected_imm = vm_imm_type_u64 },
-    { .name = "store32",                    .execute = vmcmd_store32,                    .expected_imm = vm_imm_type_u64 },
-    { .name = "store64",                    .execute = vmcmd_store64,                    .expected_imm = vm_imm_type_u64 },
+    VMCMD(pop8),
+    VMCMD(pop16),
+    VMCMD(pop32),
+    VMCMD(pop64),
 
-    { .name = "sysinfo_allocations",        .execute = vmcmd_sysinfo_allocations },
-    { .name = "sysinfo_frees",              .execute = vmcmd_sysinfo_frees },
-    { .name = "sysinfo_active_allocations", .execute = vmcmd_sysinfo_active_allocations },
+    VMCMD_IMM(j,     u64),
+    VMCMD_IMM(jz8,   u64),
+    VMCMD_IMM(jz16,  u64),
+    VMCMD_IMM(jz32,  u64),
+    VMCMD_IMM(jz64,  u64),
+    VMCMD_IMM(jnz8,  u64),
+    VMCMD_IMM(jnz16, u64),
+    VMCMD_IMM(jnz32, u64),
+    VMCMD_IMM(jnz64, u64),
+
+    VMCMD(addu8),  VMCMD(addu16), VMCMD(addu32), VMCMD(addu64),
+    VMCMD(addi8),  VMCMD(addi16), VMCMD(addi32), VMCMD(addi64),
+    VMCMD(addf32), VMCMD(addf64),
+
+    VMCMD(subu8),  VMCMD(subu16), VMCMD(subu32), VMCMD(subu64),
+    VMCMD(subi8),  VMCMD(subi16), VMCMD(subi32), VMCMD(subi64),
+    VMCMD(subf32), VMCMD(subf64),
+
+    VMCMD(mulu8),  VMCMD(mulu16), VMCMD(mulu32), VMCMD(mulu64),
+    VMCMD(muli8),  VMCMD(muli16), VMCMD(muli32), VMCMD(muli64),
+    VMCMD(mulf32), VMCMD(mulf64),
+
+    VMCMD(divu8),  VMCMD(divu16), VMCMD(divu32), VMCMD(divu64),
+    VMCMD(divi8),  VMCMD(divi16), VMCMD(divi32), VMCMD(divi64),
+    VMCMD(divf32), VMCMD(divf64),
+
+    VMCMD(modu8),  VMCMD(modu16), VMCMD(modu32), VMCMD(modu64),
+    VMCMD(modi8),  VMCMD(modi16), VMCMD(modi32), VMCMD(modi64),
+
+    VMCMD_IMM(load8,   u64),
+    VMCMD_IMM(load16,  u64),
+    VMCMD_IMM(load32,  u64),
+    VMCMD_IMM(load64,  u64),
+
+    VMCMD_IMM(store8,  u64),
+    VMCMD_IMM(store16, u64),
+    VMCMD_IMM(store32, u64),
+    VMCMD_IMM(store64, u64),
+
+    VMCMD(sysinfo_allocations),
+    VMCMD(sysinfo_frees),
+    VMCMD(sysinfo_active_allocations),
 };
 
+const uint64_t vm_commands_num = sizeof(vm_commands) / sizeof(vm_commands[0]);

@@ -7,8 +7,7 @@
 
 #include "vm_command.h"
 
-#define VM_COMMANDS_NUM 64
-
-extern const struct vm_command vm_commands[VM_COMMANDS_NUM];
+extern const struct vm_command vm_commands[];
+extern const uint64_t vm_commands_num;
 
 #endif //SIMPLEOS_VM_COMMAND_LIST_H
