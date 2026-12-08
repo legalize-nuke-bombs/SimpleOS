@@ -6,7 +6,7 @@
 
 #include "module.h"
 #include "../lib/types.h"
-#include "custom/crush_handler/crush_handler_module.h"
+#include "custom/crash_handler/crash_handler_module.h"
 #include "custom/console_module/console_module.h"
 #include "custom/efi_printer_module.h"
 #include "custom/filesystem_module.h"
@@ -38,7 +38,7 @@ static bool module_manager_try_register(void *module, const struct module_vtable
 
 void module_manager_create() {
     module_manager_try_register(&graphics_module, &graphics_module_vtable);
-    module_manager_try_register(&crush_handler_module, &crush_handler_module_vtable);
+    module_manager_try_register(&crash_handler_module, &crash_handler_module_vtable);
     module_manager_try_register(&efi_printer_module, &efi_printer_module_vtable);
     module_manager_try_register(&logger_module, &logger_module_vtable);
     module_manager_try_register(&memory_module, &memory_module_vtable);

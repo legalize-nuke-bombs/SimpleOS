@@ -6,6 +6,7 @@
 #include "../../../core/engine.h"
 #include "../../../core/engine_context.h"
 #include "../../../lib/colors.h"
+#include "debug_font.h"
 
 static void graphics_module_on_create();
 static void graphics_module_on_destroy();
@@ -40,7 +41,7 @@ static void graphics_module_on_create() {
     graphics_module.fb_width = graphics_module.graphics_output->Mode->Info->HorizontalResolution;
     graphics_module.fb_height = graphics_module.graphics_output->Mode->Info->VerticalResolution;
     graphics_module.fb_pitch = graphics_module.graphics_output->Mode->Info->PixelsPerScanLine;
-    graphics_module.fb_size = graphics_module.fb_width * graphics_module.fb_pitch;
+    graphics_module.fb_size = graphics_module.fb_pitch * graphics_module.fb_height;
 
     graphics_module_clear_screen(color_black);
 }
@@ -55,5 +56,49 @@ void graphics_module_clear_screen(const uint32_t color) {
     }
     for (uint32_t i = 0; i < graphics_module.fb_size; i++) {
         graphics_module.fb[i] = color;
+    }
+}
+
+void graphics_module_draw_debug_char8(const uint32_t x, const uint32_t y, const char c, const uint32_t color) {
+    if (graphics_module.fb == NULL || c < 32 || c > 126) {
+        return;
+    }
+
+    if (x + 8 > graphics_module.fb_width || y + 8 > graphics_module.fb_height) {
+        return;
+    }
+
+    const uint8_t *glyph = debug_font8[c - 32];
+    uint32_t *dst = graphics_module.fb + y * graphics_module.fb_pitch + x;
+
+    for (uint32_t row = 0; row < 8; row++) {
+        const uint8_t line = glyph[row];
+        for (uint32_t col = 0; col < 8; col++) {
+            if (line & (1 << col)) { // If `row` `col` bit is 1 in glyph
+                dst[col] = color;
+            }
+        }
+        dst += graphics_module.fb_pitch;
+    }
+}
+void graphics_module_draw_debug_string(const uint32_t x, const uint32_t y, const char *s, const uint32_t color) {
+    if (graphics_module.fb == NULL || s == NULL) {
+        return;
+    }
+    uint32_t current_x = x;
+    uint32_t current_y = y;
+    while (true) {
+        const char c = *s;
+        s++;
+        if (c == '\0') {
+            break;
+        }
+        if (c == '\n') {
+            current_x = x;
+            current_y += 11;
+            continue;
+        }
+        graphics_module_draw_debug_char8(current_x, current_y, c, color);
+        current_x += 9;
     }
 }
