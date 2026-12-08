@@ -29,10 +29,7 @@ const struct vm_command vm_commands[] = {
     VMCMD_IMM(pushf32, f32),
     VMCMD_IMM(pushf64, f64),
 
-    VMCMD(pop8),
-    VMCMD(pop16),
-    VMCMD(pop32),
-    VMCMD(pop64),
+    VMCMD(pop8),VMCMD(pop16),VMCMD(pop32),VMCMD(pop64),
 
     VMCMD_IMM(j,     u64),
     VMCMD_IMM(jz8,   u64),
@@ -62,6 +59,31 @@ const struct vm_command vm_commands[] = {
 
     VMCMD(modu8),  VMCMD(modu16), VMCMD(modu32), VMCMD(modu64),
     VMCMD(modi8),  VMCMD(modi16), VMCMD(modi32), VMCMD(modi64),
+
+    VMCMD(ltu8),  VMCMD(ltu16), VMCMD(ltu32), VMCMD(ltu64),
+    VMCMD(lti8),  VMCMD(lti16), VMCMD(lti32), VMCMD(lti64),
+    VMCMD(ltf32), VMCMD(ltf64),
+
+    VMCMD(leu8),  VMCMD(leu16), VMCMD(leu32), VMCMD(leu64),
+    VMCMD(lei8),  VMCMD(lei16), VMCMD(lei32), VMCMD(lei64),
+    VMCMD(lef32), VMCMD(lef64),
+
+    VMCMD(gtu8),  VMCMD(gtu16), VMCMD(gtu32), VMCMD(gtu64),
+    VMCMD(gti8),  VMCMD(gti16), VMCMD(gti32), VMCMD(gti64),
+    VMCMD(gtf32), VMCMD(gtf64),
+
+    VMCMD(geu8),  VMCMD(geu16), VMCMD(geu32), VMCMD(geu64),
+    VMCMD(gei8),  VMCMD(gei16), VMCMD(gei32), VMCMD(gei64),
+    VMCMD(gef32), VMCMD(gef64),
+
+    VMCMD(equ8),  VMCMD(equ16), VMCMD(equ32), VMCMD(equ64),
+    VMCMD(eqi8),  VMCMD(eqi16), VMCMD(eqi32), VMCMD(eqi64),
+    VMCMD(eqf32), VMCMD(eqf64),
+
+    VMCMD(neu8),  VMCMD(neu16), VMCMD(neu32), VMCMD(neu64),
+    VMCMD(nei8),  VMCMD(nei16), VMCMD(nei32), VMCMD(nei64),
+    VMCMD(nef32), VMCMD(nef64),
+
 
     VMCMD(load8),
     VMCMD(load16),
