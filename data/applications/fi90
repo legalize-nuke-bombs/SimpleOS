@@ -1,36 +1,41 @@
+pushu64 0
 pushu64 90
-store64 0
+store64
+
+pushu64 8
+pushu64 0
+store64
+
+pushu64 16
+pushu64 1
+store64
 
 pushu64 0
-store64 8
+load64
+jz64 30
 
-pushu64 1
-store64 16
-
-
-
-
-
-load64 0
-jz64 19
-
-
-
-load64 8
-load64 16
+pushu64 16
+pushu64 8
+load64
+pushu64 16
+load64
 addu64
 
-load64 16
-store64 8
-store64 16
+pushu64 8
+pushu64 16
+load64
+store64
 
+store64
 
-load64 0
+pushu64 0
+pushu64 0
+load64
 pushu64 1
 subu64
-store64 0
+store64
 
+j 9
 
-j 6
-
-load64 8
+pushu64 8
+load64

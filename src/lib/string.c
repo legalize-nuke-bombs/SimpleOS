@@ -146,10 +146,12 @@ static void put_char(char** it, char* end, const char c) {
     (*it)++;
 }
 
-static void put_str(char** it, char* end, const char* s) {
+static void put_str(char** it, char* end, const char* s, const int precision) {
     if (!s) s = "(null)";
-    while (*s) {
+    int count = 0;
+    while (*s && (precision < 0 || count < precision)) {
         put_char(it, end, *s++);
+        count++;
     }
 }
 
@@ -191,6 +193,22 @@ static uint64_t vsnprintf(char* buf, const uint64_t size, const char* fmt, va_li
         fmt++;
         if (!*fmt) break;
 
+        int precision = -1;
+        if (*fmt == '.') {
+            fmt++;
+            if (*fmt == '*') {
+                precision = va_arg(args, int);
+                fmt++;
+            } else {
+                precision = 0;
+                while (*fmt >= '0' && *fmt <= '9') {
+                    precision = precision * 10 + (*fmt - '0');
+                    fmt++;
+                }
+            }
+            if (!*fmt) break;
+        }
+
         int is_long_long = 0;
         if (fmt[0] == 'l' && fmt[1] == 'l') {
             is_long_long = 1;
@@ -200,7 +218,7 @@ static uint64_t vsnprintf(char* buf, const uint64_t size, const char* fmt, va_li
         switch (*fmt) {
             case '%': put_char(&it, end, '%'); break;
             case 'c': put_char(&it, end, (char)va_arg(args, int)); break;
-            case 's': put_str(&it, end, va_arg(args, const char*)); break;
+            case 's': put_str(&it, end, va_arg(args, const char*), precision); break;
             case 'd':
             case 'i': {
                 const int64_t v = is_long_long ? va_arg(args, int64_t) : va_arg(args, int);
@@ -219,7 +237,7 @@ static uint64_t vsnprintf(char* buf, const uint64_t size, const char* fmt, va_li
                 break;
             }
             case 'p': {
-                put_str(&it, end, "0x");
+                put_str(&it, end, "0x", -1);
                 put_uint(&it, end, (uint64_t)va_arg(args, void*), 16, 0);
                 break;
             }

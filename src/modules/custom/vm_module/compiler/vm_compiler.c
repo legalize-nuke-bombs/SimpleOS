@@ -25,7 +25,8 @@ void vm_compiler_destroy() {
 static void vm_compiler_output_destroy(struct vm_compiler_output *output);
 static uint64_t vm_compiler_find_command(const char *name, uint64_t len);
 static bool vm_compiler_parse_imm(enum vm_imm_type type, const char *s, uint64_t len, union vm_dvar *out);
-static struct vm_compiler_output vm_compiler_fail(struct vm_compiler_output *output, enum vm_compile_error code, struct token tok);
+static uint64_t vm_compiler_count_lines(const char *text, const char *pos);
+static struct vm_compiler_output vm_compiler_fail(struct vm_compiler_output *output, enum vm_compile_error code, uint64_t line, const char *details, uint64_t details_len);
 
 
 
@@ -44,7 +45,7 @@ struct vm_compiler_output vm_compiler_compile(const char* text) {
 
         const uint64_t cmd_idx = vm_compiler_find_command(cmd_tok.ptr, cmd_tok.len);
         if (cmd_idx == UINT64_MAX) {
-            return vm_compiler_fail(&output, vm_compile_error_unknown_command, cmd_tok);
+            return vm_compiler_fail(&output, vm_compile_error_unknown_command, vm_compiler_count_lines(text, cmd_tok.ptr), cmd_tok.ptr, cmd_tok.len);
         }
 
         union vm_dvar imm = { 0 };
@@ -53,12 +54,13 @@ struct vm_compiler_output vm_compiler_compile(const char* text) {
         if (expected != vm_imm_type_none) {
             const struct token arg_tok = lexer_next(&lex);
             if (arg_tok.len == 0 || !vm_compiler_parse_imm(expected, arg_tok.ptr, arg_tok.len, &imm)) {
-                return vm_compiler_fail(&output, vm_compile_error_invalid_imm, arg_tok.len > 0 ? arg_tok : cmd_tok);
+                const struct token err_tok = arg_tok.len > 0 ? arg_tok : cmd_tok;
+                return vm_compiler_fail(&output, vm_compile_error_invalid_imm, vm_compiler_count_lines(text, err_tok.ptr), err_tok.ptr, err_tok.len);
             }
         }
 
         if (!vm_calls_add(&output.program.calls, (struct vm_call){ .command = cmd_idx, .imm = imm })) {
-            return vm_compiler_fail(&output, vm_compile_error_insufficient_memory, cmd_tok);
+            return vm_compiler_fail(&output, vm_compile_error_insufficient_memory, vm_compiler_count_lines(text, cmd_tok.ptr), NULL, 0);
         }
     }
 
@@ -104,7 +106,15 @@ static bool vm_compiler_parse_imm(const enum vm_imm_type type, const char *s, co
     }
 }
 
-static struct vm_compiler_output vm_compiler_fail(struct vm_compiler_output *output, const enum vm_compile_error code, const struct token tok) {
+static uint64_t vm_compiler_count_lines(const char *text, const char *pos) {
+    uint64_t line = 1;
+    for (const char *p = text; p < pos; p++) {
+        if (*p == '\n') line++;
+    }
+    return line;
+}
+
+static struct vm_compiler_output vm_compiler_fail(struct vm_compiler_output *output, const enum vm_compile_error code, const uint64_t line, const char *details, const uint64_t details_len) {
     vm_compiler_output_destroy(output);
 
     struct vm_compiler_output err = {
@@ -112,10 +122,12 @@ static struct vm_compiler_output vm_compiler_fail(struct vm_compiler_output *out
         .error.code = code
     };
 
-    if (tok.ptr && tok.len > 0) {
-        const uint32_t len = minu32(tok.len, sizeof(err.error.details) - 1);
-        memcpy(err.error.details, tok.ptr, len);
-        err.error.details[len] = '\0';
+    if (details && details_len > 0) {
+        const uint32_t len = minu32(details_len, sizeof(err.error.details) - 1);
+        snprintf(err.error.details, sizeof(err.error.details), "line %llu: %.*s", line, (int)len, details);
+    }
+    else {
+        snprintf(err.error.details, sizeof(err.error.details), "line %llu", line);
     }
 
     return err;
