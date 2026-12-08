@@ -11,9 +11,15 @@
         TYPE a, b; \
         vm_stack *stack = vm_process_get_stack(process); \
         if (!vm_stack_pop_n(stack, (uint8_t*)&b, sizeof(TYPE)) || \
-            !vm_stack_pop_n(stack, (uint8_t*)&a, sizeof(TYPE))) return; \
+            !vm_stack_pop_n(stack, (uint8_t*)&a, sizeof(TYPE))) { \
+            vm_process_raise_runtime_error(process, vm_runtime_error_stack_corruption); \
+            return; \
+        } \
         TYPE res = a OP b; \
-        vm_stack_push_n(stack, (uint8_t*)&res, sizeof(TYPE)); \
+        if (!vm_stack_push_n(stack, (uint8_t*)&res, sizeof(TYPE))) { \
+            vm_process_raise_runtime_error(process, vm_runtime_error_stack_overflow); \
+            return; \
+        } \
     }
 
 #define DEFINE_DIVOP(NAME, TYPE, OP) \
@@ -22,7 +28,10 @@
         TYPE a, b; \
         vm_stack *stack = vm_process_get_stack(process); \
         if (!vm_stack_pop_n(stack, (uint8_t*)&b, sizeof(TYPE)) || \
-            !vm_stack_pop_n(stack, (uint8_t*)&a, sizeof(TYPE))) return; \
+            !vm_stack_pop_n(stack, (uint8_t*)&a, sizeof(TYPE))) { \
+            vm_process_raise_runtime_error(process, vm_runtime_error_stack_corruption); \
+            return; \
+        } \
         if (b == 0) { \
             vm_process_raise_runtime_error(process, vm_runtime_error_div0); \
             return; \
@@ -32,8 +41,12 @@
             return; \
         } \
         TYPE res = a OP b; \
-        vm_stack_push_n(stack, (uint8_t*)&res, sizeof(TYPE)); \
+        if (!vm_stack_push_n(stack, (uint8_t*)&res, sizeof(TYPE))) { \
+            vm_process_raise_runtime_error(process, vm_runtime_error_stack_overflow); \
+            return; \
+        } \
     }
+
 
 
 

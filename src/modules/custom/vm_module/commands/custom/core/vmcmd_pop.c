@@ -9,6 +9,7 @@ static void vmcmd_pop_impl(struct vm_process* process, const uint64_t size) {
     vm_stack *stack = vm_process_get_stack(process);
     if (!vm_stack_pop_n(stack, NULL, size)) {
         vm_process_raise_runtime_error(process, vm_runtime_error_stack_corruption);
+        return;
     }
 }
 

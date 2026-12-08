@@ -9,6 +9,7 @@ static void vmcmd_jz(struct vm_process* process, const uint64_t target, const ui
     vm_stack *stack = vm_process_get_stack(process);
     uint8_t buf[size];
     if (!vm_stack_pop_n(stack, buf, size)) {
+        vm_process_raise_runtime_error(process, vm_runtime_error_stack_corruption);
         return;
     }
     bool is_zero = true;
