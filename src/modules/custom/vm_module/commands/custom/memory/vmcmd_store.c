@@ -12,7 +12,10 @@ static void vmcmd_store(struct vm_process* process, const uint64_t addr, const u
     vm_memory *memory = vm_process_get_memory(process);
     uint8_t buf[size];
     vm_stack_pop_n(stack, buf, size);
-    vm_memory_resize(memory, maxu64(addr + size, vm_memory_count(memory)));
+    if (!vm_memory_resize(memory, maxu64(addr + size, vm_memory_count(memory)))) {
+        vm_process_raise_runtime_error(process, vm_runtime_error_insufficient_memory);
+        return;
+    }
     vm_memory_set_n(memory, addr, buf, size);
 }
 
