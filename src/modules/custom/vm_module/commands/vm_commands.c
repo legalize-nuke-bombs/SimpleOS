@@ -15,8 +15,8 @@
 #include "custom/sys/vmcmd_sysprint.h"
 
 
-#define VMCMD(NAME)               { .name = #NAME, .execute = vmcmd_##NAME }
-#define VMCMD_IMM(NAME, IMM_TYPE) { .name = #NAME, .execute = vmcmd_##NAME, .expected_imm = vm_imm_type_##IMM_TYPE }
+#define VMCMD(NAME, COST)               { .name = #NAME, .cost = COST, .execute = vmcmd_##NAME }
+#define VMCMD_IMM(NAME, COST, IMM_TYPE) { .name = #NAME, .cost = COST, .execute = vmcmd_##NAME, .expected_imm = vm_imm_type_##IMM_TYPE }
 
 /*
  * TODO
@@ -25,88 +25,87 @@
  */
 
 const struct vm_command vm_commands[] = {
-    VMCMD_IMM(pushu8,  u8),
-    VMCMD_IMM(pushu16, u16),
-    VMCMD_IMM(pushu32, u32),
-    VMCMD_IMM(pushu64, u64),
-    VMCMD_IMM(pushi8,  i8),
-    VMCMD_IMM(pushi16, i16),
-    VMCMD_IMM(pushi32, i32),
-    VMCMD_IMM(pushi64, i64),
-    VMCMD_IMM(pushf32, f32),
-    VMCMD_IMM(pushf64, f64),
+    VMCMD_IMM(pushu8,  1, u8),
+    VMCMD_IMM(pushu16, 1, u16),
+    VMCMD_IMM(pushu32, 1, u32),
+    VMCMD_IMM(pushu64, 1, u64),
+    VMCMD_IMM(pushi8,  1, i8),
+    VMCMD_IMM(pushi16, 1, i16),
+    VMCMD_IMM(pushi32, 1, i32),
+    VMCMD_IMM(pushi64, 1, i64),
+    VMCMD_IMM(pushf32, 1, f32),
+    VMCMD_IMM(pushf64, 1, f64),
 
-    VMCMD(pop8),VMCMD(pop16),VMCMD(pop32),VMCMD(pop64),
+    VMCMD(pop8, 1),VMCMD(pop16, 1),VMCMD(pop32, 1),VMCMD(pop64, 1),
 
-    VMCMD_IMM(j,     u64),
-    VMCMD_IMM(jz8,   u64),
-    VMCMD_IMM(jz16,  u64),
-    VMCMD_IMM(jz32,  u64),
-    VMCMD_IMM(jz64,  u64),
-    VMCMD_IMM(jnz8,  u64),
-    VMCMD_IMM(jnz16, u64),
-    VMCMD_IMM(jnz32, u64),
-    VMCMD_IMM(jnz64, u64),
+    VMCMD_IMM(j,     1, u64),
+    VMCMD_IMM(jz8,   1, u64),
+    VMCMD_IMM(jz16,  1, u64),
+    VMCMD_IMM(jz32,  1, u64),
+    VMCMD_IMM(jz64,  1, u64),
+    VMCMD_IMM(jnz8,  1, u64),
+    VMCMD_IMM(jnz16, 1, u64),
+    VMCMD_IMM(jnz32, 1, u64),
+    VMCMD_IMM(jnz64, 1, u64),
 
-    VMCMD(addu8),  VMCMD(addu16), VMCMD(addu32), VMCMD(addu64),
-    VMCMD(addi8),  VMCMD(addi16), VMCMD(addi32), VMCMD(addi64),
-    VMCMD(addf32), VMCMD(addf64),
+    VMCMD(addu8, 1),  VMCMD(addu16, 1), VMCMD(addu32, 1), VMCMD(addu64, 1),
+    VMCMD(addi8, 1),  VMCMD(addi16, 1), VMCMD(addi32, 1), VMCMD(addi64, 1),
+    VMCMD(addf32, 1), VMCMD(addf64, 1),
 
-    VMCMD(subu8),  VMCMD(subu16), VMCMD(subu32), VMCMD(subu64),
-    VMCMD(subi8),  VMCMD(subi16), VMCMD(subi32), VMCMD(subi64),
-    VMCMD(subf32), VMCMD(subf64),
+    VMCMD(subu8, 1),  VMCMD(subu16, 1), VMCMD(subu32, 1), VMCMD(subu64, 1),
+    VMCMD(subi8, 1),  VMCMD(subi16, 1), VMCMD(subi32, 1), VMCMD(subi64, 1),
+    VMCMD(subf32, 1), VMCMD(subf64, 1),
 
-    VMCMD(mulu8),  VMCMD(mulu16), VMCMD(mulu32), VMCMD(mulu64),
-    VMCMD(muli8),  VMCMD(muli16), VMCMD(muli32), VMCMD(muli64),
-    VMCMD(mulf32), VMCMD(mulf64),
+    VMCMD(mulu8, 2),  VMCMD(mulu16, 2), VMCMD(mulu32, 2), VMCMD(mulu64, 2),
+    VMCMD(muli8, 2),  VMCMD(muli16, 2), VMCMD(muli32, 2), VMCMD(muli64, 2),
+    VMCMD(mulf32, 2), VMCMD(mulf64, 2),
 
-    VMCMD(divu8),  VMCMD(divu16), VMCMD(divu32), VMCMD(divu64),
-    VMCMD(divi8),  VMCMD(divi16), VMCMD(divi32), VMCMD(divi64),
-    VMCMD(divf32), VMCMD(divf64),
+    VMCMD(divu8, 4),  VMCMD(divu16, 4), VMCMD(divu32, 4), VMCMD(divu64, 4),
+    VMCMD(divi8, 4),  VMCMD(divi16, 4), VMCMD(divi32, 4), VMCMD(divi64, 4),
+    VMCMD(divf32, 4), VMCMD(divf64, 4),
 
-    VMCMD(modu8),  VMCMD(modu16), VMCMD(modu32), VMCMD(modu64),
-    VMCMD(modi8),  VMCMD(modi16), VMCMD(modi32), VMCMD(modi64),
+    VMCMD(modu8, 4),  VMCMD(modu16, 4), VMCMD(modu32, 4), VMCMD(modu64, 4),
+    VMCMD(modi8, 4),  VMCMD(modi16, 4), VMCMD(modi32, 4), VMCMD(modi64, 4),
 
-    VMCMD(ltu8),  VMCMD(ltu16), VMCMD(ltu32), VMCMD(ltu64),
-    VMCMD(lti8),  VMCMD(lti16), VMCMD(lti32), VMCMD(lti64),
-    VMCMD(ltf32), VMCMD(ltf64),
+    VMCMD(ltu8, 1),  VMCMD(ltu16, 1), VMCMD(ltu32, 1), VMCMD(ltu64, 1),
+    VMCMD(lti8, 1),  VMCMD(lti16, 1), VMCMD(lti32, 1), VMCMD(lti64, 1),
+    VMCMD(ltf32, 1), VMCMD(ltf64, 1),
 
-    VMCMD(leu8),  VMCMD(leu16), VMCMD(leu32), VMCMD(leu64),
-    VMCMD(lei8),  VMCMD(lei16), VMCMD(lei32), VMCMD(lei64),
-    VMCMD(lef32), VMCMD(lef64),
+    VMCMD(leu8, 1),  VMCMD(leu16, 1), VMCMD(leu32, 1), VMCMD(leu64, 1),
+    VMCMD(lei8, 1),  VMCMD(lei16, 1), VMCMD(lei32, 1), VMCMD(lei64, 1),
+    VMCMD(lef32, 1), VMCMD(lef64, 1),
 
-    VMCMD(gtu8),  VMCMD(gtu16), VMCMD(gtu32), VMCMD(gtu64),
-    VMCMD(gti8),  VMCMD(gti16), VMCMD(gti32), VMCMD(gti64),
-    VMCMD(gtf32), VMCMD(gtf64),
+    VMCMD(gtu8, 1),  VMCMD(gtu16, 1), VMCMD(gtu32, 1), VMCMD(gtu64, 1),
+    VMCMD(gti8, 1),  VMCMD(gti16, 1), VMCMD(gti32, 1), VMCMD(gti64, 1),
+    VMCMD(gtf32, 1), VMCMD(gtf64, 1),
 
-    VMCMD(geu8),  VMCMD(geu16), VMCMD(geu32), VMCMD(geu64),
-    VMCMD(gei8),  VMCMD(gei16), VMCMD(gei32), VMCMD(gei64),
-    VMCMD(gef32), VMCMD(gef64),
+    VMCMD(geu8, 1),  VMCMD(geu16, 1), VMCMD(geu32, 1), VMCMD(geu64, 1),
+    VMCMD(gei8, 1),  VMCMD(gei16, 1), VMCMD(gei32, 1), VMCMD(gei64, 1),
+    VMCMD(gef32, 1), VMCMD(gef64, 1),
 
-    VMCMD(equ8),  VMCMD(equ16), VMCMD(equ32), VMCMD(equ64),
-    VMCMD(eqi8),  VMCMD(eqi16), VMCMD(eqi32), VMCMD(eqi64),
-    VMCMD(eqf32), VMCMD(eqf64),
+    VMCMD(equ8, 1),  VMCMD(equ16, 1), VMCMD(equ32, 1), VMCMD(equ64, 1),
+    VMCMD(eqi8, 1),  VMCMD(eqi16, 1), VMCMD(eqi32, 1), VMCMD(eqi64, 1),
+    VMCMD(eqf32, 1), VMCMD(eqf64, 1),
 
-    VMCMD(neu8),  VMCMD(neu16), VMCMD(neu32), VMCMD(neu64),
-    VMCMD(nei8),  VMCMD(nei16), VMCMD(nei32), VMCMD(nei64),
-    VMCMD(nef32), VMCMD(nef64),
+    VMCMD(neu8, 1),  VMCMD(neu16, 1), VMCMD(neu32, 1), VMCMD(neu64, 1),
+    VMCMD(nei8, 1),  VMCMD(nei16, 1), VMCMD(nei32, 1), VMCMD(nei64, 1),
+    VMCMD(nef32, 1), VMCMD(nef64, 1),
 
+    VMCMD(load8, 1),
+    VMCMD(load16, 1),
+    VMCMD(load32, 1),
+    VMCMD(load64, 1),
 
-    VMCMD(load8),
-    VMCMD(load16),
-    VMCMD(load32),
-    VMCMD(load64),
+    VMCMD(store8, 1),
+    VMCMD(store16, 1),
+    VMCMD(store32, 1),
+    VMCMD(store64, 1),
 
-    VMCMD(store8),
-    VMCMD(store16),
-    VMCMD(store32),
-    VMCMD(store64),
+    VMCMD(srandu64, 64), VMCMD(srandi64, 64),
 
-    VMCMD(srandu64), VMCMD(srandi64),
-
-    VMCMD(sysinfo_allocations),VMCMD(sysinfo_frees),VMCMD(sysinfo_active_allocations),
-    VMCMD(syscrash),
-    VMCMD(sysprint8), VMCMD(sysflush)
+    VMCMD(sysinfo_allocations, 1),VMCMD(sysinfo_frees, 1),VMCMD(sysinfo_active_allocations, 1),
+    VMCMD(syscrash, 1),
+    VMCMD(sysprint8, 128), VMCMD(sysflush, 1024 * 1024)
 };
 
 const uint64_t vm_commands_num = sizeof(vm_commands) / sizeof(vm_commands[0]);

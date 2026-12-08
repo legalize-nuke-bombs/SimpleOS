@@ -7,7 +7,7 @@
 #include "../../core/engine_context.h"
 #include <efi.h>
 
-#define EFI_PRINTER_MODULE_BUFFER_SIZE 1024
+#define EFI_PRINTER_MODULE_BUFFER_SIZE 10240
 
 static void efi_printer_module_on_create();
 static void efi_printer_module_on_destroy();

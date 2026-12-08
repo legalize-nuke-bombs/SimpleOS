@@ -71,7 +71,7 @@ void vm_process_destroy(struct vm_process* this) {
 
 
 struct vm_process_state* vm_process_tick(struct vm_process* this, uint64_t ops_number) {
-    for (uint64_t i = 0; i < ops_number; i++) {
+    while (true) {
         if (this->state.status != vm_process_status_running) {
             return &this->state;
         }
@@ -87,6 +87,10 @@ struct vm_process_state* vm_process_tick(struct vm_process* this, uint64_t ops_n
         const union vm_dvar imm = call->imm;
         cmd->execute(this, imm);
         this->current_call++;
+        if (cmd->cost >= ops_number) {
+            break;
+        }
+        ops_number -= cmd->cost;
     }
     return &this->state;
 }

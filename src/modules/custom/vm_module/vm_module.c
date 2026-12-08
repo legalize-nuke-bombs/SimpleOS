@@ -5,11 +5,10 @@
 #include "vm_module.h"
 #include "process/vm_process.h"
 #include "../../../lib/glist.h"
-#include "../../../lib/math.h"
 #include "compiler/vm_compiler.h"
 
 
-#define VM_MODULE_OPS_PER_TICK 100000
+#define VM_MODULE_OPS_PER_TICK 1000000
 
 static void vm_module_on_create();
 static void vm_module_on_destroy();
@@ -95,5 +94,5 @@ static void vm_module_on_tick() {
 
 static void vm_module_handle_process_number_changed() {
     const uint64_t processes_count = glist_count(&vm_module.processes);
-    vm_module.ops_per_process = processes_count == 0 ? 0 : maxu64(1, VM_MODULE_OPS_PER_TICK / processes_count);
+    vm_module.ops_per_process = processes_count ? VM_MODULE_OPS_PER_TICK / processes_count : 0;
 }
