@@ -48,6 +48,24 @@
     }
 
 
+#define DEFINE_CMPOP(NAME, TYPE, OP) \
+    void vmcmd_##NAME(struct vm_process* process, const union vm_dvar imm) { \
+        (void)imm; \
+        TYPE a, b; \
+        vm_stack *stack = vm_process_get_stack(process); \
+        if (!vm_stack_pop_n(stack, (uint8_t*)&b, sizeof(TYPE)) || \
+            !vm_stack_pop_n(stack, (uint8_t*)&a, sizeof(TYPE))) { \
+            vm_process_raise_runtime_error(process, vm_runtime_error_stack_corruption); \
+            return; \
+        } \
+        uint8_t res = (a OP b) ? 1 : 0; \
+        if (!vm_stack_push_n(stack, &res, sizeof(uint8_t))) { \
+            vm_process_raise_runtime_error(process, vm_runtime_error_stack_overflow); \
+            return; \
+        } \
+    }
+
+
 
 
 DEFINE_BINOP(addu8,  uint8_t,  +)
@@ -122,4 +140,102 @@ DEFINE_DIVOP(modi8,  int8_t,   %)
 DEFINE_DIVOP(modi16, int16_t,  %)
 DEFINE_DIVOP(modi32, int32_t,  %)
 DEFINE_DIVOP(modi64, int64_t,  %)
+
+
+
+
+
+DEFINE_CMPOP(ltu8,  uint8_t,  <)
+DEFINE_CMPOP(ltu16, uint16_t, <)
+DEFINE_CMPOP(ltu32, uint32_t, <)
+DEFINE_CMPOP(ltu64, uint64_t, <)
+
+DEFINE_CMPOP(lti8,  int8_t,   <)
+DEFINE_CMPOP(lti16, int16_t,  <)
+DEFINE_CMPOP(lti32, int32_t,  <)
+DEFINE_CMPOP(lti64, int64_t,  <)
+
+DEFINE_CMPOP(ltf32, float32,  <)
+DEFINE_CMPOP(ltf64, float64,  <)
+
+
+
+
+DEFINE_CMPOP(leu8,  uint8_t,  <=)
+DEFINE_CMPOP(leu16, uint16_t, <=)
+DEFINE_CMPOP(leu32, uint32_t, <=)
+DEFINE_CMPOP(leu64, uint64_t, <=)
+
+DEFINE_CMPOP(lei8,  int8_t,   <=)
+DEFINE_CMPOP(lei16, int16_t,  <=)
+DEFINE_CMPOP(lei32, int32_t,  <=)
+DEFINE_CMPOP(lei64, int64_t,  <=)
+
+DEFINE_CMPOP(lef32, float32,  <=)
+DEFINE_CMPOP(lef64, float64,  <=)
+
+
+
+
+DEFINE_CMPOP(gtu8,  uint8_t,  >)
+DEFINE_CMPOP(gtu16, uint16_t, >)
+DEFINE_CMPOP(gtu32, uint32_t, >)
+DEFINE_CMPOP(gtu64, uint64_t, >)
+
+DEFINE_CMPOP(gti8,  int8_t,   >)
+DEFINE_CMPOP(gti16, int16_t,  >)
+DEFINE_CMPOP(gti32, int32_t,  >)
+DEFINE_CMPOP(gti64, int64_t,  >)
+
+DEFINE_CMPOP(gtf32, float32,  >)
+DEFINE_CMPOP(gtf64, float64,  >)
+
+
+
+
+DEFINE_CMPOP(geu8,  uint8_t,  >=)
+DEFINE_CMPOP(geu16, uint16_t, >=)
+DEFINE_CMPOP(geu32, uint32_t, >=)
+DEFINE_CMPOP(geu64, uint64_t, >=)
+
+DEFINE_CMPOP(gei8,  int8_t,   >=)
+DEFINE_CMPOP(gei16, int16_t,  >=)
+DEFINE_CMPOP(gei32, int32_t,  >=)
+DEFINE_CMPOP(gei64, int64_t,  >=)
+
+DEFINE_CMPOP(gef32, float32,  >=)
+DEFINE_CMPOP(gef64, float64,  >=)
+
+
+
+
+DEFINE_CMPOP(equ8,  uint8_t,  ==)
+DEFINE_CMPOP(equ16, uint16_t, ==)
+DEFINE_CMPOP(equ32, uint32_t, ==)
+DEFINE_CMPOP(equ64, uint64_t, ==)
+
+DEFINE_CMPOP(eqi8,  int8_t,   ==)
+DEFINE_CMPOP(eqi16, int16_t,  ==)
+DEFINE_CMPOP(eqi32, int32_t,  ==)
+DEFINE_CMPOP(eqi64, int64_t,  ==)
+
+DEFINE_CMPOP(eqf32, float32,  ==)
+DEFINE_CMPOP(eqf64, float64,  ==)
+
+
+
+
+DEFINE_CMPOP(neu8,  uint8_t,  !=)
+DEFINE_CMPOP(neu16, uint16_t, !=)
+DEFINE_CMPOP(neu32, uint32_t, !=)
+DEFINE_CMPOP(neu64, uint64_t, !=)
+
+DEFINE_CMPOP(nei8,  int8_t,   !=)
+DEFINE_CMPOP(nei16, int16_t,  !=)
+DEFINE_CMPOP(nei32, int32_t,  !=)
+DEFINE_CMPOP(nei64, int64_t,  !=)
+
+DEFINE_CMPOP(nef32, float32,  !=)
+DEFINE_CMPOP(nef64, float64,  !=)
+
 

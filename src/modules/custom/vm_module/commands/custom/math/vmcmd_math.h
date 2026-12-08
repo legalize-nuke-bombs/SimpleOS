@@ -89,4 +89,93 @@ void vmcmd_modi32(struct vm_process* process, union vm_dvar imm);
 void vmcmd_modi64(struct vm_process* process, union vm_dvar imm);
 
 
+
+
+
+
+void vmcmd_ltu8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_ltu16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_ltu32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_ltu64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_lti8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_lti16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_lti32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_lti64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_ltf32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_ltf64(struct vm_process* process, union vm_dvar imm);
+
+
+void vmcmd_leu8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_leu16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_leu32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_leu64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_lei8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_lei16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_lei32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_lei64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_lef32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_lef64(struct vm_process* process, union vm_dvar imm);
+
+
+void vmcmd_gtu8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_gtu16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_gtu32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_gtu64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_gti8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_gti16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_gti32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_gti64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_gtf32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_gtf64(struct vm_process* process, union vm_dvar imm);
+
+
+void vmcmd_geu8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_geu16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_geu32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_geu64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_gei8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_gei16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_gei32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_gei64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_gef32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_gef64(struct vm_process* process, union vm_dvar imm);
+
+
+void vmcmd_equ8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_equ16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_equ32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_equ64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_eqi8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_eqi16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_eqi32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_eqi64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_eqf32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_eqf64(struct vm_process* process, union vm_dvar imm);
+
+
+void vmcmd_neu8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_neu16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_neu32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_neu64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_nei8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_nei16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_nei32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_nei64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_nef32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_nef64(struct vm_process* process, union vm_dvar imm);
+
+
+
 #endif //SIMPLEOS_VMCMD_ADD_H

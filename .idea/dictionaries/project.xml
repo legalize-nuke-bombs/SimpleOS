@@ -1,18 +1,37 @@
 <component name="ProjectDictionaryState">
   <dictionary name="project">
     <words>
+      <w>CMPOP</w>
       <w>DIVOP</w>
       <w>addf</w>
+      <w>biggeref</w>
+      <w>biggerei</w>
+      <w>biggereu</w>
+      <w>biggerf</w>
+      <w>biggeri</w>
+      <w>biggeru</w>
       <w>divf</w>
       <w>divi</w>
       <w>divu</w>
       <w>dvar</w>
+      <w>equalf</w>
+      <w>equali</w>
+      <w>equalu</w>
+      <w>lessef</w>
+      <w>lessei</w>
+      <w>lesseu</w>
+      <w>lessf</w>
+      <w>lessi</w>
+      <w>lessu</w>
       <w>maxu</w>
       <w>memcpy</w>
       <w>modi</w>
       <w>modu</w>
       <w>mulf</w>
       <w>mulu</w>
+      <w>nequalf</w>
+      <w>nequali</w>
+      <w>nequalu</w>
       <w>pushf</w>
       <w>pushi</w>
       <w>pushu</w>
