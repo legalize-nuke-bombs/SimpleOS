@@ -24,8 +24,16 @@ static void random_module_on_destroy() {
 
 }
 
+static void crash() {
+    // TODO Remove this
+    const volatile uint64_t a = 1;
+    const volatile uint64_t b = 0;
+    volatile uint64_t c = a / b;
+}
+
 
 bool random_module_next_secure(uint64_t *output) { // TODO amd64-only code
+    crash();
     for (uint8_t i = 0; i < 10; i++) {
         uint8_t ok;
         __asm__ volatile ("rdrand %0; setc %1" : "=r" (*output), "=qm" (ok));
