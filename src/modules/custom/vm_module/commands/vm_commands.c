@@ -101,7 +101,7 @@ const struct vm_command vm_commands[] = {
     VMCMD(store32, 1),
     VMCMD(store64, 1),
 
-    VMCMD(srandu64, 64), VMCMD(srandi64, 64),
+    VMCMD(srandu64, 128), VMCMD(srandi64, 128),
 
     VMCMD(sysinfo_allocations, 1),VMCMD(sysinfo_frees, 1),VMCMD(sysinfo_active_allocations, 1),
     VMCMD(syscrash, 1),
