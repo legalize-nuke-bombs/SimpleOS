@@ -2,7 +2,8 @@
 
 A simple amd64 UEFI operating system created for educational purposes.
 
-!\[](docs/1.png)
+![](docs/1.png)
+
 
 ## Features
 
