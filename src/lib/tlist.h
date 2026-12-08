@@ -7,8 +7,12 @@
 
 #include "types.h"
 #include "memory.h"
+#include "limits.h"
+
 
 #define TLIST_DEFAULT_CAPACITY 4
+
+
 
 #define TLIST_DEFINE(NAME, TYPE) \
     typedef struct { \
@@ -20,8 +24,19 @@
         if (min_capacity <= this->capacity) { \
             return true; \
         } \
+        const uint64_t max_elements = UINT64_MAX / sizeof(TYPE); \
+        if (min_capacity > max_elements) { \
+            return false; \
+        } \
         uint64_t new_capacity = this->capacity > 0 ? this->capacity : TLIST_DEFAULT_CAPACITY; \
+        if (new_capacity > max_elements) { \
+            new_capacity = max_elements; \
+        } \
         while (new_capacity < min_capacity) { \
+            if (new_capacity > max_elements / 2) { \
+                new_capacity = min_capacity; \
+                break; \
+            } \
             new_capacity *= 2; \
         } \
         TYPE *new_ptr = malloc(sizeof(TYPE) * new_capacity); \
@@ -37,7 +52,13 @@
         return true; \
     } \
     static inline bool NAME##_grow(NAME *this) { \
-        const uint64_t new_capacity = this->capacity > 0 ? this->capacity * 2 : TLIST_DEFAULT_CAPACITY; \
+        const uint64_t max_elements = UINT64_MAX / sizeof(TYPE); \
+        if (this->capacity >= max_elements) { \
+            return false; \
+        } \
+        const uint64_t new_capacity = this->capacity > 0 \
+            ? (this->capacity > max_elements / 2 ? max_elements : this->capacity * 2) \
+            : TLIST_DEFAULT_CAPACITY; \
         return NAME##_grow_to(this, new_capacity); \
     } \
     static inline bool NAME##_resize(NAME *this, uint64_t new_count) { \
