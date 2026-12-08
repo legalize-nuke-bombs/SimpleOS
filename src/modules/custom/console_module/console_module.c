@@ -49,6 +49,7 @@ static void console_module_handle_key_pressed_input(const struct keyboard_module
 static void console_module_handle_key_pressed_execution(const struct keyboard_module_on_key_pressed_callback_data *context);
 static void console_module_execute();
 static void console_module_handle_process_output(char c);
+static void console_module_print_process_exit_state(const struct vm_process_state *process_state);
 static void console_module_handle_process_finished(const struct vm_process_state *process_state);
 
 static void console_module_on_start() {
@@ -166,9 +167,16 @@ static void console_module_handle_process_output(const char c) {
 }
 
 static void console_module_handle_process_finished(const struct vm_process_state *process_state) {
+    console_module_print_process_exit_state(process_state);
+    console_module.state.current_process = NULL;
+    console_module_wait_input();
+}
+
+
+static void console_module_print_process_exit_state(const struct vm_process_state *process_state) {
     switch (process_state->status) {
         case vm_process_status_vm_error:
-            efi_printer_module_print("Process finished due to a VM error: ");
+            efi_printer_module_print("Process VM error: ");
             switch (process_state->vm_error) {
                 case vm_error_insufficient_memory:
                     efi_printer_module_println("insufficient memory");
@@ -179,8 +187,8 @@ static void console_module_handle_process_finished(const struct vm_process_state
             }
             break;
         case vm_process_status_compile_error:
-            efi_printer_module_print("Process finished due to a compilation error: ");
-            switch (process_state->vm_compile_error) {
+            efi_printer_module_print("Process compilation error: ");
+            switch (process_state->compile_error) {
                 case vm_compile_error_unknown_command:
                     efi_printer_module_print("unknown command ");
                     break;
@@ -196,18 +204,34 @@ static void console_module_handle_process_finished(const struct vm_process_state
             efi_printer_module_println(process_state->details);
             break;
         case vm_process_status_killed:
-            efi_printer_module_println("Process was killed");
+            efi_printer_module_println("Process killed");
             break;
         case vm_process_status_finished:
             efi_printer_module_print("Process finished with exit code ");
             char buffer[32];
-            string_from_uint64_t(process_state->exit_code, buffer);
+            snprintf(buffer, sizeof(buffer), "%llu", process_state->exit_code);
             efi_printer_module_println(buffer);
+            break;
+        case vm_process_status_runtime_error:
+            efi_printer_module_print("Process runtime error: ");
+            switch (process_state->runtime_error) {
+                case vm_runtime_error_stack_overflow:
+                    efi_printer_module_print("stack overflow ");
+                    break;
+                case vm_runtime_error_stack_corruption:
+                    efi_printer_module_print("stack corruption ");
+                    break;
+                case vm_runtime_error_insufficient_memory:
+                    efi_printer_module_print("insufficient memory ");
+                    break;
+                default:
+                    efi_printer_module_print("unknown error ");
+                    break;
+            }
+            efi_printer_module_println(process_state->details);
             break;
         default:
             efi_printer_module_println("Process unexpectedly finished");
             break;
     }
-    console_module.state.current_process = NULL;
-    console_module_wait_input();
 }

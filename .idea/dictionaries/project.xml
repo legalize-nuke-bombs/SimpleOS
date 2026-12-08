@@ -6,12 +6,15 @@
       <w>maxu</w>
       <w>memcpy</w>
       <w>pushf</w>
+      <w>pushi</w>
       <w>pushu</w>
       <w>saction</w>
+      <w>stpcpy</w>
       <w>strdup</w>
       <w>subf</w>
       <w>subi</w>
       <w>vmcmd</w>
+      <w>vsnprintf</w>
     </words>
   </dictionary>
 </component>

@@ -19,12 +19,13 @@ static void vmcmd_jz(struct vm_process* process, const uint64_t target, const ui
         }
     }
     if (is_zero == forward) {
-        vm_process_set_current_call(process, target);
+        vm_process_set_current_call(process, target - 1);
     }
 }
 
 void vmcmd_j(struct vm_process* process, const union vm_dvar imm) {
-    vm_process_set_current_call(process, imm.u64);
+    // Jumping always uses -1 because process does +1 after every command
+    vm_process_set_current_call(process, imm.u64 - 1);
 }
 
 void vmcmd_jz8(struct vm_process* process, const union vm_dvar imm)   { vmcmd_jz(process, imm.u64, 1, true); }
