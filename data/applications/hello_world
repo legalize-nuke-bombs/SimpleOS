@@ -35,3 +35,5 @@ pushi8 10
 sysprint8
 
 sysflush
+
+j 0

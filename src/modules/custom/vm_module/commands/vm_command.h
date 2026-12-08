@@ -11,9 +11,10 @@
 struct vm_process;
 
 struct vm_command {
-    const char *name;
     void (*execute)(struct vm_process *proc, union vm_dvar imm);
+    uint32_t cost;
     enum vm_imm_type expected_imm;
+    const char *name;
 };
 
 #endif //SIMPLEOS_VM_COMMAND_H
