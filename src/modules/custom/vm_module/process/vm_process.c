@@ -39,7 +39,7 @@ struct vm_process* vm_process_create(const char16_t *name, const char *text, voi
     }
     else {
         this->state.status = vm_process_status_compile_error;
-        this->state.vm_compile_error = output.error.code;
+        this->state.compile_error = output.error.code;
 
         const uint32_t len = minu32(strlen(output.error.details), sizeof(this->state.details) - 1);
         memcpy(this->state.details, output.error.details, len);
@@ -68,10 +68,10 @@ void vm_process_destroy(struct vm_process* this) {
 
 
 struct vm_process_state* vm_process_tick(struct vm_process* this, uint64_t ops_number) {
-    if (this->state.status != vm_process_status_running) {
-        return &this->state;
-    }
     for (uint64_t i = 0; i < ops_number; i++) {
+        if (this->state.status != vm_process_status_running) {
+            return &this->state;
+        }
         if (this->current_call >= vm_calls_count(&this->calls)) {
             this->state.status = vm_process_status_finished;
             uint64_t code = 0;
@@ -82,8 +82,8 @@ struct vm_process_state* vm_process_tick(struct vm_process* this, uint64_t ops_n
         const struct vm_call *call = vm_calls_get(&this->calls, this->current_call);
         const struct vm_command* cmd = &vm_commands[call->command];
         const union vm_dvar imm = call->imm;
-        this->current_call++;
         cmd->execute(this, imm);
+        this->current_call++;
     }
     return &this->state;
 }
@@ -98,6 +98,13 @@ const char16_t* vm_process_get_name(const struct vm_process* this) {
 
 void vm_process_set_current_call(struct vm_process* this, const uint64_t current_call) {
     this->current_call = current_call;
+}
+void vm_process_raise_runtime_error(struct vm_process* this, const enum vm_runtime_error code) {
+    this->state = (struct vm_process_state) {
+        .status = vm_process_status_runtime_error,
+        .runtime_error = code
+    };
+    snprintf(this->state.details, sizeof(this->state.details), "Call %llu (%s)", this->current_call, vm_commands[vm_calls_get(&this->calls, this->current_call)->command].name);
 }
 
 vm_stack* vm_process_get_stack(struct vm_process* this) {

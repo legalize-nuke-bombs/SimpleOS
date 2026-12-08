@@ -5,7 +5,9 @@
 #include "vmcmd_push.h"
 
 static void vmcmd_push(struct vm_process* process, const void* data, const uint64_t size) {
-    vm_stack_push_n(vm_process_get_stack(process), data, size);
+    if (!vm_stack_push_n(vm_process_get_stack(process), data, size)) {
+        vm_process_raise_runtime_error(process, vm_runtime_error_stack_overflow);
+    }
 }
 
 void vmcmd_pushu8(struct vm_process* process, const union vm_dvar imm)  { vmcmd_push(process, &imm.u8, 1); }

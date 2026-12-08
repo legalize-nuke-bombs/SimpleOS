@@ -5,6 +5,7 @@
 #include "string.h"
 #include "memory.h"
 #include "limits.h"
+#include <stdarg.h>
 
 uint64_t strlen(const char* input) {
     if (input == NULL) return 0;
@@ -36,27 +37,13 @@ char16_t* strdup16(const char16_t *input) {
 
 
 
-void string_from_uint64_t(uint64_t input, char* output) {
-    if (input == 0) {
-        output[0] = '0';
-        output[1] = '\0';
-        return;
+char *stpcpy(char *dest, const char *src) {
+    while ((*dest = *src) != '\0') {
+        dest++;
+        src++;
     }
-
-    uint64_t i = 0;
-    while (input > 0) {
-        output[i++] = '0' + (input % 10);
-        input /= 10;
-    }
-    output[i] = '\0';
-
-    for (uint64_t l = 0, r = i - 1; l < r; l++, r--) {
-        const char tmp = output[l];
-        output[l] = output[r];
-        output[r] = tmp;
-    }
+    return dest;
 }
-
 
 
 bool parse_str_eq(const char *slice, const uint64_t len, const char *cstr) {
@@ -134,4 +121,127 @@ bool parse_f64(const char *s, const uint64_t len, float64 *out) {
     if (!has_digits || i != len) return false;
     *out = neg ? -res : res;
     return true;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+static void put_char(char** it, char* end, const char c) {
+    if (*it < end) {
+        **it = c;
+    }
+    (*it)++;
+}
+
+static void put_str(char** it, char* end, const char* s) {
+    if (!s) s = "(null)";
+    while (*s) {
+        put_char(it, end, *s++);
+    }
+}
+
+static void put_uint(char** it, char* end, uint64_t val, const uint64_t base, const int uppercase) {
+    const char* digits = uppercase ? "0123456789ABCDEF" : "0123456789abcdef";
+    char tmp[21];
+    uint64_t i = 0;
+
+    do {
+        tmp[i++] = digits[val % base];
+        val /= base;
+    } while (val > 0);
+
+    while (i > 0) {
+        put_char(it, end, tmp[--i]);
+    }
+}
+
+static void put_int(char** it, char* end, const int64_t val) {
+    if (val < 0) {
+        put_char(it, end, '-');
+        put_uint(it, end, (uint64_t)(-(val + 1)) + 1, 10, 0);
+    }
+    else {
+        put_uint(it, end, (uint64_t)val, 10, 0);
+    }
+}
+
+static uint64_t vsnprintf(char* buf, const uint64_t size, const char* fmt, va_list args) {
+    char* it = buf;
+    char* end = (size > 0) ? (buf + size - 1) : buf;
+
+    for (; *fmt; fmt++) {
+        if (*fmt != '%') {
+            put_char(&it, end, *fmt);
+            continue;
+        }
+
+        fmt++;
+        if (!*fmt) break;
+
+        int is_long_long = 0;
+        if (fmt[0] == 'l' && fmt[1] == 'l') {
+            is_long_long = 1;
+            fmt += 2;
+        }
+
+        switch (*fmt) {
+            case '%': put_char(&it, end, '%'); break;
+            case 'c': put_char(&it, end, (char)va_arg(args, int)); break;
+            case 's': put_str(&it, end, va_arg(args, const char*)); break;
+            case 'd':
+            case 'i': {
+                const int64_t v = is_long_long ? va_arg(args, int64_t) : va_arg(args, int);
+                put_int(&it, end, v);
+                break;
+            }
+            case 'u': {
+                const uint64_t v = is_long_long ? va_arg(args, uint64_t) : va_arg(args, unsigned int);
+                put_uint(&it, end, v, 10, 0);
+                break;
+            }
+            case 'x':
+            case 'X': {
+                const uint64_t v = is_long_long ? va_arg(args, uint64_t) : va_arg(args, unsigned int);
+                put_uint(&it, end, v, 16, *fmt == 'X');
+                break;
+            }
+            case 'p': {
+                put_str(&it, end, "0x");
+                put_uint(&it, end, (uint64_t)va_arg(args, void*), 16, 0);
+                break;
+            }
+            default:
+                put_char(&it, end, '%');
+                put_char(&it, end, *fmt);
+                break;
+        }
+    }
+
+    if (size > 0) {
+        if (it <= end) *it = '\0';
+        else *end = '\0';
+    }
+
+    return (uint64_t)(it - buf);
+}
+
+uint64_t snprintf(char* buf, const uint64_t size, const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    const uint64_t ret = vsnprintf(buf, size, fmt, args);
+    va_end(args);
+    return ret;
 }

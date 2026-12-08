@@ -86,6 +86,7 @@ add_executable(SimpleOS
         src/modules/custom/vm_module/commands/custom/core/vmcmd_pop.c
         src/lib/math.h
         src/lib/math.c
+        src/modules/custom/vm_module/commands/vm_runtime_error.h
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

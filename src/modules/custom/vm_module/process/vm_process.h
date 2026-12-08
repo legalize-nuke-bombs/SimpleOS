@@ -20,6 +20,7 @@ struct vm_process_state* vm_process_tick(struct vm_process* this, uint64_t ops_n
 void vm_process_kill(struct vm_process* this);
 
 void vm_process_set_current_call(struct vm_process* this, uint64_t current_call);
+void vm_process_raise_runtime_error(struct vm_process* this, enum vm_runtime_error code);
 
 const char16_t* vm_process_get_name(const struct vm_process* this);
 vm_stack* vm_process_get_stack(struct vm_process* this);
