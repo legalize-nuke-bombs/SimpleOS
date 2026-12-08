@@ -45,6 +45,7 @@
       <w>subf</w>
       <w>subi</w>
       <w>syscrash</w>
+      <w>sysexit</w>
       <w>sysflush</w>
       <w>sysinfo</w>
       <w>sysprint</w>

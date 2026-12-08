@@ -20,7 +20,7 @@
 
 /*
  * TODO
- * Some commands, for example `syscrash`, probably should not be available for not-root user
+ * Some commands, for example `syscrash`, `sysexit`, etc, probably should not be available for not-root user
  *
  */
 
@@ -104,7 +104,7 @@ const struct vm_command vm_commands[] = {
     VMCMD(srandu64, 128), VMCMD(srandi64, 128),
 
     VMCMD(sysinfo_allocations, 1),VMCMD(sysinfo_frees, 1),VMCMD(sysinfo_active_allocations, 1),
-    VMCMD(syscrash, 1),
+    VMCMD(syscrash, 1), VMCMD(sysexit, 1),
     VMCMD(sysprint8, 128), VMCMD(sysflush, 1024 * 1024)
 };
 
