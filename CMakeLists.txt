@@ -87,6 +87,10 @@ add_executable(SimpleOS
         src/lib/math.h
         src/lib/math.c
         src/modules/custom/vm_module/commands/vm_runtime_error.h
+        src/modules/custom/random_module.h
+        src/modules/custom/random_module.c
+        src/modules/custom/vm_module/commands/custom/rand/vmcmd_rand.h
+        src/modules/custom/vm_module/commands/custom/rand/vmcmd_rand.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

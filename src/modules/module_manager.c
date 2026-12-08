@@ -12,6 +12,7 @@
 #include "custom/keyboard_module.h"
 #include "custom/logger_module.h"
 #include "custom/memory_module.h"
+#include "custom/random_module.h"
 #include "custom/vm_module/vm_module.h"
 
 
@@ -37,6 +38,7 @@ void module_manager_create() {
     module_manager_try_register(&efi_printer_module, &efi_printer_module_vtable);
     module_manager_try_register(&logger_module, &logger_module_vtable);
     module_manager_try_register(&memory_module, &memory_module_vtable);
+    module_manager_try_register(&random_module, &random_module_vtable);
     module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
     module_manager_try_register(&filesystem_module, &filesystem_module_vtable);
     module_manager_try_register(&vm_module, &vm_module_vtable);
