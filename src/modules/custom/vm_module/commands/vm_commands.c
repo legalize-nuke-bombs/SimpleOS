@@ -63,16 +63,16 @@ const struct vm_command vm_commands[] = {
     VMCMD(modu8),  VMCMD(modu16), VMCMD(modu32), VMCMD(modu64),
     VMCMD(modi8),  VMCMD(modi16), VMCMD(modi32), VMCMD(modi64),
 
-    VMCMD_IMM(load8,   u64),
-    VMCMD_IMM(load16,  u64),
-    VMCMD_IMM(load32,  u64),
-    VMCMD_IMM(load64,  u64),
+    VMCMD(load8),
+    VMCMD(load16),
+    VMCMD(load32),
+    VMCMD(load64),
 
-    VMCMD_IMM(store8,  u64),
-    VMCMD_IMM(store16, u64),
-    VMCMD_IMM(store32, u64),
-    VMCMD_IMM(store64, u64),
-    
+    VMCMD(store8),
+    VMCMD(store16),
+    VMCMD(store32),
+    VMCMD(store64),
+
     VMCMD(srandu64), VMCMD(srandi64),
 
     VMCMD(sysinfo_allocations),

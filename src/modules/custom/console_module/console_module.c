@@ -224,6 +224,9 @@ static void console_module_print_process_exit_state(const struct vm_process_stat
                 case vm_runtime_error_insufficient_memory:
                     efi_printer_module_print("insufficient memory ");
                     break;
+                case vm_runtime_error_memory_bad_access:
+                    efi_printer_module_print("memory bad access ");
+                    break;
                 case vm_runtime_error_div0:
                     efi_printer_module_print("division by zero ");
                     break;
