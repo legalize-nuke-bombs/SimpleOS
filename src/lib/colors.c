@@ -11,5 +11,5 @@ const uint32_t color_red = 0x00FF0000;
 const uint32_t color_green = 0x0000FF00;
 const uint32_t color_blue = 0x000000FF;
 const uint32_t color_yellow = 0x00FFFF00;
-const uint32_t color_cyan = 0x000000FF;
-const uint32_t color_magenta = 0x0000FF00;
+const uint32_t color_cyan = 0x0000FFFF;
+const uint32_t color_magenta = 0x00FF00FF;
