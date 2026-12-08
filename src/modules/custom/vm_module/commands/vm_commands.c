@@ -61,6 +61,18 @@ const struct vm_command vm_commands[VM_COMMANDS_NUM] = {
     { .name = "subf32",                     .execute = vmcmd_subf32 },
     { .name = "subf64",                     .execute = vmcmd_subf64 },
 
+    { .name = "mulu8",                      .execute = vmcmd_mulu8  },
+    { .name = "mulu16",                     .execute = vmcmd_mulu16 },
+    { .name = "mulu32",                     .execute = vmcmd_mulu32  },
+    { .name = "mulu64",                     .execute = vmcmd_mulu64  },
+    { .name = "muli8",                      .execute = vmcmd_muli8  },
+    { .name = "muli16",                     .execute = vmcmd_muli16 },
+    { .name = "muli32",                     .execute = vmcmd_muli32  },
+    { .name = "muli64",                     .execute = vmcmd_muli64  },
+    { .name = "mulf32",                     .execute = vmcmd_mulf32  },
+    { .name = "mulf64",                     .execute = vmcmd_mulf64  },
+
+
     { .name = "load8",                      .execute = vmcmd_load8,                      .expected_imm = vm_imm_type_u64 },
     { .name = "load16",                     .execute = vmcmd_load16,                     .expected_imm = vm_imm_type_u64 },
     { .name = "load32",                     .execute = vmcmd_load32,                     .expected_imm = vm_imm_type_u64 },
