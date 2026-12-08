@@ -91,8 +91,8 @@ add_executable(SimpleOS
         src/modules/custom/random_module.c
         src/modules/custom/vm_module/commands/custom/rand/vmcmd_rand.h
         src/modules/custom/vm_module/commands/custom/rand/vmcmd_rand.c
-        src/modules/custom/crush_handler/crush_handler_module.h
-        src/modules/custom/crush_handler/crush_handler_module.c
+        src/modules/custom/crash_handler/crash_handler_module.h
+        src/modules/custom/crash_handler/crash_handler_module.c
         src/lib/efi/efi_cpu_arch_protocol.h
         src/modules/custom/graphics_module/graphics_module.h
         src/modules/custom/graphics_module/graphics_module.c
@@ -100,6 +100,10 @@ add_executable(SimpleOS
         src/lib/colors.c
         src/lib/time.h
         src/lib/time.c
+        src/modules/custom/graphics_module/debug_font.h
+        src/modules/custom/graphics_module/debug_font.c
+        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysspecial.h
+        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysspecial.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

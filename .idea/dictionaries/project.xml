@@ -43,6 +43,7 @@
       <w>strdup</w>
       <w>subf</w>
       <w>subi</w>
+      <w>syscrash</w>
       <w>sysinfo</w>
       <w>vmcmd</w>
       <w>vsnprintf</w>

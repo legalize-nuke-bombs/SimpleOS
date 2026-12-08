@@ -11,11 +11,17 @@
 #include "custom/memory/vmcmd_store.h"
 #include "custom/sys/vmcmd_sysinfo.h"
 #include "custom/rand/vmcmd_rand.h"
+#include "custom/sys/vmcmd_sysspecial.h"
 
 
 #define VMCMD(NAME)               { .name = #NAME, .execute = vmcmd_##NAME }
 #define VMCMD_IMM(NAME, IMM_TYPE) { .name = #NAME, .execute = vmcmd_##NAME, .expected_imm = vm_imm_type_##IMM_TYPE }
 
+/*
+ * TODO
+ * Some commands, for example `syscrash`, probably should not be available for not-root user
+ *
+ */
 
 const struct vm_command vm_commands[] = {
     VMCMD_IMM(pushu8,  u8),
@@ -97,9 +103,9 @@ const struct vm_command vm_commands[] = {
 
     VMCMD(srandu64), VMCMD(srandi64),
 
-    VMCMD(sysinfo_allocations),
-    VMCMD(sysinfo_frees),
-    VMCMD(sysinfo_active_allocations),
+    VMCMD(sysinfo_allocations),VMCMD(sysinfo_frees),VMCMD(sysinfo_active_allocations),
+
+    VMCMD(syscrash),
 };
 
 const uint64_t vm_commands_num = sizeof(vm_commands) / sizeof(vm_commands[0]);
