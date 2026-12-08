@@ -3,6 +3,8 @@
 //
 
 #include "engine.h"
+
+#include "engine_context.h"
 #include "../modules/module_manager.h"
 
 
@@ -21,6 +23,7 @@ void engine_destroy() {
 }
 
 void engine_run() {
+    engine.context->system_table->BootServices->SetWatchdogTimer(0, 0, 0, NULL);
     engine.running = true;
     module_manager_start();
     while (engine.running) {
