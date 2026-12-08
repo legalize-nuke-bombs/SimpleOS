@@ -1,10 +1,16 @@
 <component name="ProjectDictionaryState">
   <dictionary name="project">
     <words>
+      <w>DIVOP</w>
       <w>addf</w>
+      <w>divf</w>
+      <w>divi</w>
+      <w>divu</w>
       <w>dvar</w>
       <w>maxu</w>
       <w>memcpy</w>
+      <w>modi</w>
+      <w>modu</w>
       <w>mulf</w>
       <w>mulu</w>
       <w>pushf</w>
@@ -15,6 +21,7 @@
       <w>strdup</w>
       <w>subf</w>
       <w>subi</w>
+      <w>sysinfo</w>
       <w>vmcmd</w>
       <w>vsnprintf</w>
     </words>

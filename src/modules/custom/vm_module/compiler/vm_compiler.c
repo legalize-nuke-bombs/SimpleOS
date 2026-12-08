@@ -73,7 +73,7 @@ static void vm_compiler_output_destroy(struct vm_compiler_output *output) {
 }
 
 static uint64_t vm_compiler_find_command(const char *name, const uint64_t len) {
-    for (uint64_t i = 0; i < VM_COMMANDS_NUM; i++) {
+    for (uint64_t i = 0; i < vm_commands_num; i++) {
         if (parse_str_eq(name, len, vm_commands[i].name)) {
             return i;
         }
