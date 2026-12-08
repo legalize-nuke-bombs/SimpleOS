@@ -40,4 +40,20 @@ void vmcmd_subi64(struct vm_process* process, union vm_dvar imm);
 void vmcmd_subf32(struct vm_process* process, union vm_dvar imm);
 void vmcmd_subf64(struct vm_process* process, union vm_dvar imm);
 
+
+
+
+void vmcmd_mulu8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_mulu16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_mulu32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_mulu64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_muli8(struct vm_process* process, union vm_dvar imm);
+void vmcmd_muli16(struct vm_process* process, union vm_dvar imm);
+void vmcmd_muli32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_muli64(struct vm_process* process, union vm_dvar imm);
+
+void vmcmd_mulf32(struct vm_process* process, union vm_dvar imm);
+void vmcmd_mulf64(struct vm_process* process, union vm_dvar imm);
+
 #endif //SIMPLEOS_VMCMD_ADD_H

@@ -48,3 +48,19 @@ DEFINE_BINOP(subf32, float32,  -)
 DEFINE_BINOP(subf64, float64,  -)
 
 
+
+
+DEFINE_BINOP(mulu8,  uint8_t,  *)
+DEFINE_BINOP(mulu16, uint16_t, *)
+DEFINE_BINOP(mulu32, uint32_t, *)
+DEFINE_BINOP(mulu64, uint64_t, *)
+
+DEFINE_BINOP(muli8,  int8_t,   *)
+DEFINE_BINOP(muli16, int16_t,  *)
+DEFINE_BINOP(muli32, int32_t,  *)
+DEFINE_BINOP(muli64, int64_t,  *)
+
+DEFINE_BINOP(mulf32, float32,  *)
+DEFINE_BINOP(mulf64, float64,  *)
+
+

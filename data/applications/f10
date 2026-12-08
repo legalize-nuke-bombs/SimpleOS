@@ -1,0 +1,27 @@
+pushu64 10
+store64 0
+
+pushu64 1
+store64 8
+
+
+
+load64 0
+jz64 15
+
+load64 0
+load64 8
+mulu64
+store64 8
+
+
+load64 0
+pushu64 1
+subu64
+store64 0
+
+j 4
+
+
+
+load64 8

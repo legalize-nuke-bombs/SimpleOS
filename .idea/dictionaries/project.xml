@@ -5,6 +5,8 @@
       <w>dvar</w>
       <w>maxu</w>
       <w>memcpy</w>
+      <w>mulf</w>
+      <w>mulu</w>
       <w>pushf</w>
       <w>pushi</w>
       <w>pushu</w>
