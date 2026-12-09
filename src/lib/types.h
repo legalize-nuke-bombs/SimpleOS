@@ -24,9 +24,7 @@ typedef float float64 __attribute__((mode(DF)));
 #define true  1
 #define false 0
 
-#ifndef NULL
-    #define NULL (void*)0
-#endif
+#define NULL (void*)0
 
 
 #endif //SIMPLEOS_TYPES_H

@@ -31,12 +31,6 @@ add_executable(SimpleOS
         src/modules/custom/keyboard_module.c
         src/lib/saction.h
         src/lib/saction.c
-        src/modules/custom/memory_module.h
-        src/modules/custom/memory_module.c
-        src/lib/memory.h
-        src/lib/memory.c
-        src/lib/glist.h
-        src/lib/glist.c
         src/modules/custom/filesystem_module.h
         src/modules/custom/filesystem_module.c
         src/modules/custom/logger_module.h
@@ -44,8 +38,6 @@ add_executable(SimpleOS
         src/modules/module_status.h
         src/lib/string.h
         src/lib/string.c
-        src/lib/sstack.h
-        src/lib/tlist.h
         src/lib/limits.h
         src/lib/math.h
         src/lib/math.c

@@ -6,6 +6,7 @@
 #include "graphics_module/graphics_module.h"
 #include "../../lib/colors.h"
 #include "../../lib/string.h"
+#include "graphics_module/debug_font.h"
 
 #define PRINTER_MODULE_MAX_LINE_NUM 256
 #define PRINTER_MODULE_MAX_LINE_LENGTH (256 - 1) // For null terminator
@@ -19,6 +20,7 @@ const struct module_vtable printer_module_vtable = {
 };
 
 struct printer_module {
+    // TODO Maybe round buffer is slightly better here
     struct module base;
     char buffer[PRINTER_MODULE_MAX_LINE_NUM][PRINTER_MODULE_MAX_LINE_LENGTH + 1];
     uint16_t current_y;
@@ -47,7 +49,7 @@ void printer_module_flush() {
     graphics_module_clear_screen(color_black);
     for (uint32_t y = 0; y <= printer_module.current_y; y++) {
         graphics_module_draw_debug_string(10, py, printer_module.buffer[y], color_white);
-        py += 11;
+        py += (debug_font_height + 3);
     }
 }
 

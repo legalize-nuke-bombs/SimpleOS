@@ -38,6 +38,6 @@ struct engine_context* engine_get_context() {
 }
 
 
-void engine_halt() {
+void engine_stop() {
     engine.running = false;
 }
