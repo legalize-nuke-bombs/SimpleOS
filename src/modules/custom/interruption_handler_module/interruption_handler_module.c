@@ -5,7 +5,11 @@
 #include "interruption_handler_module.h"
 #include "../../../lib/types.h"
 #include "../../../lib/cpu.h"
+#include "../../../lib/string.h"
 #include "../logger_module/logger_module.h"
+#include "../../../core/version.h"
+
+#define INTERRUPTION_HANDLER_RESERVED_BUFFER_SIZE 1024
 
 
 struct idt_entry {
@@ -31,6 +35,7 @@ static void interruption_handler_module_on_create();
 static void interruption_handler_module_on_destroy();
 static void interruption_handler_module_on_start();
 static void interruption_handler_module_on_stop();
+static void interruption_handler_panic(enum interruption_code code);
 static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_divide_error(void *frame);
 const struct module_vtable interruption_handler_module_vtable = {
     .name = "interruptions_handler",
@@ -42,17 +47,14 @@ const struct module_vtable interruption_handler_module_vtable = {
 struct interruption_handler_module {
     struct module base;
     struct idt_entry idt[4];
-    struct saction on_handled[INTERRUPTION_CODES_NUM];
+    void (*custom_handlers[INTERRUPTION_CODES_NUM])(const struct interruption_handler_args *args);
+    char reserved_buffer[INTERRUPTION_HANDLER_RESERVED_BUFFER_SIZE]; // Stack allocations can be unsafe after unexpected system error
 } interruption_handler_module;
 
 
 
 
 static void interruption_handler_module_on_create() {
-    for (uint16_t i = 0; i < INTERRUPTION_CODES_NUM; i++) {
-        interruption_handler_module.on_handled[i] = saction_create();
-    }
-
     const uint64_t address = (uint64_t)interruption_handler_handle_divide_error;
     interruption_handler_module.idt[interruption_code_divide_error] = (struct idt_entry){
         .offset_low = address & 0xFFFF,
@@ -65,9 +67,7 @@ static void interruption_handler_module_on_create() {
     };
 }
 static void interruption_handler_module_on_destroy() {
-    for (int32_t i = INTERRUPTION_CODES_NUM - 1; i >= 0; i--) {
-        saction_destroy(&interruption_handler_module.on_handled[i]);
-    }
+
 }
 
 
@@ -89,17 +89,38 @@ static void interruption_handler_module_on_stop() {
 
 
 static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_divide_error(void *frame) {
-    struct interruption_handler_module_callback_context context = {
+    void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[interruption_code_divide_error];
+    if (custom_handler == NULL) {
+        interruption_handler_panic(interruption_code_divide_error);
+    }
+    const struct interruption_handler_args args = {
         .code = interruption_code_divide_error
     };
-    saction_invoke(&interruption_handler_module.on_handled[interruption_code_divide_error], &context);
+    custom_handler(&args);
+}
+
+
+static void interruption_handler_panic(const enum interruption_code code) {
+    snprintf(interruption_handler_module.reserved_buffer, sizeof(interruption_handler_module.reserved_buffer),
+        "SimpleOS %s stopped due to unexpected error\n):\n\n\n"
+            "Exception: %d %s",
+        VERSION_STR, code, interruption_code_names[code]
+    );
+    logger_module_clear();
+    logger_module_logln(interruption_handler_module.reserved_buffer);
+    logger_module_flush();
+    cpu_hard_hlt();
 }
 
 
 
-bool interruption_handler_module_try_subscribe(const enum interruption_code code, void *listener, void (*f)(void *listener, void *context)) {
-    return saction_try_subscribe(&interruption_handler_module.on_handled[code], listener, f);
-}
-bool interruption_handler_module_unsubscribe(const enum interruption_code code, void *listener) {
-    return saction_unsubscribe(&interruption_handler_module.on_handled[code], listener);
+bool interruption_handler_module_set_custom_handler(const enum interruption_code code, void (*f)(const struct interruption_handler_args *args)) {
+    if (interruption_handler_module.custom_handlers[code]) {
+        snprintf(interruption_handler_module.reserved_buffer, sizeof(interruption_handler_module.reserved_buffer), "Interruption handler failed to set custom handler for exception %d %s: slot is already in use", code, interruption_code_names[code]);
+        logger_module_logln(interruption_handler_module.reserved_buffer);
+        logger_module_flush();
+        return false;
+    }
+    interruption_handler_module.custom_handlers[code] = f;
+    return true;
 }
