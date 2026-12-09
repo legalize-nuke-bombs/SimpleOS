@@ -4,6 +4,7 @@
 
 #include "interruptions_handler_module.h"
 #include "../../../lib/types.h"
+#include "../../../lib/cpu.h"
 #include "../logger_module/logger_module.h"
 
 
@@ -30,7 +31,7 @@ static void interruptions_handler_module_on_create();
 static void interruptions_handler_module_on_destroy();
 static void interruptions_handler_module_on_start();
 static void interruptions_handler_module_on_stop();
-static __attribute__((interrupt, optimize("O2"))) void interruptions_handler_handle(void *frame);
+static __attribute__((interrupt)) void interruptions_handler_handle(void *frame);
 const struct module_vtable interruptions_handler_module_vtable = {
     .name = "interruptions_handler",
     .on_create = interruptions_handler_module_on_create,
@@ -46,20 +47,12 @@ struct interruptions_handler_module {
 
 
 
-static uint16_t idt_get_code_selector() {
-    uint16_t selector;
-    __asm__ volatile("mov %%cs, %0" : "=r"(selector));
-    return selector;
-}
-
-
-
 static void interruptions_handler_module_on_create() {
     const uint64_t address = (uint64_t)interruptions_handler_handle;
 
     interruptions_handler_module.idt[3] = (struct idt_entry){
         .offset_low = address & 0xFFFF,
-        .selector = idt_get_code_selector(),
+        .selector = cpu_code_selector(),
         .ist = 0,
         .attributes = 0x8E,
         .offset_middle = (address >> 16) & 0xFFFF,
@@ -90,7 +83,7 @@ static void interruptions_handler_module_on_stop() {
 
 
 
-static __attribute__((interrupt, optimize("O2"))) void interruptions_handler_handle(void *frame) {
+static __attribute__((interrupt)) void interruptions_handler_handle(void *frame) {
     (void)frame;
     logger_module_logln("Interruption handled");
     logger_module_flush();
