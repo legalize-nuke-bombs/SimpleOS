@@ -8,6 +8,8 @@
 #include "types.h"
 
 void cpu_outw(uint16_t port, uint16_t val);
+void cpu_outb(uint16_t port, uint8_t val);
+uint8_t cpu_inb(uint16_t port);
 
 uint16_t cpu_code_selector();
 

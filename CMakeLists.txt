@@ -61,6 +61,8 @@ add_executable(SimpleOS
         src/modules/custom/panic_module/panic_module.c
         src/modules/custom/panic_module/panic_reason.h
         src/modules/custom/panic_module/panic_reason.c
+        src/modules/custom/pic_module/pic_module.h
+        src/modules/custom/pic_module/pic_module.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

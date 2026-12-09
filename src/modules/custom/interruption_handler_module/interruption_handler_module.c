@@ -7,26 +7,30 @@
 #include "../../../lib/cpu.h"
 #include "../../../lib/string.h"
 #include "../logger_module/logger_module.h"
-#include "../../../core/version.h"
 #include "../panic_module/panic_module.h"
 
 
+// CPU-defined 16-byte AMD64 IDT gate. packed prevents compiler padding between fields.
 struct idt_entry {
-    uint16_t offset_low;
-    uint16_t selector;
-    uint8_t ist;
-    uint8_t attributes;
-    uint16_t offset_middle;
-    uint32_t offset_high;
-    uint32_t reserved;
+    uint16_t offset_low;      // Raw handler address, bits 0-15.
+    uint16_t selector;        // Code-segment selector used when entering the handler.
+    uint8_t ist;              // TSS Interrupt Stack Table index; 0 keeps the current stack.
+    uint8_t attributes;       // Present bit, privilege level and gate type.
+    uint16_t offset_middle;   // Raw handler address, bits 16-31.
+    uint32_t offset_high;     // Raw handler address, bits 32-63.
+    uint32_t reserved;        // Must be zero.
 } __attribute__((packed));
 
+// Memory operand expected by lidt.
 struct idt_descriptor {
-    uint16_t limit;
-    uint64_t base;
+    uint16_t limit;           // IDT size in bytes minus one.
+    uint64_t base;            // Virtual address of the first IDT entry.
 } __attribute__((packed));
 
 
+// Each vector needs a distinct raw entry so its number can be passed to the common dispatcher.
+// ERROR_CODE marks exceptions for which the CPU pushes an error code onto the stack.
+// GCC needs the matching function signature to remove that code before the final iretq.
 #define INTERRUPTION_VECTORS(NO_ERROR_CODE, ERROR_CODE) \
     NO_ERROR_CODE(0) \
     NO_ERROR_CODE(1) \
@@ -301,11 +305,13 @@ const struct module_vtable interruption_handler_module_vtable = {
 };
 struct interruption_handler_module {
     struct module base;
-    struct idt_entry idt[INTERRUPTION_CODES_NUM];
+    struct idt_entry idt[INTERRUPTION_CODES_NUM]; // All 256 CPU vectors have a present gate.
+    // Optional high-level callbacks indexed by vector. A null slot selects the default panic path.
     void (*custom_handlers[INTERRUPTION_CODES_NUM])(const struct interruption_handler_args *args);
 } interruption_handler_module;
 
 
+// Common dispatch reached by every generated raw entry.
 static void interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code) {
     void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
     if (custom_handler == NULL) {
@@ -320,12 +326,15 @@ static void interruption_handler_handle(const enum interruption_code code, const
     custom_handler(&args);
 }
 
+// interrupt makes GCC preserve the machine state and finish with iretq instead of a normal ret.
+// sysv_abi is required here for GCC's interrupt support; calls back into Microsoft-ABI code are generated accordingly.
 #define INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE(code) \
     static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_##code(void *frame) { \
         (void)frame; \
         interruption_handler_handle(code, false, 0); \
     }
 
+// With this signature GCC also removes the hardware error code from the stack before iretq.
 #define INTERRUPTION_HANDLER_DEFINE_ERROR_CODE(code) \
     static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_##code(void *frame, unsigned long long error_code) { \
         (void)frame; \
@@ -334,6 +343,7 @@ static void interruption_handler_handle(const enum interruption_code code, const
 
 INTERRUPTION_VECTORS(INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE, INTERRUPTION_HANDLER_DEFINE_ERROR_CODE)
 
+// Vector-indexed addresses let on_create fill every gate without a separate handwritten assignment.
 static const uint64_t interruption_handler_addresses[INTERRUPTION_CODES_NUM] = {
 #define INTERRUPTION_HANDLER_ADDRESS_NO_ERROR_CODE(code) \
     [code] = (uint64_t)interruption_handler_handle_##code,
@@ -352,11 +362,12 @@ static void interruption_handler_module_on_create() {
     const uint16_t selector = cpu_code_selector();
     for (uint16_t code = 0; code < INTERRUPTION_CODES_NUM; ++code) {
         const uint64_t address = interruption_handler_addresses[code];
+        // The handler address is split across three non-contiguous fields of the hardware gate.
         interruption_handler_module.idt[code] = (struct idt_entry){
             .offset_low = address & 0xFFFF,
             .selector = selector,
-            .ist = 0,
-            .attributes = 0x8E,
+            .ist = 0,          // Use the current stack; dedicated IST stacks are not configured yet.
+            .attributes = 0x8E, // Present 64-bit interrupt gate with descriptor privilege level 0.
             .offset_middle = (address >> 16) & 0xFFFF,
             .offset_high = (address >> 32) & 0xFFFFFFFF,
             .reserved = 0
@@ -373,6 +384,7 @@ static void interruption_handler_module_on_start() {
         .limit = sizeof(interruption_handler_module.idt) - 1,
         .base = (uint64_t)interruption_handler_module.idt
     };
+    // Load the IDTR with our table. This does not change IF and does not enable hardware IRQs.
     __asm__ volatile("lidt %0" : : "m"(descriptor) : "memory");
 }
 static void interruption_handler_module_on_stop() {
