@@ -35,6 +35,8 @@ static void EFIAPI crash_handler_handle_exception(EFI_EXCEPTION_TYPE exception_t
 
 
 static void crash_handler_module_on_create() {
+    return; // TODO
+
     const struct engine_context* engine_context = engine_get_context();
     const EFI_SYSTEM_TABLE *system_table = engine_context->system_table;
     const EFI_BOOT_SERVICES *boot_services = system_table->BootServices;

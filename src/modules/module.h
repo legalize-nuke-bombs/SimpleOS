@@ -13,7 +13,6 @@ struct module_vtable {
     void (*on_destroy)();
     void (*on_start)();
     void (*on_stop)();
-    void (*on_tick)();
 };
 
 struct module {

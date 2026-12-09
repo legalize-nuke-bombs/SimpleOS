@@ -82,13 +82,13 @@ void engine_start() {
     if (!engine_exit_boot_services()) {
         return;
     }
-    engine.running = true;
     module_manager_start();
-    while (engine.running) {
-        __asm__ volatile("int3");
-        __asm__ volatile("hlt" ::: "memory");
-    }
-    module_manager_stop();
+    logger_module_logln("Before int3...");
+    logger_module_flush();
+    __asm__ volatile("int3" ::: "memory");
+    logger_module_logln("After int3");
+    logger_module_flush();
+    time_hard_sleep();
 }
 
 
