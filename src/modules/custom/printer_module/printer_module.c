@@ -15,7 +15,7 @@
 static void printer_module_on_create();
 static void printer_module_on_destroy();
 const struct module_vtable printer_module_vtable = {
-    .name = "printer_module",
+    .name = "printer",
     .on_create = printer_module_on_create,
     .on_destroy = printer_module_on_destroy
 };
