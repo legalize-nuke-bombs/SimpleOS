@@ -20,6 +20,7 @@ struct panic_module {
 
 
 void panic_module_panic(const struct panic_reason *reason) {
+    cpu_cli();
     snprintf(panic_module.reserved_buffer, sizeof(panic_module.reserved_buffer),
         "SimpleOS %s stopped due to unexpected error\n):\n\n\n"
             "Details:\n%s\n%s",
