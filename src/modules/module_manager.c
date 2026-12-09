@@ -7,7 +7,7 @@
 #include "module.h"
 #include "../lib/types.h"
 #include "custom/crash_handler/crash_handler_module.h"
-#include "custom/efi_printer_module.h"
+#include "custom/printer_module.h"
 #include "custom/filesystem_module.h"
 #include "custom/graphics_module/graphics_module.h"
 #include "custom/keyboard_module.h"
@@ -24,7 +24,7 @@ static struct module_manager {
     struct module* modules[MAX_MODULE_NUM];
     uint16_t modules_count;
 
-    struct module* tickable[MAX_MODULE_NUM];
+    struct module* tickable[MAX_TICKABLE_COUNT];
     uint16_t tickable_count;
 } module_manager;
 
@@ -36,9 +36,9 @@ static bool module_manager_try_register(void *module, const struct module_vtable
 
 void module_manager_create() {
     module_manager_try_register(&graphics_module, &graphics_module_vtable);
-    module_manager_try_register(&crash_handler_module, &crash_handler_module_vtable);
-    module_manager_try_register(&efi_printer_module, &efi_printer_module_vtable);
+    module_manager_try_register(&printer_module, &printer_module_vtable);
     module_manager_try_register(&logger_module, &logger_module_vtable);
+    module_manager_try_register(&crash_handler_module, &crash_handler_module_vtable);
     module_manager_try_register(&memory_module, &memory_module_vtable);
     module_manager_try_register(&random_module, &random_module_vtable);
     module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
