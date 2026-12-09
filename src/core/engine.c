@@ -85,7 +85,7 @@ void engine_start() {
     engine.running = true;
     module_manager_start();
     while (engine.running) {
-        module_manager_tick();
+        __asm__ volatile("hlt" ::: "memory");
     }
     module_manager_stop();
 }
