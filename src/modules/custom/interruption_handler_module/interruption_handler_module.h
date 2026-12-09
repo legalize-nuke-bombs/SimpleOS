@@ -7,6 +7,7 @@
 
 #include "../../module.h"
 #include "../../../lib/saction.h"
+#include "../../../lib/types.h"
 #include "interruption_code.h"
 
 extern const struct module_vtable interruption_handler_module_vtable;
@@ -14,6 +15,8 @@ extern struct interruption_handler_module interruption_handler_module;
 
 struct interruption_handler_args {
     enum interruption_code code;
+    bool has_error_code;
+    uint64_t error_code;
 };
 bool interruption_handler_module_set_custom_handler(enum interruption_code code, void (*f)(const struct interruption_handler_args *args));
 
