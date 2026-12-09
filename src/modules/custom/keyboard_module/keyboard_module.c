@@ -4,12 +4,10 @@
 
 static void keyboard_module_on_create();
 static void keyboard_module_on_destroy();
-static void keyboard_module_on_tick();
 const struct module_vtable keyboard_module_vtable = {
     .name = "keyboard",
     .on_create = keyboard_module_on_create,
-    .on_destroy = keyboard_module_on_destroy,
-    .on_tick = keyboard_module_on_tick
+    .on_destroy = keyboard_module_on_destroy
 };
 
 
@@ -24,10 +22,6 @@ static void keyboard_module_on_create() {
 }
 
 static void keyboard_module_on_destroy() {
-
-}
-
-static void keyboard_module_on_tick() {
 
 }
 

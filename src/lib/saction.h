@@ -24,7 +24,7 @@ void saction_destroy(struct saction *this);
 
 void saction_invoke(const struct saction *this, void *context);
 
-bool saction_subscribe(struct saction* this, void *listener, void (*f)(void *listener, void *context));
+bool saction_try_subscribe(struct saction* this, void *listener, void (*f)(void *listener, void *context));
 bool saction_unsubscribe(struct saction *this, void *listener);
 
 uint16_t saction_subscribers_count(const struct saction *this);
