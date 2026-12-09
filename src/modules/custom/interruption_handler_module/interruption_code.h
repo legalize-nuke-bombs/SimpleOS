@@ -8,12 +8,11 @@
 #define INTERRUPTION_CODES_NUM 256
 
 enum interruption_code {
-    interruption_code_divide_error = 0,
-    interruption_code_debug_exception = 1,
-    interruption_code_interrupt = 2,
-    interruption_code_breakpoint = 3
+    interruption_code_divide_error,
+    interruption_code_debug_exception,
+    interruption_code_interrupt,
+    interruption_code_breakpoint
 };
-
 extern const char* interruption_code_names[INTERRUPTION_CODES_NUM];
 
 #endif //SIMPLEOS_INTERRUPTION_CODE_H
