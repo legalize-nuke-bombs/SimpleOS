@@ -18,6 +18,13 @@ uint16_t cpu_code_selector() {
 void cpu_cli() {
     __asm__ volatile ("cli");
 }
+void cpu_sti() {
+    __asm__ volatile ("sti");
+}
+
+void cpu_hlt() {
+    __asm__ volatile ("hlt");
+}
 void cpu_hard_hlt() {
     while (true) {
         __asm__ volatile ("cli; hlt");

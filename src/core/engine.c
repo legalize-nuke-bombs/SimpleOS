@@ -70,6 +70,7 @@ static bool engine_exit_boot_services() {
 
         status = engine.context->system_table->BootServices->ExitBootServices(engine.context->image_handle, map_key);
         if (status == 0) {
+            cpu_cli();
             engine.booted = true;
             return true;
         }
@@ -83,7 +84,10 @@ void engine_start() {
         return;
     }
     module_manager_start();
-    cpu_div0();
+    cpu_sti();
+    while (true) {
+        cpu_hlt();
+    }
 }
 
 

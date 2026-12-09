@@ -27,14 +27,271 @@ struct idt_descriptor {
 } __attribute__((packed));
 
 
-
+#define INTERRUPTION_VECTORS(NO_ERROR_CODE, ERROR_CODE) \
+    NO_ERROR_CODE(0) \
+    NO_ERROR_CODE(1) \
+    NO_ERROR_CODE(2) \
+    NO_ERROR_CODE(3) \
+    NO_ERROR_CODE(4) \
+    NO_ERROR_CODE(5) \
+    NO_ERROR_CODE(6) \
+    NO_ERROR_CODE(7) \
+    ERROR_CODE(8) \
+    NO_ERROR_CODE(9) \
+    ERROR_CODE(10) \
+    ERROR_CODE(11) \
+    ERROR_CODE(12) \
+    ERROR_CODE(13) \
+    ERROR_CODE(14) \
+    NO_ERROR_CODE(15) \
+    NO_ERROR_CODE(16) \
+    ERROR_CODE(17) \
+    NO_ERROR_CODE(18) \
+    NO_ERROR_CODE(19) \
+    NO_ERROR_CODE(20) \
+    ERROR_CODE(21) \
+    NO_ERROR_CODE(22) \
+    NO_ERROR_CODE(23) \
+    NO_ERROR_CODE(24) \
+    NO_ERROR_CODE(25) \
+    NO_ERROR_CODE(26) \
+    NO_ERROR_CODE(27) \
+    NO_ERROR_CODE(28) \
+    NO_ERROR_CODE(29) \
+    ERROR_CODE(30) \
+    NO_ERROR_CODE(31) \
+    NO_ERROR_CODE(32) \
+    NO_ERROR_CODE(33) \
+    NO_ERROR_CODE(34) \
+    NO_ERROR_CODE(35) \
+    NO_ERROR_CODE(36) \
+    NO_ERROR_CODE(37) \
+    NO_ERROR_CODE(38) \
+    NO_ERROR_CODE(39) \
+    NO_ERROR_CODE(40) \
+    NO_ERROR_CODE(41) \
+    NO_ERROR_CODE(42) \
+    NO_ERROR_CODE(43) \
+    NO_ERROR_CODE(44) \
+    NO_ERROR_CODE(45) \
+    NO_ERROR_CODE(46) \
+    NO_ERROR_CODE(47) \
+    NO_ERROR_CODE(48) \
+    NO_ERROR_CODE(49) \
+    NO_ERROR_CODE(50) \
+    NO_ERROR_CODE(51) \
+    NO_ERROR_CODE(52) \
+    NO_ERROR_CODE(53) \
+    NO_ERROR_CODE(54) \
+    NO_ERROR_CODE(55) \
+    NO_ERROR_CODE(56) \
+    NO_ERROR_CODE(57) \
+    NO_ERROR_CODE(58) \
+    NO_ERROR_CODE(59) \
+    NO_ERROR_CODE(60) \
+    NO_ERROR_CODE(61) \
+    NO_ERROR_CODE(62) \
+    NO_ERROR_CODE(63) \
+    NO_ERROR_CODE(64) \
+    NO_ERROR_CODE(65) \
+    NO_ERROR_CODE(66) \
+    NO_ERROR_CODE(67) \
+    NO_ERROR_CODE(68) \
+    NO_ERROR_CODE(69) \
+    NO_ERROR_CODE(70) \
+    NO_ERROR_CODE(71) \
+    NO_ERROR_CODE(72) \
+    NO_ERROR_CODE(73) \
+    NO_ERROR_CODE(74) \
+    NO_ERROR_CODE(75) \
+    NO_ERROR_CODE(76) \
+    NO_ERROR_CODE(77) \
+    NO_ERROR_CODE(78) \
+    NO_ERROR_CODE(79) \
+    NO_ERROR_CODE(80) \
+    NO_ERROR_CODE(81) \
+    NO_ERROR_CODE(82) \
+    NO_ERROR_CODE(83) \
+    NO_ERROR_CODE(84) \
+    NO_ERROR_CODE(85) \
+    NO_ERROR_CODE(86) \
+    NO_ERROR_CODE(87) \
+    NO_ERROR_CODE(88) \
+    NO_ERROR_CODE(89) \
+    NO_ERROR_CODE(90) \
+    NO_ERROR_CODE(91) \
+    NO_ERROR_CODE(92) \
+    NO_ERROR_CODE(93) \
+    NO_ERROR_CODE(94) \
+    NO_ERROR_CODE(95) \
+    NO_ERROR_CODE(96) \
+    NO_ERROR_CODE(97) \
+    NO_ERROR_CODE(98) \
+    NO_ERROR_CODE(99) \
+    NO_ERROR_CODE(100) \
+    NO_ERROR_CODE(101) \
+    NO_ERROR_CODE(102) \
+    NO_ERROR_CODE(103) \
+    NO_ERROR_CODE(104) \
+    NO_ERROR_CODE(105) \
+    NO_ERROR_CODE(106) \
+    NO_ERROR_CODE(107) \
+    NO_ERROR_CODE(108) \
+    NO_ERROR_CODE(109) \
+    NO_ERROR_CODE(110) \
+    NO_ERROR_CODE(111) \
+    NO_ERROR_CODE(112) \
+    NO_ERROR_CODE(113) \
+    NO_ERROR_CODE(114) \
+    NO_ERROR_CODE(115) \
+    NO_ERROR_CODE(116) \
+    NO_ERROR_CODE(117) \
+    NO_ERROR_CODE(118) \
+    NO_ERROR_CODE(119) \
+    NO_ERROR_CODE(120) \
+    NO_ERROR_CODE(121) \
+    NO_ERROR_CODE(122) \
+    NO_ERROR_CODE(123) \
+    NO_ERROR_CODE(124) \
+    NO_ERROR_CODE(125) \
+    NO_ERROR_CODE(126) \
+    NO_ERROR_CODE(127) \
+    NO_ERROR_CODE(128) \
+    NO_ERROR_CODE(129) \
+    NO_ERROR_CODE(130) \
+    NO_ERROR_CODE(131) \
+    NO_ERROR_CODE(132) \
+    NO_ERROR_CODE(133) \
+    NO_ERROR_CODE(134) \
+    NO_ERROR_CODE(135) \
+    NO_ERROR_CODE(136) \
+    NO_ERROR_CODE(137) \
+    NO_ERROR_CODE(138) \
+    NO_ERROR_CODE(139) \
+    NO_ERROR_CODE(140) \
+    NO_ERROR_CODE(141) \
+    NO_ERROR_CODE(142) \
+    NO_ERROR_CODE(143) \
+    NO_ERROR_CODE(144) \
+    NO_ERROR_CODE(145) \
+    NO_ERROR_CODE(146) \
+    NO_ERROR_CODE(147) \
+    NO_ERROR_CODE(148) \
+    NO_ERROR_CODE(149) \
+    NO_ERROR_CODE(150) \
+    NO_ERROR_CODE(151) \
+    NO_ERROR_CODE(152) \
+    NO_ERROR_CODE(153) \
+    NO_ERROR_CODE(154) \
+    NO_ERROR_CODE(155) \
+    NO_ERROR_CODE(156) \
+    NO_ERROR_CODE(157) \
+    NO_ERROR_CODE(158) \
+    NO_ERROR_CODE(159) \
+    NO_ERROR_CODE(160) \
+    NO_ERROR_CODE(161) \
+    NO_ERROR_CODE(162) \
+    NO_ERROR_CODE(163) \
+    NO_ERROR_CODE(164) \
+    NO_ERROR_CODE(165) \
+    NO_ERROR_CODE(166) \
+    NO_ERROR_CODE(167) \
+    NO_ERROR_CODE(168) \
+    NO_ERROR_CODE(169) \
+    NO_ERROR_CODE(170) \
+    NO_ERROR_CODE(171) \
+    NO_ERROR_CODE(172) \
+    NO_ERROR_CODE(173) \
+    NO_ERROR_CODE(174) \
+    NO_ERROR_CODE(175) \
+    NO_ERROR_CODE(176) \
+    NO_ERROR_CODE(177) \
+    NO_ERROR_CODE(178) \
+    NO_ERROR_CODE(179) \
+    NO_ERROR_CODE(180) \
+    NO_ERROR_CODE(181) \
+    NO_ERROR_CODE(182) \
+    NO_ERROR_CODE(183) \
+    NO_ERROR_CODE(184) \
+    NO_ERROR_CODE(185) \
+    NO_ERROR_CODE(186) \
+    NO_ERROR_CODE(187) \
+    NO_ERROR_CODE(188) \
+    NO_ERROR_CODE(189) \
+    NO_ERROR_CODE(190) \
+    NO_ERROR_CODE(191) \
+    NO_ERROR_CODE(192) \
+    NO_ERROR_CODE(193) \
+    NO_ERROR_CODE(194) \
+    NO_ERROR_CODE(195) \
+    NO_ERROR_CODE(196) \
+    NO_ERROR_CODE(197) \
+    NO_ERROR_CODE(198) \
+    NO_ERROR_CODE(199) \
+    NO_ERROR_CODE(200) \
+    NO_ERROR_CODE(201) \
+    NO_ERROR_CODE(202) \
+    NO_ERROR_CODE(203) \
+    NO_ERROR_CODE(204) \
+    NO_ERROR_CODE(205) \
+    NO_ERROR_CODE(206) \
+    NO_ERROR_CODE(207) \
+    NO_ERROR_CODE(208) \
+    NO_ERROR_CODE(209) \
+    NO_ERROR_CODE(210) \
+    NO_ERROR_CODE(211) \
+    NO_ERROR_CODE(212) \
+    NO_ERROR_CODE(213) \
+    NO_ERROR_CODE(214) \
+    NO_ERROR_CODE(215) \
+    NO_ERROR_CODE(216) \
+    NO_ERROR_CODE(217) \
+    NO_ERROR_CODE(218) \
+    NO_ERROR_CODE(219) \
+    NO_ERROR_CODE(220) \
+    NO_ERROR_CODE(221) \
+    NO_ERROR_CODE(222) \
+    NO_ERROR_CODE(223) \
+    NO_ERROR_CODE(224) \
+    NO_ERROR_CODE(225) \
+    NO_ERROR_CODE(226) \
+    NO_ERROR_CODE(227) \
+    NO_ERROR_CODE(228) \
+    NO_ERROR_CODE(229) \
+    NO_ERROR_CODE(230) \
+    NO_ERROR_CODE(231) \
+    NO_ERROR_CODE(232) \
+    NO_ERROR_CODE(233) \
+    NO_ERROR_CODE(234) \
+    NO_ERROR_CODE(235) \
+    NO_ERROR_CODE(236) \
+    NO_ERROR_CODE(237) \
+    NO_ERROR_CODE(238) \
+    NO_ERROR_CODE(239) \
+    NO_ERROR_CODE(240) \
+    NO_ERROR_CODE(241) \
+    NO_ERROR_CODE(242) \
+    NO_ERROR_CODE(243) \
+    NO_ERROR_CODE(244) \
+    NO_ERROR_CODE(245) \
+    NO_ERROR_CODE(246) \
+    NO_ERROR_CODE(247) \
+    NO_ERROR_CODE(248) \
+    NO_ERROR_CODE(249) \
+    NO_ERROR_CODE(250) \
+    NO_ERROR_CODE(251) \
+    NO_ERROR_CODE(252) \
+    NO_ERROR_CODE(253) \
+    NO_ERROR_CODE(254) \
+    NO_ERROR_CODE(255)
 
 
 static void interruption_handler_module_on_create();
 static void interruption_handler_module_on_destroy();
 static void interruption_handler_module_on_start();
 static void interruption_handler_module_on_stop();
-static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_divide_error(void *frame);
+static void interruption_handler_handle(enum interruption_code code, bool has_error_code, uint64_t error_code);
+
 const struct module_vtable interruption_handler_module_vtable = {
     .name = "interruptions_handler",
     .on_create = interruption_handler_module_on_create,
@@ -44,30 +301,71 @@ const struct module_vtable interruption_handler_module_vtable = {
 };
 struct interruption_handler_module {
     struct module base;
-    struct idt_entry idt[4];
+    struct idt_entry idt[INTERRUPTION_CODES_NUM];
     void (*custom_handlers[INTERRUPTION_CODES_NUM])(const struct interruption_handler_args *args);
 } interruption_handler_module;
 
 
+static void interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code) {
+    void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
+    if (custom_handler == NULL) {
+        PANIC(panic_code_unhandled_exception, interruption_code_names[code]);
+        return;
+    }
+    const struct interruption_handler_args args = {
+        .code = code,
+        .has_error_code = has_error_code,
+        .error_code = error_code
+    };
+    custom_handler(&args);
+}
+
+#define INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE(code) \
+    static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_##code(void *frame) { \
+        (void)frame; \
+        interruption_handler_handle(code, false, 0); \
+    }
+
+#define INTERRUPTION_HANDLER_DEFINE_ERROR_CODE(code) \
+    static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_##code(void *frame, unsigned long long error_code) { \
+        (void)frame; \
+        interruption_handler_handle(code, true, error_code); \
+    }
+
+INTERRUPTION_VECTORS(INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE, INTERRUPTION_HANDLER_DEFINE_ERROR_CODE)
+
+static const uint64_t interruption_handler_addresses[INTERRUPTION_CODES_NUM] = {
+#define INTERRUPTION_HANDLER_ADDRESS_NO_ERROR_CODE(code) \
+    [code] = (uint64_t)interruption_handler_handle_##code,
+#define INTERRUPTION_HANDLER_ADDRESS_ERROR_CODE(code) \
+    [code] = (uint64_t)interruption_handler_handle_##code,
+    INTERRUPTION_VECTORS(INTERRUPTION_HANDLER_ADDRESS_NO_ERROR_CODE, INTERRUPTION_HANDLER_ADDRESS_ERROR_CODE)
+};
+
+#undef INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE
+#undef INTERRUPTION_HANDLER_DEFINE_ERROR_CODE
+#undef INTERRUPTION_HANDLER_ADDRESS_NO_ERROR_CODE
+#undef INTERRUPTION_HANDLER_ADDRESS_ERROR_CODE
 
 
 static void interruption_handler_module_on_create() {
-    const uint64_t address = (uint64_t)interruption_handler_handle_divide_error;
-    interruption_handler_module.idt[interruption_code_divide_error] = (struct idt_entry){
-        .offset_low = address & 0xFFFF,
-        .selector = cpu_code_selector(),
-        .ist = 0,
-        .attributes = 0x8E,
-        .offset_middle = (address >> 16) & 0xFFFF,
-        .offset_high = (address >> 32) & 0xFFFFFFFF,
-        .reserved = 0
-    };
+    const uint16_t selector = cpu_code_selector();
+    for (uint16_t code = 0; code < INTERRUPTION_CODES_NUM; ++code) {
+        const uint64_t address = interruption_handler_addresses[code];
+        interruption_handler_module.idt[code] = (struct idt_entry){
+            .offset_low = address & 0xFFFF,
+            .selector = selector,
+            .ist = 0,
+            .attributes = 0x8E,
+            .offset_middle = (address >> 16) & 0xFFFF,
+            .offset_high = (address >> 32) & 0xFFFFFFFF,
+            .reserved = 0
+        };
+    }
 }
 static void interruption_handler_module_on_destroy() {
 
 }
-
-
 
 
 static void interruption_handler_module_on_start() {
@@ -75,30 +373,11 @@ static void interruption_handler_module_on_start() {
         .limit = sizeof(interruption_handler_module.idt) - 1,
         .base = (uint64_t)interruption_handler_module.idt
     };
-    cpu_cli();
     __asm__ volatile("lidt %0" : : "m"(descriptor) : "memory");
 }
 static void interruption_handler_module_on_stop() {
 
 }
-
-
-
-
-static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_divide_error(void *frame) {
-    void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[interruption_code_divide_error];
-    if (custom_handler == NULL) {
-        PANIC(panic_code_unhandled_exception, interruption_code_names[interruption_code_divide_error]);
-        return;
-    }
-    const struct interruption_handler_args args = {
-        .code = interruption_code_divide_error
-    };
-    custom_handler(&args);
-}
-
-
-
 
 
 bool interruption_handler_module_set_custom_handler(const enum interruption_code code, void (*f)(const struct interruption_handler_args *args)) {
