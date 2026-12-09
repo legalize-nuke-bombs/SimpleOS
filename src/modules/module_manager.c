@@ -5,7 +5,6 @@
 #include "module_manager.h"
 #include "module.h"
 #include "../lib/types.h"
-#include "custom/crash_handler_module/crash_handler_module.h"
 #include "custom/printer_module/printer_module.h"
 #include "custom/filesystem_module/filesystem_module.h"
 #include "custom/graphics_module/graphics_module.h"
@@ -35,7 +34,6 @@ void module_manager_create() {
     module_manager_try_register(&printer_module, &printer_module_vtable);
     module_manager_try_register(&logger_module, &logger_module_vtable);
     module_manager_try_register(&interruption_handler_module, &interruption_handler_module_vtable);
-    module_manager_try_register(&crash_handler_module, &crash_handler_module_vtable);
     module_manager_try_register(&random_module, &random_module_vtable);
     module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
     module_manager_try_register(&filesystem_module, &filesystem_module_vtable);

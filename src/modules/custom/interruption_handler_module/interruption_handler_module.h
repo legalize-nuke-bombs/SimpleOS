@@ -12,10 +12,9 @@
 extern const struct module_vtable interruption_handler_module_vtable;
 extern struct interruption_handler_module interruption_handler_module;
 
-struct interruption_handler_module_callback_context {
+struct interruption_handler_args {
     enum interruption_code code;
 };
-bool interruption_handler_module_try_subscribe(enum interruption_code code, void *listener, void (*f)(void *listener, void *context));
-bool interruption_handler_module_unsubscribe(enum interruption_code code, void *listener);
+bool interruption_handler_module_set_custom_handler(enum interruption_code code, void (*f)(const struct interruption_handler_args *args));
 
 #endif //SIMPLEOS_INTERRUPTION_HANDLER_MODULE_H

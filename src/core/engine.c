@@ -83,7 +83,6 @@ void engine_start() {
         return;
     }
     module_manager_start();
-    const volatile uint64_t a = 1; const volatile uint64_t b = 0; volatile uint64_t c = a / b; // TODO REMOVE
 }
 
 
