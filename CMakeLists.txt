@@ -43,8 +43,8 @@ add_executable(SimpleOS
         src/lib/math.c
         src/modules/custom/random_module/random_module.h
         src/modules/custom/random_module/random_module.c
-        src/modules/custom/crash_handler/crash_handler_module.h
-        src/modules/custom/crash_handler/crash_handler_module.c
+        src/modules/custom/crash_handler_module/crash_handler_module.h
+        src/modules/custom/crash_handler_module/crash_handler_module.c
         src/lib/efi/efi_cpu_arch_protocol.h
         src/modules/custom/graphics_module/graphics_module.h
         src/modules/custom/graphics_module/graphics_module.c
