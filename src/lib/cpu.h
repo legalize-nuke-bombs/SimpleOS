@@ -14,4 +14,6 @@ uint16_t cpu_code_selector();
 void cpu_cli();
 void cpu_hard_hlt();
 
+void cpu_div0();
+
 #endif //SIMPLEOS_CPU_H
