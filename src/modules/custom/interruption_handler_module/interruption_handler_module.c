@@ -31,7 +31,7 @@ static void interruption_handler_module_on_create();
 static void interruption_handler_module_on_destroy();
 static void interruption_handler_module_on_start();
 static void interruption_handler_module_on_stop();
-static __attribute__((interrupt)) void interruption_handler_handle_divide_error(void *frame);
+static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_divide_error(void *frame);
 const struct module_vtable interruption_handler_module_vtable = {
     .name = "interruptions_handler",
     .on_create = interruption_handler_module_on_create,
@@ -88,7 +88,7 @@ static void interruption_handler_module_on_stop() {
 
 
 
-static __attribute__((interrupt)) void interruption_handler_handle_divide_error(void *frame) {
+static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_divide_error(void *frame) {
     struct interruption_handler_module_callback_context context = {
         .code = interruption_code_divide_error
     };
