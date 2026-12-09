@@ -23,3 +23,9 @@ void cpu_hard_hlt() {
         __asm__ volatile ("cli; hlt");
     }
 }
+
+void cpu_div0() {
+    const volatile uint64_t a = 1;
+    const volatile uint64_t b = 0;
+    volatile uint64_t c = a / b;
+}

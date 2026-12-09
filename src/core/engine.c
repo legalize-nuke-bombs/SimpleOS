@@ -83,6 +83,7 @@ void engine_start() {
         return;
     }
     module_manager_start();
+    cpu_div0();
 }
 
 
