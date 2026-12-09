@@ -54,6 +54,8 @@ add_executable(SimpleOS
         src/lib/time.c
         src/modules/custom/graphics_module/debug_font.h
         src/modules/custom/graphics_module/debug_font.c
+        src/lib/io.h
+        src/lib/io.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

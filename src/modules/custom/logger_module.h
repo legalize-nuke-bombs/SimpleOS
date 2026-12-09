@@ -11,6 +11,7 @@ extern const struct module_vtable logger_module_vtable;
 extern struct logger_module logger_module;
 
 void logger_module_log(const char* event);
+void logger_module_logln(const char* event);
 void logger_module_flush();
 
 #endif //SIMPLEOS_LOGGER_MODULE_H
