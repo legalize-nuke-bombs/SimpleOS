@@ -8,8 +8,7 @@
 #include "../../../lib/string.h"
 #include "../logger_module/logger_module.h"
 #include "../../../core/version.h"
-
-#define INTERRUPTION_HANDLER_RESERVED_BUFFER_SIZE 1024
+#include "../panic_module/panic_module.h"
 
 
 struct idt_entry {
@@ -35,7 +34,6 @@ static void interruption_handler_module_on_create();
 static void interruption_handler_module_on_destroy();
 static void interruption_handler_module_on_start();
 static void interruption_handler_module_on_stop();
-static void interruption_handler_panic(enum interruption_code code);
 static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_divide_error(void *frame);
 const struct module_vtable interruption_handler_module_vtable = {
     .name = "interruptions_handler",
@@ -48,7 +46,6 @@ struct interruption_handler_module {
     struct module base;
     struct idt_entry idt[4];
     void (*custom_handlers[INTERRUPTION_CODES_NUM])(const struct interruption_handler_args *args);
-    char reserved_buffer[INTERRUPTION_HANDLER_RESERVED_BUFFER_SIZE]; // Stack allocations can be unsafe after unexpected system error
 } interruption_handler_module;
 
 
@@ -91,7 +88,8 @@ static void interruption_handler_module_on_stop() {
 static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_divide_error(void *frame) {
     void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[interruption_code_divide_error];
     if (custom_handler == NULL) {
-        interruption_handler_panic(interruption_code_divide_error);
+        PANIC(panic_code_unhandled_exception, interruption_code_names[interruption_code_divide_error]);
+        return;
     }
     const struct interruption_handler_args args = {
         .code = interruption_code_divide_error
@@ -100,24 +98,14 @@ static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_div
 }
 
 
-static void interruption_handler_panic(const enum interruption_code code) {
-    snprintf(interruption_handler_module.reserved_buffer, sizeof(interruption_handler_module.reserved_buffer),
-        "SimpleOS %s stopped due to unexpected error\n):\n\n\n"
-            "Exception: %d %s",
-        VERSION_STR, code, interruption_code_names[code]
-    );
-    logger_module_clear();
-    logger_module_logln(interruption_handler_module.reserved_buffer);
-    logger_module_flush();
-    cpu_hard_hlt();
-}
 
 
 
 bool interruption_handler_module_set_custom_handler(const enum interruption_code code, void (*f)(const struct interruption_handler_args *args)) {
     if (interruption_handler_module.custom_handlers[code]) {
-        snprintf(interruption_handler_module.reserved_buffer, sizeof(interruption_handler_module.reserved_buffer), "Interruption handler failed to set custom handler for exception %d %s: slot is already in use", code, interruption_code_names[code]);
-        logger_module_logln(interruption_handler_module.reserved_buffer);
+        char buffer[256];
+        snprintf(buffer, sizeof(buffer), "Interruption handler failed to set custom handler for exception %d %s: slot is already in use", code, interruption_code_names[code]);
+        logger_module_logln(buffer);
         logger_module_flush();
         return false;
     }

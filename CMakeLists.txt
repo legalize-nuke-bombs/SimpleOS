@@ -57,6 +57,10 @@ add_executable(SimpleOS
         src/lib/cpu.c
         src/modules/custom/interruption_handler_module/interruption_code.h
         src/modules/custom/interruption_handler_module/interruption_code.c
+        src/modules/custom/panic_module/panic_module.h
+        src/modules/custom/panic_module/panic_module.c
+        src/modules/custom/panic_module/panic_reason.h
+        src/modules/custom/panic_module/panic_reason.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
