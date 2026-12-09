@@ -24,6 +24,14 @@
 #define PIC_MASTER_VECTOR_OFFSET 0x20
 #define PIC_SLAVE_VECTOR_OFFSET 0x28
 
+#define PIT_INPUT_FREQUENCY 1193182U
+#define PIT_COMMAND_PORT 0x43
+#define PIT_CHANNEL_0_DATA_PORT 0x40
+
+#define PIT_CHANNEL_0 0x00
+#define PIT_ACCESS_LOW_HIGH 0x30
+#define PIT_MODE_PERIODIC 0x06
+
 
 static void pic_module_on_create();
 static void pic_module_on_destroy();
@@ -71,7 +79,8 @@ static void pic_module_on_start() {
     cpu_outb(PIC_MASTER_DATA_PORT, 0xFF);
     cpu_outb(PIC_SLAVE_DATA_PORT, 0xFF);
 
-    // Temporary hardware test: timer and keyboard IRQs reach the default panic handlers.
+    pit_module_set_frequency(1000);
+
     pic_module_set_irq_enabled(0, true);
     pic_module_set_irq_enabled(1, true);
 }
@@ -110,4 +119,21 @@ void pic_module_send_eoi(const uint8_t irq) {
         cpu_outb(PIC_SLAVE_COMMAND_PORT, PIC_EOI);
     }
     cpu_outb(PIC_MASTER_COMMAND_PORT, PIC_EOI);
+}
+
+bool pit_module_set_frequency(const uint32_t frequency) {
+    if (frequency == 0) {
+        return false;
+    }
+
+    const uint32_t divisor = (PIT_INPUT_FREQUENCY + frequency / 2) / frequency;
+    if (divisor == 0 || divisor > 0xFFFF) {
+        return false;
+    }
+
+    const uint8_t command = PIT_CHANNEL_0 | PIT_ACCESS_LOW_HIGH | PIT_MODE_PERIODIC;
+    cpu_outb(PIT_COMMAND_PORT, command);
+    cpu_outb(PIT_CHANNEL_0_DATA_PORT, (uint8_t)divisor);
+    cpu_outb(PIT_CHANNEL_0_DATA_PORT, (uint8_t)(divisor >> 8));
+    return true;
 }
