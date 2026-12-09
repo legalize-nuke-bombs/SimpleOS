@@ -4,10 +4,10 @@
 
 #include "engine.h"
 #include "engine_context.h"
-#include "../lib/time.h"
 #include "../modules/module_manager.h"
 #include "../modules/custom/logger_module/logger_module.h"
 #include "version.h"
+#include "../lib/cpu.h"
 #include "../lib/string.h"
 
 
@@ -38,7 +38,7 @@ void engine_destroy() {
             0,
             NULL
         );
-        time_hard_sleep();
+        cpu_hard_hlt();
     }
 }
 
@@ -82,12 +82,7 @@ void engine_start() {
     if (!engine_exit_boot_services()) {
         return;
     }
-    engine.running = true;
     module_manager_start();
-    while (engine.running) {
-        module_manager_tick();
-    }
-    module_manager_stop();
 }
 
 

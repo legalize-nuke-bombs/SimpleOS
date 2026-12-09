@@ -5,7 +5,6 @@
 #include "module_manager.h"
 #include "module.h"
 #include "../lib/types.h"
-#include "custom/crash_handler/crash_handler_module.h"
 #include "custom/printer_module/printer_module.h"
 #include "custom/filesystem_module/filesystem_module.h"
 #include "custom/graphics_module/graphics_module.h"
@@ -13,18 +12,15 @@
 #include "custom/logger_module/logger_module.h"
 #include "custom/random_module/random_module.h"
 #include "../lib/string.h"
+#include "custom/interruption_handler_module/interruption_handler_module.h"
 
 
 #define MAX_MODULE_NUM 256
-#define MAX_TICKABLE_COUNT 128
 
 
 static struct module_manager {
     struct module* modules[MAX_MODULE_NUM];
     uint16_t modules_count;
-
-    struct module* tickable[MAX_TICKABLE_COUNT];
-    uint16_t tickable_count;
 } module_manager;
 
 
@@ -37,7 +33,7 @@ void module_manager_create() {
     module_manager_try_register(&graphics_module, &graphics_module_vtable);
     module_manager_try_register(&printer_module, &printer_module_vtable);
     module_manager_try_register(&logger_module, &logger_module_vtable);
-    module_manager_try_register(&crash_handler_module, &crash_handler_module_vtable);
+    module_manager_try_register(&interruption_handler_module, &interruption_handler_module_vtable);
     module_manager_try_register(&random_module, &random_module_vtable);
     module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
     module_manager_try_register(&filesystem_module, &filesystem_module_vtable);
@@ -49,7 +45,6 @@ void module_manager_destroy() {
         module_destroy(module);
     }
     module_manager.modules_count = 0;
-    module_manager.tickable_count = 0;
 }
 
 
@@ -63,10 +58,6 @@ static bool module_manager_try_register(void *module, const struct module_vtable
     module_manager_report_module_progress(module_vtable->name, "creating");
     module_manager.modules[module_manager.modules_count] = module_create(module, module_vtable);
     module_manager.modules_count++;
-    if (module_is_tickable(module) && module_manager.tickable_count < MAX_TICKABLE_COUNT) {
-        module_manager.tickable[module_manager.tickable_count] = module;
-        module_manager.tickable_count++;
-    }
     return true;
 }
 
@@ -85,13 +76,6 @@ void module_manager_stop() {
     }
 }
 
-
-void module_manager_tick() {
-    for (uint16_t i = 0; i < module_manager.tickable_count; i++) {
-        const struct module* module = module_manager.tickable[i];
-        module_tick(module);
-    }
-}
 
 
 

@@ -13,7 +13,6 @@ struct module_vtable {
     void (*on_destroy)();
     void (*on_start)();
     void (*on_stop)();
-    void (*on_tick)();
 };
 
 struct module {
@@ -26,9 +25,6 @@ void module_destroy(struct module *this);
 
 void module_start(struct module *this);
 void module_stop(struct module *this);
-
-void module_tick(const struct module *this);
-bool module_is_tickable(const struct module *this);
 
 const char* module_get_name(const struct module *this);
 enum module_status module_get_status(const struct module *this);
