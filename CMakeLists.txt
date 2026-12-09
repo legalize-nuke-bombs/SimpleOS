@@ -56,6 +56,8 @@ add_executable(SimpleOS
         src/modules/custom/graphics_module/debug_font.c
         src/lib/io.h
         src/lib/io.c
+        src/modules/custom/interruptions_handler_module/interruptions_handler_module.h
+        src/modules/custom/interruptions_handler_module/interruptions_handler_module.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
@@ -66,6 +68,7 @@ target_compile_options(SimpleOS PRIVATE
     -mno-stack-arg-probe
     -fno-stack-check
     -mno-red-zone
+    -mgeneral-regs-only
     -Wall
     -Wextra
     $<$<CONFIG:Release>:-O2>
