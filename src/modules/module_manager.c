@@ -4,18 +4,17 @@
 
 #include "module_manager.h"
 
+#include <stdio.h>
+
 #include "module.h"
 #include "../lib/types.h"
 #include "custom/crash_handler/crash_handler_module.h"
-#include "custom/console_module/console_module.h"
-#include "custom/efi_printer_module.h"
-#include "custom/filesystem_module.h"
+#include "custom/printer_module/printer_module.h"
+#include "custom/filesystem_module/filesystem_module.h"
 #include "custom/graphics_module/graphics_module.h"
-#include "custom/keyboard_module.h"
-#include "custom/logger_module.h"
-#include "custom/memory_module.h"
-#include "custom/random_module.h"
-#include "custom/vm_module/vm_module.h"
+#include "custom/keyboard_module/keyboard_module.h"
+#include "custom/logger_module/logger_module.h"
+#include "custom/random_module/random_module.h"
 
 
 #define MAX_MODULE_NUM 256
@@ -26,7 +25,7 @@ static struct module_manager {
     struct module* modules[MAX_MODULE_NUM];
     uint16_t modules_count;
 
-    struct module* tickable[MAX_MODULE_NUM];
+    struct module* tickable[MAX_TICKABLE_COUNT];
     uint16_t tickable_count;
 } module_manager;
 
@@ -38,15 +37,12 @@ static bool module_manager_try_register(void *module, const struct module_vtable
 
 void module_manager_create() {
     module_manager_try_register(&graphics_module, &graphics_module_vtable);
-    module_manager_try_register(&crash_handler_module, &crash_handler_module_vtable);
-    module_manager_try_register(&efi_printer_module, &efi_printer_module_vtable);
+    module_manager_try_register(&printer_module, &printer_module_vtable);
     module_manager_try_register(&logger_module, &logger_module_vtable);
-    module_manager_try_register(&memory_module, &memory_module_vtable);
+    module_manager_try_register(&crash_handler_module, &crash_handler_module_vtable);
     module_manager_try_register(&random_module, &random_module_vtable);
     module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
     module_manager_try_register(&filesystem_module, &filesystem_module_vtable);
-    module_manager_try_register(&vm_module, &vm_module_vtable);
-    module_manager_try_register(&console_module, &console_module_vtable);
 }
 void module_manager_destroy() {
     for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
@@ -102,10 +98,8 @@ void module_manager_tick() {
 
 
 static void module_manager_report_module_progress(const char *module_name, const char *verb) {
-    logger_module_log("Module `");
-    logger_module_log(module_name);
-    logger_module_log("` is ");
-    logger_module_log(verb);
-    logger_module_log("...\n");
+    char buffer[256];
+    snprintf(buffer, sizeof(buffer), "Module %s is %s...", module_name, verb);
+    logger_module_logln(buffer);
     logger_module_flush();
 }

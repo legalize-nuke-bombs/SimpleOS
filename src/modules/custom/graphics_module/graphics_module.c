@@ -8,6 +8,7 @@
 #include "../../../lib/colors.h"
 #include "debug_font.h"
 
+
 static void graphics_module_on_create();
 static void graphics_module_on_destroy();
 const struct module_vtable graphics_module_vtable = {
@@ -59,21 +60,21 @@ void graphics_module_clear_screen(const uint32_t color) {
     }
 }
 
-void graphics_module_draw_debug_char8(const uint32_t x, const uint32_t y, const char c, const uint32_t color) {
+void graphics_module_draw_debug_char(const uint32_t x, const uint32_t y, const char c, const uint32_t color) {
     if (graphics_module.fb == NULL || c < 32 || c > 126) {
         return;
     }
 
-    if (x + 8 > graphics_module.fb_width || y + 8 > graphics_module.fb_height) {
+    if (x + debug_font_width > graphics_module.fb_width || y + debug_font_height > graphics_module.fb_height) {
         return;
     }
 
-    const uint8_t *glyph = debug_font8[c - 32];
+    const uint8_t *glyph = debug_font[c - 32];
     uint32_t *dst = graphics_module.fb + y * graphics_module.fb_pitch + x;
 
-    for (uint32_t row = 0; row < 8; row++) {
+    for (uint32_t row = 0; row < debug_font_height; row++) {
         const uint8_t line = glyph[row];
-        for (uint32_t col = 0; col < 8; col++) {
+        for (uint32_t col = 0; col < debug_font_width; col++) {
             if (line & (1 << col)) { // If `row` `col` bit is 1 in glyph
                 dst[col] = color;
             }
@@ -95,10 +96,10 @@ void graphics_module_draw_debug_string(const uint32_t x, const uint32_t y, const
         }
         if (c == '\n') {
             current_x = x;
-            current_y += 11;
+            current_y += (debug_font_height + 3);
             continue;
         }
-        graphics_module_draw_debug_char8(current_x, current_y, c, color);
-        current_x += 9;
+        graphics_module_draw_debug_char(current_x, current_y, c, color);
+        current_x += (debug_font_width + 1);
     }
 }

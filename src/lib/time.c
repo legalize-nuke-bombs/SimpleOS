@@ -5,7 +5,7 @@
 #include "time.h"
 
 
-void time_sleep_forever() {
+void time_hard_sleep() {
     while (1) {
         __asm__ volatile ("cli; hlt");
     }
