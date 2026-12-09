@@ -103,3 +103,20 @@ void graphics_module_draw_debug_string(const uint32_t x, const uint32_t y, const
         current_x += (debug_font_width + 1);
     }
 }
+
+
+uint32_t* graphics_module_fb() {
+    return graphics_module.fb;
+}
+uint32_t graphics_module_fb_width() {
+    return graphics_module.fb_width;
+}
+uint32_t graphics_module_fb_height() {
+    return graphics_module.fb_height;
+}
+uint32_t graphics_module_fb_pitch() {
+    return graphics_module.fb_pitch;
+}
+uint32_t graphics_module_fb_size() {
+    return graphics_module.fb_size;
+}
