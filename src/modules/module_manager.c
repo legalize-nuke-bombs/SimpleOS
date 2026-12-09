@@ -99,7 +99,7 @@ void module_manager_tick() {
 
 static void module_manager_report_module_progress(const char *module_name, const char *verb) {
     char buffer[256];
-    snprintf(buffer, sizeof(buffer), "Module %s is %s...\n", module_name, verb);
-    logger_module_log(buffer);
+    snprintf(buffer, sizeof(buffer), "Module %s is %s...", module_name, verb);
+    logger_module_logln(buffer);
     logger_module_flush();
 }

@@ -18,6 +18,9 @@ struct logger_module {
 void logger_module_log(const char* event) {
     printer_module_print(event);
 }
+void logger_module_logln(const char* event) {
+    printer_module_println(event);
+}
 void logger_module_flush() {
     printer_module_flush();
 }

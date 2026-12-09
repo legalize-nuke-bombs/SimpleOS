@@ -8,6 +8,10 @@
 #include "../../lib/string.h"
 #include "graphics_module/debug_font.h"
 
+/*
+ * Printer is used for low-level logging and must be safe to call even if it`s not ready
+*/
+
 #define PRINTER_MODULE_MAX_LINE_NUM 256
 #define PRINTER_MODULE_MAX_LINE_LENGTH (256 - 1) // For null terminator
 
