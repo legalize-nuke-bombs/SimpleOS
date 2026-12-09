@@ -25,8 +25,8 @@ add_executable(SimpleOS
         src/modules/module_manager.h
         src/modules/module_manager.c
         src/lib/types.h
-        src/modules/custom/efi_printer_module.h
-        src/modules/custom/efi_printer_module.c
+        src/modules/custom/printer_module.h
+        src/modules/custom/printer_module.c
         src/modules/custom/keyboard_module.h
         src/modules/custom/keyboard_module.c
         src/lib/saction.h
@@ -47,8 +47,6 @@ add_executable(SimpleOS
         src/lib/sstack.h
         src/lib/tlist.h
         src/lib/limits.h
-        src/lib/lexer.h
-        src/lib/lexer.c
         src/lib/math.h
         src/lib/math.c
         src/modules/custom/random_module.h
