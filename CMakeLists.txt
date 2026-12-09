@@ -25,72 +25,24 @@ add_executable(SimpleOS
         src/modules/module_manager.h
         src/modules/module_manager.c
         src/lib/types.h
-        src/modules/custom/efi_printer_module.h
-        src/modules/custom/efi_printer_module.c
-        src/modules/custom/keyboard_module.h
-        src/modules/custom/keyboard_module.c
-        src/modules/custom/console_module/console_module.h
-        src/modules/custom/console_module/console_module.c
+        src/modules/custom/printer_module/printer_module.h
+        src/modules/custom/printer_module/printer_module.c
+        src/modules/custom/keyboard_module/keyboard_module.h
+        src/modules/custom/keyboard_module/keyboard_module.c
         src/lib/saction.h
         src/lib/saction.c
-        src/modules/custom/memory_module.h
-        src/modules/custom/memory_module.c
-        src/lib/memory.h
-        src/lib/memory.c
-        src/lib/glist.h
-        src/lib/glist.c
-        src/modules/custom/filesystem_module.h
-        src/modules/custom/filesystem_module.c
-        src/modules/custom/logger_module.h
-        src/modules/custom/logger_module.c
+        src/modules/custom/filesystem_module/filesystem_module.h
+        src/modules/custom/filesystem_module/filesystem_module.c
+        src/modules/custom/logger_module/logger_module.h
+        src/modules/custom/logger_module/logger_module.c
         src/modules/module_status.h
-        src/modules/custom/vm_module/vm_module.h
-        src/modules/custom/vm_module/vm_module.c
-        src/modules/custom/vm_module/process/vm_process.h
-        src/modules/custom/vm_module/process/vm_process.c
         src/lib/string.h
         src/lib/string.c
-        src/lib/sstack.h
-        src/modules/custom/vm_module/process/vm_process_state.h
-        src/modules/custom/console_module/console_state.h
-        src/modules/custom/vm_module/compiler/vm_compile_error.h
-        src/modules/custom/vm_module/vm_error.h
-        src/modules/custom/vm_module/commands/vm_command.h
-        src/modules/custom/vm_module/process/vm_stack.h
-        src/modules/custom/vm_module/commands/vm_dvar.h
-        src/modules/custom/vm_module/commands/vm_commands.h
-        src/modules/custom/vm_module/commands/vm_commands.c
-        src/modules/custom/vm_module/commands/custom/core/vmcmd_push.h
-        src/modules/custom/vm_module/commands/custom/core/vmcmd_push.c
-        src/modules/custom/vm_module/commands/vm_imm_type.h
-        src/modules/custom/vm_module/commands/vm_call.h
-        src/lib/tlist.h
         src/lib/limits.h
-        src/lib/lexer.h
-        src/lib/lexer.c
-        src/modules/custom/vm_module/commands/custom/math/vmcmd_math.h
-        src/modules/custom/vm_module/commands/custom/math/vmcmd_math.c
-        src/modules/custom/vm_module/compiler/vm_calls.h
-        src/modules/custom/vm_module/compiler/vm_compiler.h
-        src/modules/custom/vm_module/compiler/vm_compiler.c
-        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysinfo.h
-        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysinfo.c
-        src/modules/custom/vm_module/commands/custom/branching/vmcmd_j.h
-        src/modules/custom/vm_module/commands/custom/branching/vmcmd_j.c
-        src/modules/custom/vm_module/process/vm_memory.h
-        src/modules/custom/vm_module/commands/custom/memory/vmcmd_load.h
-        src/modules/custom/vm_module/commands/custom/memory/vmcmd_load.c
-        src/modules/custom/vm_module/commands/custom/memory/vmcmd_store.h
-        src/modules/custom/vm_module/commands/custom/memory/vmcmd_store.c
-        src/modules/custom/vm_module/commands/custom/core/vmcmd_pop.h
-        src/modules/custom/vm_module/commands/custom/core/vmcmd_pop.c
         src/lib/math.h
         src/lib/math.c
-        src/modules/custom/vm_module/commands/vm_runtime_error.h
-        src/modules/custom/random_module.h
-        src/modules/custom/random_module.c
-        src/modules/custom/vm_module/commands/custom/rand/vmcmd_rand.h
-        src/modules/custom/vm_module/commands/custom/rand/vmcmd_rand.c
+        src/modules/custom/random_module/random_module.h
+        src/modules/custom/random_module/random_module.c
         src/modules/custom/crash_handler/crash_handler_module.h
         src/modules/custom/crash_handler/crash_handler_module.c
         src/lib/efi/efi_cpu_arch_protocol.h
@@ -102,10 +54,8 @@ add_executable(SimpleOS
         src/lib/time.c
         src/modules/custom/graphics_module/debug_font.h
         src/modules/custom/graphics_module/debug_font.c
-        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysspecial.h
-        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysspecial.c
-        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysprint.h
-        src/modules/custom/vm_module/commands/custom/sys/vmcmd_sysprint.c
+        src/lib/io.h
+        src/lib/io.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

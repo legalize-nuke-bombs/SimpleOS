@@ -23,6 +23,7 @@
       <w>lessf</w>
       <w>lessi</w>
       <w>lessu</w>
+      <w>logln</w>
       <w>maxu</w>
       <w>memcpy</w>
       <w>modi</w>
@@ -32,6 +33,7 @@
       <w>nequalf</w>
       <w>nequali</w>
       <w>nequalu</w>
+      <w>outw</w>
       <w>pushf</w>
       <w>pushi</w>
       <w>pushu</w>
