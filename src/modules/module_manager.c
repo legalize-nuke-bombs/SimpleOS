@@ -5,7 +5,7 @@
 #include "module_manager.h"
 #include "module.h"
 #include "../lib/types.h"
-#include "custom/crash_handler/crash_handler_module.h"
+#include "custom/crash_handler_module/crash_handler_module.h"
 #include "custom/printer_module/printer_module.h"
 #include "custom/filesystem_module/filesystem_module.h"
 #include "custom/graphics_module/graphics_module.h"

@@ -16,7 +16,7 @@
 static void crash_handler_module_on_create();
 static void crash_handler_module_on_destroy();
 const struct module_vtable crash_handler_module_vtable = {
-    .name = "crash_handler",
+    .name = "crash_handler_module",
     .on_create = crash_handler_module_on_create,
     .on_destroy = crash_handler_module_on_destroy
 };
