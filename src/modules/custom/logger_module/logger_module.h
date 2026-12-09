@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_LOGGER_MODULE_H
 #define SIMPLEOS_LOGGER_MODULE_H
 
-#include "../module.h"
+#include "../../module.h"
 
 extern const struct module_vtable logger_module_vtable;
 extern struct logger_module logger_module;

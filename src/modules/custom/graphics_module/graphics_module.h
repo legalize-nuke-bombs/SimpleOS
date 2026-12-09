@@ -5,6 +5,10 @@
 #ifndef SIMPLEOS_GRAPHICS_MODULE_H
 #define SIMPLEOS_GRAPHICS_MODULE_H
 
+/*
+ * Graphics is used for low-level logging and must be safe to call even if it`s not ready
+*/
+
 #include "../../module.h"
 #include "../../../lib/types.h"
 

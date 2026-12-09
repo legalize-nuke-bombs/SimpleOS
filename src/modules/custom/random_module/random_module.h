@@ -5,8 +5,8 @@
 #ifndef SIMPLEOS_RANDOM_MODULE_H
 #define SIMPLEOS_RANDOM_MODULE_H
 
-#include "../module.h"
-#include "../../lib/types.h"
+#include "../../module.h"
+#include "../../../lib/types.h"
 
 extern const struct module_vtable random_module_vtable;
 extern struct random_module random_module;

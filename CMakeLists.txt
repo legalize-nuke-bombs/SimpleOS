@@ -25,24 +25,24 @@ add_executable(SimpleOS
         src/modules/module_manager.h
         src/modules/module_manager.c
         src/lib/types.h
-        src/modules/custom/printer_module.h
-        src/modules/custom/printer_module.c
-        src/modules/custom/keyboard_module.h
-        src/modules/custom/keyboard_module.c
+        src/modules/custom/printer_module/printer_module.h
+        src/modules/custom/printer_module/printer_module.c
+        src/modules/custom/keyboard_module/keyboard_module.h
+        src/modules/custom/keyboard_module/keyboard_module.c
         src/lib/saction.h
         src/lib/saction.c
-        src/modules/custom/filesystem_module.h
-        src/modules/custom/filesystem_module.c
-        src/modules/custom/logger_module.h
-        src/modules/custom/logger_module.c
+        src/modules/custom/filesystem_module/filesystem_module.h
+        src/modules/custom/filesystem_module/filesystem_module.c
+        src/modules/custom/logger_module/logger_module.h
+        src/modules/custom/logger_module/logger_module.c
         src/modules/module_status.h
         src/lib/string.h
         src/lib/string.c
         src/lib/limits.h
         src/lib/math.h
         src/lib/math.c
-        src/modules/custom/random_module.h
-        src/modules/custom/random_module.c
+        src/modules/custom/random_module/random_module.h
+        src/modules/custom/random_module/random_module.c
         src/modules/custom/crash_handler/crash_handler_module.h
         src/modules/custom/crash_handler/crash_handler_module.c
         src/lib/efi/efi_cpu_arch_protocol.h

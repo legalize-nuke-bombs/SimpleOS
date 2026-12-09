@@ -8,9 +8,6 @@
 #include "../../../lib/colors.h"
 #include "debug_font.h"
 
-/*
- * Graphics is used for low-level logging and must be safe to call even if it`s not ready
-*/
 
 static void graphics_module_on_create();
 static void graphics_module_on_destroy();

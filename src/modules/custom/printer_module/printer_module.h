@@ -5,7 +5,11 @@
 #ifndef SIMPLEOS_PRINTER_MODULE_H
 #define SIMPLEOS_PRINTER_MODULE_H
 
-#include "../module.h"
+/*
+ * Printer is used for low-level logging and must be safe to call even if it`s not ready
+*/
+
+#include "../../module.h"
 
 extern const struct module_vtable printer_module_vtable;
 extern struct printer_module printer_module;
