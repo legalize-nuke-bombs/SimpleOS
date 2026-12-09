@@ -49,16 +49,16 @@ add_executable(SimpleOS
         src/modules/custom/graphics_module/graphics_module.c
         src/lib/colors.h
         src/lib/colors.c
-        src/lib/time.h
-        src/lib/time.c
         src/modules/custom/graphics_module/debug_font.h
         src/modules/custom/graphics_module/debug_font.c
         src/lib/io.h
         src/lib/io.c
-        src/modules/custom/interruptions_handler_module/interruptions_handler_module.h
-        src/modules/custom/interruptions_handler_module/interruptions_handler_module.c
+        src/modules/custom/interruption_handler_module/interruption_handler_module.h
+        src/modules/custom/interruption_handler_module/interruption_handler_module.c
         src/lib/cpu.h
         src/lib/cpu.c
+        src/modules/custom/interruption_handler_module/interruption_code.h
+        src/modules/custom/interruption_handler_module/interruption_code.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
