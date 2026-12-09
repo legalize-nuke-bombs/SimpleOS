@@ -33,14 +33,6 @@ void module_stop(struct module *this) {
     this->status = module_status_stopped;
 }
 
-void module_tick(const struct module *this) {
-    if (this->vtable->on_tick && this->status == module_status_started) {
-        this->vtable->on_tick();
-    }
-}
-bool module_is_tickable(const struct module *this) {
-    return this->vtable->on_tick;
-}
 
 const char* module_get_name(const struct module *this) {
     return this->vtable->name;

@@ -6,7 +6,7 @@
 
 
 void time_hard_sleep() {
-    while (1) {
+    while (true) {
         __asm__ volatile ("cli; hlt");
     }
 }
