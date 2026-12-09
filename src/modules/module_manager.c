@@ -7,7 +7,6 @@
 #include "module.h"
 #include "../lib/types.h"
 #include "custom/crash_handler/crash_handler_module.h"
-#include "custom/console_module/console_module.h"
 #include "custom/efi_printer_module.h"
 #include "custom/filesystem_module.h"
 #include "custom/graphics_module/graphics_module.h"
@@ -15,7 +14,6 @@
 #include "custom/logger_module.h"
 #include "custom/memory_module.h"
 #include "custom/random_module.h"
-#include "custom/vm_module/vm_module.h"
 
 
 #define MAX_MODULE_NUM 256
@@ -45,8 +43,6 @@ void module_manager_create() {
     module_manager_try_register(&random_module, &random_module_vtable);
     module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
     module_manager_try_register(&filesystem_module, &filesystem_module_vtable);
-    module_manager_try_register(&vm_module, &vm_module_vtable);
-    module_manager_try_register(&console_module, &console_module_vtable);
 }
 void module_manager_destroy() {
     for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
