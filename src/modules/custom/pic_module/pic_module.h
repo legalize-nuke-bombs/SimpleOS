@@ -16,4 +16,6 @@ bool pic_module_set_irq_enabled(uint8_t irq, bool enabled);
 // Acknowledge an IRQ after its device has been serviced so the PIC can continue delivery.
 void pic_module_send_eoi(uint8_t irq);
 
+bool pit_module_set_frequency(uint32_t frequency);
+
 #endif //SIMPLEOS_PIC_MODULE_H

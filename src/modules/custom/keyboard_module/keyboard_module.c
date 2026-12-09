@@ -57,7 +57,7 @@ static void keyboard_module_handle_irq0(const struct interruption_handler_args *
     // Keyboard does not obviously own irq0
     pic_module_send_eoi(0);
     keyboard_module.irq0_count++;
-    if (keyboard_module.irq0_count % 16 == 0) {
+    if (keyboard_module.irq0_count % 1024 == 0) {
         char buffer[128];
         snprintf(buffer, sizeof(buffer), "Irq0 calls: %llu", keyboard_module.irq0_count);
         logger_module_logln(buffer);
