@@ -9,12 +9,12 @@
 #include "module.h"
 #include "../lib/types.h"
 #include "custom/crash_handler/crash_handler_module.h"
-#include "custom/printer_module.h"
-#include "custom/filesystem_module.h"
+#include "custom/printer_module/printer_module.h"
+#include "custom/filesystem_module/filesystem_module.h"
 #include "custom/graphics_module/graphics_module.h"
-#include "custom/keyboard_module.h"
-#include "custom/logger_module.h"
-#include "custom/random_module.h"
+#include "custom/keyboard_module/keyboard_module.h"
+#include "custom/logger_module/logger_module.h"
+#include "custom/random_module/random_module.h"
 
 
 #define MAX_MODULE_NUM 256

@@ -3,14 +3,11 @@
 //
 
 #include "printer_module.h"
-#include "graphics_module/graphics_module.h"
-#include "../../lib/colors.h"
-#include "../../lib/string.h"
-#include "graphics_module/debug_font.h"
+#include "../graphics_module/graphics_module.h"
+#include "../../../lib/colors.h"
+#include "../../../lib/string.h"
+#include "../graphics_module/debug_font.h"
 
-/*
- * Printer is used for low-level logging and must be safe to call even if it`s not ready
-*/
 
 #define PRINTER_MODULE_MAX_LINE_NUM 256
 #define PRINTER_MODULE_MAX_LINE_LENGTH (256 - 1) // For null terminator
@@ -18,7 +15,7 @@
 static void printer_module_on_create();
 static void printer_module_on_destroy();
 const struct module_vtable printer_module_vtable = {
-    .name = "printer",
+    .name = "printer_module",
     .on_create = printer_module_on_create,
     .on_destroy = printer_module_on_destroy
 };

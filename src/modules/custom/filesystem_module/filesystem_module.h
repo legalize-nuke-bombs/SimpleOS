@@ -5,8 +5,8 @@
 #ifndef SIMPLEOS_FILESYSTEM_MODULE_H
 #define SIMPLEOS_FILESYSTEM_MODULE_H
 
-#include "../module.h"
-#include "../../lib/types.h"
+#include "../../module.h"
+#include "../../../lib/types.h"
 
 extern const struct module_vtable filesystem_module_vtable;
 extern struct filesystem_module filesystem_module;

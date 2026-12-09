@@ -6,7 +6,7 @@
 #include "engine_context.h"
 #include "../lib/time.h"
 #include "../modules/module_manager.h"
-#include "../modules/custom/logger_module.h"
+#include "../modules/custom/logger_module/logger_module.h"
 #include "version.h"
 #include "../lib/string.h"
 

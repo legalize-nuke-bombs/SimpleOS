@@ -3,8 +3,7 @@
 //
 
 #include "logger_module.h"
-
-#include "printer_module.h"
+#include "../printer_module/printer_module.h"
 
 
 const struct module_vtable logger_module_vtable = {
