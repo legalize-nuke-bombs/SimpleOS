@@ -4,10 +4,10 @@
 
 #include "engine.h"
 #include "engine_context.h"
-#include "../lib/time.h"
 #include "../modules/module_manager.h"
 #include "../modules/custom/logger_module/logger_module.h"
 #include "version.h"
+#include "../lib/cpu.h"
 #include "../lib/string.h"
 
 
@@ -38,7 +38,7 @@ void engine_destroy() {
             0,
             NULL
         );
-        time_hard_sleep();
+        cpu_hard_hlt();
     }
 }
 
@@ -83,12 +83,7 @@ void engine_start() {
         return;
     }
     module_manager_start();
-    logger_module_logln("Before int3...");
-    logger_module_flush();
-    __asm__ volatile("int3" ::: "memory");
-    logger_module_logln("After int3");
-    logger_module_flush();
-    time_hard_sleep();
+    const volatile uint64_t a = 1; const volatile uint64_t b = 0; volatile uint64_t c = a / b; // TODO REMOVE
 }
 
 

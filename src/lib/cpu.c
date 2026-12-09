@@ -8,8 +8,18 @@
 void cpu_outw(uint16_t port, uint16_t val) {
     __asm__ volatile ("outw %0, %1" : : "a"(val), "Nd"(port));
 }
+
 uint16_t cpu_code_selector() {
     uint16_t cs;
     __asm__ volatile("mov %%cs, %0" : "=r"(cs));
     return cs;
+}
+
+void cpu_cli() {
+    __asm__ volatile ("cli");
+}
+void cpu_hard_hlt() {
+    while (true) {
+        __asm__ volatile ("cli; hlt");
+    }
 }

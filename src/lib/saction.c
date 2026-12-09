@@ -21,7 +21,7 @@ void saction_invoke(const struct saction *this, void *context) {
     }
 }
 
-bool saction_subscribe(struct saction* this, void *listener, void (*f)(void *listener, void *context)) {
+bool saction_try_subscribe(struct saction* this, void *listener, void (*f)(void *listener, void *context)) {
     if (this->methods_count >= SACTION_SIZE) {
         return false;
     }
