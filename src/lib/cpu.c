@@ -1,0 +1,15 @@
+//
+// Created by nikita on 09.12.2026.
+//
+
+#include "cpu.h"
+
+
+void cpu_outw(uint16_t port, uint16_t val) {
+    __asm__ volatile ("outw %0, %1" : : "a"(val), "Nd"(port));
+}
+uint16_t cpu_code_selector() {
+    uint16_t cs;
+    __asm__ volatile("mov %%cs, %0" : "=r"(cs));
+    return cs;
+}

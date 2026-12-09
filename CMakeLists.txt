@@ -45,7 +45,6 @@ add_executable(SimpleOS
         src/modules/custom/random_module/random_module.c
         src/modules/custom/crash_handler_module/crash_handler_module.h
         src/modules/custom/crash_handler_module/crash_handler_module.c
-        src/lib/efi/efi_cpu_arch_protocol.h
         src/modules/custom/graphics_module/graphics_module.h
         src/modules/custom/graphics_module/graphics_module.c
         src/lib/colors.h
@@ -58,6 +57,8 @@ add_executable(SimpleOS
         src/lib/io.c
         src/modules/custom/interruptions_handler_module/interruptions_handler_module.h
         src/modules/custom/interruptions_handler_module/interruptions_handler_module.c
+        src/lib/cpu.h
+        src/lib/cpu.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
