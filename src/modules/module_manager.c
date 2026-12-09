@@ -4,6 +4,8 @@
 
 #include "module_manager.h"
 
+#include <stdio.h>
+
 #include "module.h"
 #include "../lib/types.h"
 #include "custom/crash_handler/crash_handler_module.h"
@@ -12,7 +14,6 @@
 #include "custom/graphics_module/graphics_module.h"
 #include "custom/keyboard_module.h"
 #include "custom/logger_module.h"
-#include "custom/memory_module.h"
 #include "custom/random_module.h"
 
 
@@ -39,7 +40,6 @@ void module_manager_create() {
     module_manager_try_register(&printer_module, &printer_module_vtable);
     module_manager_try_register(&logger_module, &logger_module_vtable);
     module_manager_try_register(&crash_handler_module, &crash_handler_module_vtable);
-    module_manager_try_register(&memory_module, &memory_module_vtable);
     module_manager_try_register(&random_module, &random_module_vtable);
     module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
     module_manager_try_register(&filesystem_module, &filesystem_module_vtable);
@@ -98,10 +98,8 @@ void module_manager_tick() {
 
 
 static void module_manager_report_module_progress(const char *module_name, const char *verb) {
-    logger_module_log("Module `");
-    logger_module_log(module_name);
-    logger_module_log("` is ");
-    logger_module_log(verb);
-    logger_module_log("...\n");
+    char buffer[256];
+    snprintf(buffer, sizeof(buffer), "Module %s is %s...\n", module_name, verb);
+    logger_module_log(buffer);
     logger_module_flush();
 }

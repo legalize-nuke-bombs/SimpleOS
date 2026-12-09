@@ -5,6 +5,6 @@
 #ifndef SIMPLEOS_TIME_H
 #define SIMPLEOS_TIME_H
 
-void time_sleep_forever();
+void time_hard_sleep();
 
 #endif //SIMPLEOS_TIME_H

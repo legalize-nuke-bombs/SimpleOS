@@ -14,6 +14,6 @@ void engine_run();
 
 struct engine_context* engine_get_context();
 
-void engine_halt();
+void engine_stop();
 
 #endif //SIMPLEOS_ENGINE_H

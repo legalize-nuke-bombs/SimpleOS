@@ -7,6 +7,8 @@
 
 #include "../../../lib/types.h"
 
-extern const uint8_t debug_font8[95][8];
+extern const uint8_t debug_font[95][8];
+extern const uint8_t debug_font_width;
+extern const uint8_t debug_font_height;
 
 #endif //SIMPLEOS_DEBUG_FONT_H

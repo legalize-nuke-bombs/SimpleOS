@@ -64,5 +64,5 @@ static void crash_handler_module_on_destroy() {
 static void EFIAPI crash_handler_handle_exception(EFI_EXCEPTION_TYPE exception_type, EFI_SYSTEM_CONTEXT system_context) {
     graphics_module_clear_screen(color_black);
     graphics_module_draw_debug_string(10, 10, "SimpleOS stopped due to unexpected error\n):", color_white);
-    time_sleep_forever();
+    time_hard_sleep();
 }
