@@ -305,14 +305,15 @@ const struct module_vtable interruption_handler_module_vtable = {
 };
 struct interruption_handler_module {
     struct module base;
-    struct idt_entry idt[INTERRUPTION_CODES_NUM]; // All 256 CPU vectors have a present gate.
-    // Optional high-level callbacks indexed by vector. A null slot selects the default panic path.
+    struct idt_entry idt[INTERRUPTION_CODES_NUM];
+    uint64_t calls_count[INTERRUPTION_CODES_NUM];
     void (*custom_handlers[INTERRUPTION_CODES_NUM])(const struct interruption_handler_args *args);
 } interruption_handler_module;
 
 
 // Common dispatch reached by every generated raw entry.
 static void interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code) {
+    interruption_handler_module.calls_count[code]++;
     void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
     if (custom_handler == NULL) {
         PANIC(panic_code_unhandled_exception, interruption_code_names[code]);
@@ -402,4 +403,9 @@ bool interruption_handler_module_set_custom_handler(const enum interruption_code
     }
     interruption_handler_module.custom_handlers[code] = f;
     return true;
+}
+
+
+uint64_t interruption_handler_module_calls_count(const enum interruption_code code) {
+    return interruption_handler_module.calls_count[code];
 }

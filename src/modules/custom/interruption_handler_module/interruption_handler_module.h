@@ -6,7 +6,6 @@
 #define SIMPLEOS_INTERRUPTION_HANDLER_MODULE_H
 
 #include "../../module.h"
-#include "../../../lib/saction.h"
 #include "../../../lib/types.h"
 #include "interruption_code.h"
 
@@ -18,7 +17,9 @@ struct interruption_handler_args {
     bool has_error_code;         // Distinguishes a hardware error code of 0 from no error code.
     uint64_t error_code;         // Meaningful only when has_error_code is true.
 };
-// Registers the single high-level callback owned by this vector. Returns false if the slot is occupied.
+
 bool interruption_handler_module_set_custom_handler(enum interruption_code code, void (*f)(const struct interruption_handler_args *args));
+
+uint64_t interruption_handler_module_calls_count(enum interruption_code code);
 
 #endif //SIMPLEOS_INTERRUPTION_HANDLER_MODULE_H
