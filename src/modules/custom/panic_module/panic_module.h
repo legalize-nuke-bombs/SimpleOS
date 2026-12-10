@@ -10,7 +10,7 @@
 #include "../../../lib/cpu.h"
 
 
-#define PANIC(code, details) cpu_cli(); panic_module_panic(code, details);
+#define PANIC(code, details) { cpu_cli(); panic_module_panic(code, details); }
 
 
 extern const struct module_vtable panic_module_vtable;
