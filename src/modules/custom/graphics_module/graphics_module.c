@@ -7,6 +7,7 @@
 #include "../../../core/engine_context.h"
 #include "../../../lib/colors.h"
 #include "debug_font.h"
+#include "../../../lib/memory.h"
 
 
 static void graphics_module_on_create();
@@ -43,8 +44,6 @@ static void graphics_module_on_create() {
     graphics_module.fb_height = graphics_module.graphics_output->Mode->Info->VerticalResolution;
     graphics_module.fb_pitch = graphics_module.graphics_output->Mode->Info->PixelsPerScanLine;
     graphics_module.fb_size = graphics_module.fb_pitch * graphics_module.fb_height;
-
-    graphics_module_clear_screen(color_black);
 }
 static void graphics_module_on_destroy() {
 
@@ -55,9 +54,7 @@ void graphics_module_clear_screen(const uint32_t color) {
     if (graphics_module.fb == NULL) {
         return;
     }
-    for (uint32_t i = 0; i < graphics_module.fb_size; i++) {
-        graphics_module.fb[i] = color;
-    }
+    memset32(graphics_module.fb, color, graphics_module.fb_size);
 }
 
 void graphics_module_draw_debug_char(const uint32_t x, const uint32_t y, const char c, const uint32_t color) {
