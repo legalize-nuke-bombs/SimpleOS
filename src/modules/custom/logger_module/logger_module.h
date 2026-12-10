@@ -6,12 +6,16 @@
 #define SIMPLEOS_LOGGER_MODULE_H
 
 #include "../../module.h"
+#include "logger_level.h"
 
 extern const struct module_vtable logger_module_vtable;
 extern struct logger_module logger_module;
 
+#define LOG(level, event) {logger_module_log_entry(level, event); logger_module_flush(); }
+
 void logger_module_log(const char* event);
 void logger_module_logln(const char* event);
+void logger_module_log_entry(enum logger_level level, const char *event);
 
 void logger_module_clear();
 void logger_module_flush();

@@ -22,14 +22,13 @@ void engine_create(struct engine_context *context) {
     // Logging intentionally designed to be safe to call even when it`s not ready
     char buffer[128];
     snprintf(buffer, sizeof(buffer), "SimpleOS %s engine is creating...", VERSION_STR);;
-    logger_module_logln(buffer);
+    LOG(INFO, buffer);
 
     engine.context = context;
     module_manager_create();
 }
 void engine_destroy() {
-    logger_module_logln("Engine is destroying...");
-    logger_module_flush();
+    LOG(INFO, "Engine is destroying...");
     module_manager_destroy();
     if (engine.booted) { // After booting (exiting boot services) returning to uefi is no longer safe
         engine.context->system_table->RuntimeServices->ResetSystem(
@@ -43,9 +42,7 @@ void engine_destroy() {
 }
 
 static bool engine_exit_boot_services() {
-    logger_module_logln("Engine is exiting boot services...");
-    logger_module_flush();
-
+    LOG(INFO, "Engine is exiting boot services...");
     uint8_t memory_map_buffer[16384];
     uint64_t memory_map_size = 0;
     uint64_t map_key = 0;
@@ -78,22 +75,22 @@ static bool engine_exit_boot_services() {
 }
 
 void engine_start() {
-    logger_module_logln("Engine is starting...");
-    logger_module_flush();
+    LOG(INFO, "Engine is starting...");
     if (!engine_exit_boot_services()) {
         return;
     }
     engine.running = true;
     module_manager_start();
+    LOG(INFO, "Engine is enabling interruptions...");
     cpu_sti();
+    LOG(INFO, "Engine is ready");
     while (engine.running) {
         cpu_hlt();
     }
 }
 void engine_stop() {
     cpu_cli();
-    logger_module_logln("Engine is stopping...");
-    logger_module_flush();
+    LOG(INFO, "Engine is stopping...");
     module_manager_stop();
 }
 

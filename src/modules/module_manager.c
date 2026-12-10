@@ -34,6 +34,7 @@ static bool module_manager_try_register(void *module, const struct module_vtable
 
 
 void module_manager_create() {
+    LOG(INFO, "Module manager is creating...");
     module_manager_try_register(&graphics_module, &graphics_module_vtable);
     module_manager_try_register(&console_module, &console_module_vtable);
     module_manager_try_register(&console_tab_switcher_module, &console_tab_switcher_module_vtable);
@@ -47,6 +48,7 @@ void module_manager_create() {
     module_manager_try_register(&filesystem_module, &filesystem_module_vtable);
 }
 void module_manager_destroy() {
+    LOG(INFO, "Module manager is destroying...");
     for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
         struct module* module = module_manager.modules[i];
         module_manager_report_module_progress(module_get_name(module), "destroying");
@@ -70,6 +72,7 @@ static bool module_manager_try_register(void *module, const struct module_vtable
 }
 
 void module_manager_start() {
+    LOG(INFO, "Module manager is starting...");
     for (uint16_t i = 0; i < module_manager.modules_count; i++) {
         struct module* module = module_manager.modules[i];
         module_manager_report_module_progress(module_get_name(module), "starting");
@@ -77,6 +80,7 @@ void module_manager_start() {
     }
 }
 void module_manager_stop() {
+    LOG(INFO, "Module manager is stopping...");
     for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
         struct module* module = module_manager.modules[i];
         module_manager_report_module_progress(module_get_name(module), "stopping");
@@ -90,6 +94,5 @@ void module_manager_stop() {
 static void module_manager_report_module_progress(const char *module_name, const char *verb) {
     char buffer[256];
     snprintf(buffer, sizeof(buffer), "Module %s is %s...", module_name, verb);
-    logger_module_logln(buffer);
-    logger_module_flush();
+    LOG(INFO, buffer);
 }

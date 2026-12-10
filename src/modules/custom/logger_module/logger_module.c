@@ -20,6 +20,19 @@ void logger_module_log(const char* event) {
 void logger_module_logln(const char* event) {
     console_module_println(CONSOLE_MODULE_MAIN_TAB, event);
 }
+void logger_module_log_entry(const enum logger_level level, const char *event) {
+    switch (level) {
+        case INFO:
+            logger_module_log("[INFO]    "); break;
+        case WARN:
+            logger_module_log("[WARN]    "); break;
+        case ERROR:
+            logger_module_log("[ERROR]   "); break;
+        default:
+            logger_module_log("[UNKNOWN] "); break;
+    }
+    logger_module_logln(event);
+}
 
 void logger_module_clear() {
     console_module_clear(CONSOLE_MODULE_MAIN_TAB);

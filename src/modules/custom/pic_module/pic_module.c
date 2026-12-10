@@ -7,6 +7,7 @@
 #include "../interruption_handler_module/interruption_handler_module.h"
 #include "../../../lib/saction.h"
 #include "../keyboard_module/keyboard_module.h"
+#include "../logger_module/logger_module.h"
 
 // Legacy dual-8259 controllers use the separate x86 I/O-port address space.
 // Command ports accept controller commands; data ports carry initialization bytes and IRQ masks.
@@ -178,11 +179,14 @@ static bool pic_module_set_pit_frequency(const uint32_t frequency) {
 
 static void pic_module_handle_irq_0(const struct interruption_handler_args *args);
 static void pic_module_handle_irq_1(const struct interruption_handler_args *args);
+static void pic_module_handle_irq_7(const struct interruption_handler_args *args);
 static void pic_module_setup_callbacks() {
     interruption_handler_module_set_custom_handler(interruption_code_irq_0, pic_module_handle_irq_0);
     interruption_handler_module_set_custom_handler(interruption_code_irq_1, pic_module_handle_irq_1);
+    interruption_handler_module_set_custom_handler(interruption_code_irq_7, pic_module_handle_irq_7);
 }
 static void pic_module_drop_callbacks() {
+    interruption_handler_module_drop_custom_handler(interruption_code_irq_7, pic_module_handle_irq_7);
     interruption_handler_module_drop_custom_handler(interruption_code_irq_1, pic_module_handle_irq_1);
     interruption_handler_module_drop_custom_handler(interruption_code_irq_0, pic_module_handle_irq_0);
 }
@@ -221,6 +225,9 @@ static void pic_module_handle_irq_1(const struct interruption_handler_args *args
         .down = down
     };
     saction_invoke(&pic_module.on_keyboard_input, &context);
+}
+static void pic_module_handle_irq_7(const struct interruption_handler_args *args) {
+    LOG(INFO, "Pic module: spurious interrupt (irq7)");
 }
 
 
