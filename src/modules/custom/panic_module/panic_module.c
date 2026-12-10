@@ -6,7 +6,6 @@
 #include "../../../lib/string.h"
 #include "../../../core/version.h"
 #include "../logger_module/logger_module.h"
-#include "../../../lib/cpu.h"
 
 #define PANIC_MODULE_RESERVED_BUFFER_SIZE 1024
 
@@ -19,12 +18,12 @@ struct panic_module {
 } panic_module;
 
 
-void panic_module_panic(const struct panic_reason *reason) {
+void panic_module_panic(const enum panic_code code, const char* details) {
     cpu_cli();
     snprintf(panic_module.reserved_buffer, sizeof(panic_module.reserved_buffer),
         "SimpleOS %s stopped due to unexpected error\n):\n\n\n"
             "Details:\n%s\n%s",
-        VERSION_STR, panic_code_names[reason->code], reason->details
+        VERSION_STR, panic_code_names[code], details ? details : "NULL"
     );
     logger_module_clear();
     logger_module_logln(panic_module.reserved_buffer);
