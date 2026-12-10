@@ -15,5 +15,6 @@ void logger_module_logln(const char* event);
 
 void logger_module_clear();
 void logger_module_flush();
+void logger_module_focus();
 
 #endif //SIMPLEOS_LOGGER_MODULE_H
