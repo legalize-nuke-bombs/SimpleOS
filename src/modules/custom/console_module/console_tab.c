@@ -69,7 +69,7 @@ static void console_tab_newline(struct console_tab *this) {
     this->cursor_x = 0;
 }
 
-void console_tab_present(struct console_tab *this) {
+void console_tab_present(const struct console_tab *this) {
     const uint32_t visible_limit = console_tab_max_visible_lines();
     uint32_t first_visible = 0;
     uint32_t lines_found = 0;
@@ -102,6 +102,8 @@ void console_tab_present(struct console_tab *this) {
         draw_y += debug_font_height + CONSOLE_TAB_LINE_SPACING;
         line_start = i + 1;
     }
+
+    graphics_module_present();
 }
 
 void console_tab_clear(struct console_tab *this) {

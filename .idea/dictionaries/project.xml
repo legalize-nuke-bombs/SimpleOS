@@ -4,6 +4,7 @@
       <w>CMPOP</w>
       <w>DIVOP</w>
       <w>addf</w>
+      <w>backbuffer</w>
       <w>biggeref</w>
       <w>biggerei</w>
       <w>biggereu</w>

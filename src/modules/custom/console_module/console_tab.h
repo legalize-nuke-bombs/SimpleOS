@@ -20,7 +20,7 @@ struct console_tab {
 };
 
 
-void console_tab_present(struct console_tab *this);
+void console_tab_present(const struct console_tab *this);
 
 void console_tab_clear(struct console_tab *this);
 
