@@ -1,0 +1,50 @@
+//
+// Created by nikita on 10.12.2026.
+//
+
+#include "power_module.h"
+#include "../keyboard_module/keyboard_module.h"
+#include "../../../lib/types.h"
+#include "../../../core/engine.h"
+
+
+static void power_module_on_start();
+static void power_module_on_stop();
+const struct module_vtable power_module_vtable = {
+    .name = "power",
+    .on_start = power_module_on_start,
+    .on_stop = power_module_on_stop
+};
+struct power_module {
+    struct module base;
+} power_module;
+
+
+static void power_module_handle_key_pressed(void *listener, void *context);
+
+static void power_module_on_start() {
+    keyboard_module_key_pressed_subscribe(&power_module, power_module_handle_key_pressed);
+}
+static void power_module_on_stop() {
+    keyboard_module_key_pressed_unsubscribe(&power_module);
+}
+
+
+static void power_module_handle_key_pressed(void *listener, void *context) {
+    const struct keyboard_key_pressed_callback_args *cnt = context;
+
+    // TODO REMOVE (DEBUG)
+    {
+        if (cnt->code == KEY_INSERT) {
+            volatile uint64_t a = 0;
+            volatile uint64_t b = 0;
+            volatile uint64_t c = a / b;
+        }
+    }
+
+    if (cnt->code != KEY_DELETE || !keyboard_module_is_key_pressed(KEY_LCTRL) || !keyboard_module_is_key_pressed(KEY_LALT)) {
+        return;
+    }
+
+    engine_mark_stop();
+}

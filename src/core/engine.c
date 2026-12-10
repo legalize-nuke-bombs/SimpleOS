@@ -14,7 +14,7 @@
 static struct engine {
     struct engine_context *context;
     bool booted;
-    bool running;
+    volatile bool running;
 } engine;
 
 
@@ -83,9 +83,10 @@ void engine_start() {
     if (!engine_exit_boot_services()) {
         return;
     }
+    engine.running = true;
     module_manager_start();
     cpu_sti();
-    while (true) {
+    while (engine.running) {
         cpu_hlt();
     }
 }
@@ -102,4 +103,9 @@ struct engine_context* engine_get_context() {
 }
 bool engine_is_booted() {
     return engine.booted;
+}
+
+
+void engine_mark_stop() {
+    engine.running = false;
 }
