@@ -187,16 +187,21 @@ static void pic_module_drop_callbacks() {
 
 
 static void pic_module_handle_irq_0(const struct interruption_handler_args *args) {
+    pic_module_send_eoi(0);
     struct pic_timer_callback_args context = {};
     saction_invoke(&pic_module.on_timer, &context);
-    pic_module_send_eoi(0);
 }
 static void pic_module_handle_irq_1(const struct interruption_handler_args *args) {
+    const uint8_t scancode = cpu_inb(PIC_KEYBOARD_PORT);
+    pic_module_send_eoi(1);
+    if (scancode >= 224) {
+        return;
+    }
     struct pic_keyboard_input_callback_args context = {
-        .scancode = cpu_inb(PIC_KEYBOARD_PORT)
+        .code = (scancode >= 128) ? scancode - 128 : scancode,
+        .down = (scancode < 128)
     };
     saction_invoke(&pic_module.on_keyboard_input, &context);
-    pic_module_send_eoi(1);
 }
 
 

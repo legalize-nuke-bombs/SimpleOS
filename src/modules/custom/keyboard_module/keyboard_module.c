@@ -52,7 +52,7 @@ struct saction* keyboard_module_get_on_key_pressed() {
 static void keyboard_module_handle_pic_input(void *listener, void *context) {
     const struct pic_keyboard_input_callback_args *cnt = context;
     char buffer[256];
-    snprintf(buffer, sizeof(buffer), "Scancode %u", cnt->scancode);
+    snprintf(buffer, sizeof(buffer), "Code %u Down %u", cnt->code, cnt->down);
     logger_module_logln(buffer);
     logger_module_flush();
 }
