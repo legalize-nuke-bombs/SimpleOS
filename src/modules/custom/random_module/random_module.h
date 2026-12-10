@@ -11,6 +11,6 @@
 extern const struct module_vtable random_module_vtable;
 extern struct random_module random_module;
 
-bool random_module_next_secure(uint64_t *output);
+void random_module_next_secure(uint64_t *output);
 
 #endif //SIMPLEOS_RANDOM_MODULE_H
