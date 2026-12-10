@@ -68,11 +68,43 @@ static void keyboard_module_handle_pic_input(void *listener, void *context) {
         };
         saction_invoke(&keyboard_module.on_key_released, &args);
     }
-    
+
     struct keyboard_key_event_callback_args args = {
         .code = cnt->code,
         .down = cnt->down,
         .repeat = repeat
     };
     saction_invoke(&keyboard_module.on_key_event, &args);
+}
+
+
+
+
+bool keyboard_module_key_pressed_subscribe(void *listener, void (*f)(void *listener, void *context)) {
+    return saction_try_subscribe(&keyboard_module.on_key_pressed, listener, f);
+}
+bool keyboard_module_key_released_subscribe(void *listener, void (*f)(void *listener, void *context)) {
+    return saction_try_subscribe(&keyboard_module.on_key_released, listener, f);
+}
+bool keyboard_module_key_event_subscribe(void *listener, void (*f)(void *listener, void *context)) {
+    return saction_try_subscribe(&keyboard_module.on_key_event, listener, f);
+}
+
+bool keyboard_module_key_pressed_unsubscribe(void *listener) {
+    return saction_unsubscribe(&keyboard_module.on_key_pressed, listener);
+}
+bool keyboard_module_key_released_unsubscribe(void *listener) {
+    return saction_unsubscribe(&keyboard_module.on_key_released, listener);
+}
+bool keyboard_module_key_event_unsubscribe(void *listener) {
+    return saction_unsubscribe(&keyboard_module.on_key_event, listener);
+}
+
+
+
+bool keyboard_module_is_key_pressed(const enum pic_key_code code) {
+    if (code >= PIC_KEY_CODES_NUM) {
+        return false;
+    }
+    return keyboard_module.is_key_pressed[code];
 }
