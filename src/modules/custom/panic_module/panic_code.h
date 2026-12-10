@@ -5,7 +5,10 @@
 #ifndef SIMPLEOS_PANIC_CODE_H
 #define SIMPLEOS_PANIC_CODE_H
 
+#define PANIC_CODES_NUM 2
+
 enum panic_code {
+    panic_code_invalid,
     panic_code_unhandled_exception
 };
 extern const char* panic_code_names[];

@@ -5,5 +5,6 @@
 #include "panic_code.h"
 
 const char* panic_code_names[] = {
+    "Invalid panic code",
     "Unhanded exception"
 };
