@@ -7,6 +7,8 @@
 
 #include "../../module.h"
 #include "../../../lib/types.h"
+#include "pic_key_code.h"
+
 
 extern const struct module_vtable pic_module_vtable;
 extern struct pic_module pic_module;
@@ -15,7 +17,7 @@ struct pic_timer_callback_args {
 
 };
 struct pic_keyboard_input_callback_args {
-    uint8_t code;
+    enum pic_key_code code;
     bool down;
 };
 

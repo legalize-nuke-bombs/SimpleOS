@@ -6,6 +6,7 @@
 #include "../../../lib/cpu.h"
 #include "../interruption_handler_module/interruption_handler_module.h"
 #include "../../../lib/saction.h"
+#include "../keyboard_module/keyboard_module.h"
 
 // Legacy dual-8259 controllers use the separate x86 I/O-port address space.
 // Command ports accept controller commands; data ports carry initialization bytes and IRQ masks.
@@ -57,6 +58,8 @@ const struct module_vtable pic_module_vtable = {
 };
 struct pic_module {
     struct module base;
+
+    bool keyboard_e0_active_prefix;
     uint32_t pit_frequency;
 
     struct saction on_timer;
@@ -192,17 +195,34 @@ static void pic_module_handle_irq_0(const struct interruption_handler_args *args
     saction_invoke(&pic_module.on_timer, &context);
 }
 static void pic_module_handle_irq_1(const struct interruption_handler_args *args) {
-    const uint8_t scancode = cpu_inb(PIC_KEYBOARD_PORT);
+    uint8_t code = cpu_inb(PIC_KEYBOARD_PORT); // Reading must go before sending eoi
     pic_module_send_eoi(1);
-    if (scancode >= 224) {
+
+    if (code == 0xE0) {
+        pic_module.keyboard_e0_active_prefix = true;
         return;
     }
+
+    if (code > 0xE0) {
+        pic_module.keyboard_e0_active_prefix = false;
+        return;
+    }
+
+    const bool down = (code < 128);
+    code = down ? code : (code - 128);
+
+    if (pic_module.keyboard_e0_active_prefix) {
+        code |= 0x80;
+        pic_module.keyboard_e0_active_prefix = false;
+    }
+
     struct pic_keyboard_input_callback_args context = {
-        .code = (scancode >= 128) ? scancode - 128 : scancode,
-        .down = (scancode < 128)
+        .code = code,
+        .down = down
     };
     saction_invoke(&pic_module.on_keyboard_input, &context);
 }
+
 
 
 bool pic_module_timer_subscribe(void *listener, void (*f)(void *listener, void *context)) {
