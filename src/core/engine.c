@@ -18,11 +18,16 @@ static struct engine {
 } engine;
 
 
+static void engine_power_off_system();
+
 void engine_create(struct engine_context *context) {
     // Logging intentionally designed to be safe to call even when it`s not ready
     char buffer[128];
     snprintf(buffer, sizeof(buffer), "SimpleOS %s engine is creating...", VERSION_STR);;
     LOG(INFO, buffer);
+
+    LOG(INFO, "Engine is disabling interruptions...");
+    cpu_cli();
 
     engine.context = context;
     module_manager_create();
@@ -31,13 +36,7 @@ void engine_destroy() {
     LOG(INFO, "Engine is destroying...");
     module_manager_destroy();
     if (engine.booted) { // After booting (exiting boot services) returning to uefi is no longer safe
-        engine.context->system_table->RuntimeServices->ResetSystem(
-            EfiResetShutdown,
-            EFI_SUCCESS,
-            0,
-            NULL
-        );
-        cpu_hard_hlt();
+        engine_power_off_system();
     }
 }
 
@@ -67,7 +66,6 @@ static bool engine_exit_boot_services() {
 
         status = engine.context->system_table->BootServices->ExitBootServices(engine.context->image_handle, map_key);
         if (status == 0) {
-            cpu_cli();
             engine.booted = true;
             return true;
         }
@@ -89,8 +87,9 @@ void engine_start() {
     }
 }
 void engine_stop() {
-    cpu_cli();
     LOG(INFO, "Engine is stopping...");
+    LOG(INFO, "Engine is disabling interruptions...");
+    cpu_cli();
     module_manager_stop();
 }
 
@@ -105,4 +104,23 @@ bool engine_is_booted() {
 
 void engine_mark_stop() {
     engine.running = false;
+}
+
+
+
+static void engine_triple_fault() {
+    struct {
+        uint16_t limit;
+        uint64_t base;
+    } __attribute__((packed)) idt = { 0, 0 };
+    __asm__ volatile ("lidt %0; int $3" : : "m"(idt));
+}
+
+static void engine_power_off_system() {
+    LOG(INFO, "Engine is powering off...");
+    /* TODO
+     * Proper crossplatform power off (even reboot) is hard to implement so SimpleOS temporary uses triple fault as primary exit mechanism
+     */
+    engine_triple_fault();
+    cpu_hard_hlt();
 }
