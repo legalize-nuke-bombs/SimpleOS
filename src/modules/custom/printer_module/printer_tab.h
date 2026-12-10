@@ -5,8 +5,7 @@
 #ifndef SIMPLEOS_PRINTER_TAB_H
 #define SIMPLEOS_PRINTER_TAB_H
 
-#define PRINTER_TAB_MAX_LINES 128
-#define PRINTER_TAB_MAX_LINE_LENGTH (512 - 1) // For null terminator
+#define PRINTER_TAB_BUFFER_SIZE (64 * 1024)
 #define PRINTER_TAB_PADDING_X 10
 #define PRINTER_TAB_PADDING_Y 10
 #define PRINTER_TAB_LINE_SPACING 4
@@ -14,9 +13,9 @@
 #include "../../../lib/types.h"
 
 struct printer_tab {
-    char lines[PRINTER_TAB_MAX_LINES][PRINTER_TAB_MAX_LINE_LENGTH + 1];
-    uint32_t first_line_index;
-    uint32_t lines_count;
+    char buffer[PRINTER_TAB_BUFFER_SIZE];
+    uint32_t length;
+    uint32_t line_start;
     uint32_t cursor_x;
 };
 
