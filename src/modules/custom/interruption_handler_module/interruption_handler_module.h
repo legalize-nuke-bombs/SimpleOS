@@ -19,6 +19,7 @@ struct interruption_handler_args {
 };
 
 bool interruption_handler_module_set_custom_handler(enum interruption_code code, void (*f)(const struct interruption_handler_args *args));
+bool interruption_handler_module_drop_custom_handler(enum interruption_code code, void (*f)(const struct interruption_handler_args *args));
 
 uint64_t interruption_handler_module_calls_count(enum interruption_code code);
 

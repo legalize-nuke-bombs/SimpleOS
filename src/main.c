@@ -14,7 +14,10 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_tab
     };
 
     engine_create(&engine_context);
+
     engine_start();
+    engine_stop();
+
     engine_destroy();
 
     return EFI_SUCCESS;

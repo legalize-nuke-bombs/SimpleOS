@@ -404,6 +404,13 @@ bool interruption_handler_module_set_custom_handler(const enum interruption_code
     interruption_handler_module.custom_handlers[code] = f;
     return true;
 }
+bool interruption_handler_module_drop_custom_handler(const enum interruption_code code, void (*f)(const struct interruption_handler_args *args)) {
+    if (interruption_handler_module.custom_handlers[code] == f) {
+        interruption_handler_module.custom_handlers[code] = NULL;
+        return true;
+    }
+    return false;
+}
 
 
 uint64_t interruption_handler_module_calls_count(const enum interruption_code code) {

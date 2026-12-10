@@ -89,6 +89,12 @@ void engine_start() {
         cpu_hlt();
     }
 }
+void engine_stop() {
+    cpu_cli();
+    logger_module_logln("Engine is stopping...");
+    logger_module_flush();
+    module_manager_stop();
+}
 
 
 struct engine_context* engine_get_context() {
@@ -96,9 +102,4 @@ struct engine_context* engine_get_context() {
 }
 bool engine_is_booted() {
     return engine.booted;
-}
-
-
-void engine_stop() {
-    engine.running = false;
 }
