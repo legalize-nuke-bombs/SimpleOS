@@ -1,8 +1,6 @@
 #include "keyboard_module.h"
 #include "../../../lib/saction.h"
 #include "../interruption_handler_module/interruption_handler_module.h"
-#include "../logger_module/logger_module.h"
-#include "../../../lib/string.h"
 #include "../pic_module/pic_module.h"
 
 
@@ -21,15 +19,22 @@ const struct module_vtable keyboard_module_vtable = {
 
 struct keyboard_module {
     struct module base;
+    bool is_key_pressed[PIC_KEY_CODES_NUM];
     struct saction on_key_pressed;
+    struct saction on_key_released;
+    struct saction on_key_event;
 } keyboard_module;
 
 
 static void keyboard_module_on_create() {
-
+    keyboard_module.on_key_pressed = saction_create();
+    keyboard_module.on_key_released = saction_create();
+    keyboard_module.on_key_event = saction_create();
 }
 static void keyboard_module_on_destroy() {
-
+    saction_destroy(&keyboard_module.on_key_event);
+    saction_destroy(&keyboard_module.on_key_released);
+    saction_destroy(&keyboard_module.on_key_pressed);
 }
 
 
@@ -43,16 +48,31 @@ static void keyboard_module_on_stop() {
 
 
 
-struct saction* keyboard_module_get_on_key_pressed() {
-    return &keyboard_module.on_key_pressed;
-}
-
-
 
 static void keyboard_module_handle_pic_input(void *listener, void *context) {
     const struct pic_keyboard_input_callback_args *cnt = context;
-    char buffer[256];
-    snprintf(buffer, sizeof(buffer), "Code %u Down %u", cnt->code, cnt->down);
-    logger_module_logln(buffer);
-    logger_module_flush();
+
+    const bool repeat = cnt->down && keyboard_module.is_key_pressed[cnt->code];
+    keyboard_module.is_key_pressed[cnt->code] = cnt->down;
+
+    if (cnt->down) {
+        struct keyboard_key_pressed_callback_args args = {
+            .code = cnt->code,
+            .repeat = repeat
+        };
+        saction_invoke(&keyboard_module.on_key_pressed, &args);
+    }
+    else {
+        struct keyboard_key_released_callback_args args = {
+            .code = cnt->code
+        };
+        saction_invoke(&keyboard_module.on_key_released, &args);
+    }
+    
+    struct keyboard_key_event_callback_args args = {
+        .code = cnt->code,
+        .down = cnt->down,
+        .repeat = repeat
+    };
+    saction_invoke(&keyboard_module.on_key_event, &args);
 }
