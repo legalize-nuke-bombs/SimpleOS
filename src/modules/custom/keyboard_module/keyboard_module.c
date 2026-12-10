@@ -5,6 +5,7 @@
 #include "../pic_module/pic_module.h"
 #include "../../../lib/cpu.h"
 #include "../../../lib/string.h"
+#include "../random_module/random_module.h"
 
 
 static void keyboard_module_on_create();
@@ -62,6 +63,7 @@ static void keyboard_module_handle_irq0(const struct interruption_handler_args *
         snprintf(buffer, sizeof(buffer), "Irq0 calls: %llu", keyboard_module.irq0_count);
         logger_module_logln(buffer);
         logger_module_flush();
+        uint64_t output; random_module_next_secure(&output);
     }
 }
 static void keyboard_module_handle_irq1(const struct interruption_handler_args *args) {
