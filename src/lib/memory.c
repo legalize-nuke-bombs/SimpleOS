@@ -54,3 +54,41 @@ void *memset64(void *output, const uint64_t u64, uint64_t len) {
     );
     return ret;
 }
+
+
+static void *memcpy64(void *dst, const void *src, uint64_t len) {
+    void *ret = dst;
+    __asm__ __volatile__ (
+        "cld\n\t"
+        "rep movsq"
+        : "+D"(dst), "+S"(src), "+c"(len)
+        :
+        : "memory"
+    );
+    return ret;
+}
+static void *memcpy8(void *dst, const void *src, uint64_t len) {
+    void *ret = dst;
+    __asm__ __volatile__ (
+        "cld\n\t"
+        "rep movsb"
+        : "+D"(dst), "+S"(src), "+c"(len)
+        :
+        : "memory"
+    );
+    return ret;
+}
+void *memcpy(void *dst, const void *src, const uint64_t len) {
+    const uint64_t qwords = len / 8;
+    const uint64_t tail = len % 8;
+
+    if (qwords > 0) {
+        memcpy64(dst, src, qwords);
+    }
+    if (tail > 0) {
+        uint8_t *d = (uint8_t *)dst + qwords * 8;
+        const uint8_t *s = (const uint8_t *)src + qwords * 8;
+        memcpy8(d, s, tail);
+    }
+    return dst;
+}

@@ -10,6 +10,10 @@
 #include "../../../lib/memory.h"
 
 
+// TODO Must be dynamic allocated
+#define BACKBUFFER_MAX_SIZE (2048 * 2048)
+
+
 static void graphics_module_on_create();
 static void graphics_module_on_destroy();
 const struct module_vtable graphics_module_vtable = {
@@ -20,6 +24,7 @@ const struct module_vtable graphics_module_vtable = {
 struct graphics_module {
     struct module base;
     EFI_GRAPHICS_OUTPUT_PROTOCOL* graphics_output;
+    uint32_t bb[BACKBUFFER_MAX_SIZE];
     uint32_t *fb;
     uint32_t fb_width;
     uint32_t fb_height;
@@ -50,15 +55,27 @@ static void graphics_module_on_destroy() {
 }
 
 
-void graphics_module_clear_screen(const uint32_t color) {
-    if (graphics_module.fb == NULL) {
+static bool graphics_module_ok() {
+    return graphics_module.fb != NULL && BACKBUFFER_MAX_SIZE >= graphics_module.fb_size;
+}
+
+void graphics_module_present() {
+    if (!graphics_module_ok()) {
         return;
     }
-    memset32(graphics_module.fb, color, graphics_module.fb_size);
+    memcpy(graphics_module.fb, graphics_module.bb, graphics_module.fb_size * sizeof(uint32_t));
+}
+
+
+void graphics_module_clear_screen(const uint32_t color) {
+    if (!graphics_module_ok()) {
+        return;
+    }
+    memset32(graphics_module.bb, color, graphics_module.fb_size);
 }
 
 void graphics_module_draw_debug_char(const uint32_t x, const uint32_t y, const char c, const uint32_t color) {
-    if (graphics_module.fb == NULL || c < 32 || c > 126) {
+    if (!graphics_module_ok() || c < 32 || c > 126) {
         return;
     }
 
@@ -67,20 +84,20 @@ void graphics_module_draw_debug_char(const uint32_t x, const uint32_t y, const c
     }
 
     const uint8_t *glyph = debug_font[c - 32];
-    uint32_t *dst = graphics_module.fb + y * graphics_module.fb_pitch + x;
+    uint32_t index = y * graphics_module.fb_pitch + x;
 
     for (uint32_t row = 0; row < debug_font_height; row++) {
         const uint8_t line = glyph[row];
         for (uint32_t col = 0; col < debug_font_width; col++) {
             if (line & (1 << col)) { // If `row` `col` bit is 1 in glyph
-                dst[col] = color;
+                graphics_module.bb[index + col] = color;
             }
         }
-        dst += graphics_module.fb_pitch;
+        index += graphics_module.fb_pitch;
     }
 }
 void graphics_module_draw_debug_string(const uint32_t x, const uint32_t y, const char *s, const uint32_t color) {
-    if (graphics_module.fb == NULL || s == NULL) {
+    if (!graphics_module_ok() || s == NULL) {
         return;
     }
     uint32_t current_x = x;
@@ -102,9 +119,6 @@ void graphics_module_draw_debug_string(const uint32_t x, const uint32_t y, const
 }
 
 
-uint32_t* graphics_module_fb() {
-    return graphics_module.fb;
-}
 uint32_t graphics_module_fb_width() {
     return graphics_module.fb_width;
 }
