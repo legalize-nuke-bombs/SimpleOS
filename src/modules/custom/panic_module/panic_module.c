@@ -32,5 +32,6 @@ void panic_module_panic(const enum panic_code code, const char* details) {
     logger_module_clear();
     logger_module_logln(panic_module.reserved_buffer);
     logger_module_flush();
+    logger_module_focus();
     cpu_hard_hlt();
 }

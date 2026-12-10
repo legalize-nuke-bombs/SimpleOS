@@ -65,6 +65,8 @@ add_executable(SimpleOS
         src/lib/memory.c
         src/lib/monocypher/monocypher.h
         src/lib/monocypher/monocypher.c
+        src/modules/custom/printer_module/printer_tab.h
+        src/modules/custom/printer_module/printer_tab.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
