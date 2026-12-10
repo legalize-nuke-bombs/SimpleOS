@@ -67,6 +67,8 @@ add_executable(SimpleOS
         src/lib/monocypher/monocypher.c
         src/modules/custom/console_module/console_tab.h
         src/modules/custom/console_module/console_tab.c
+        src/modules/custom/console_tab_switcher_module/console_tab_switcher_module.h
+        src/modules/custom/console_tab_switcher_module/console_tab_switcher_module.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

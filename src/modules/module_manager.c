@@ -12,6 +12,7 @@
 #include "custom/logger_module/logger_module.h"
 #include "custom/random_module/random_module.h"
 #include "../lib/string.h"
+#include "custom/console_tab_switcher_module/console_tab_switcher_module.h"
 #include "custom/interruption_handler_module/interruption_handler_module.h"
 #include "custom/panic_module/panic_module.h"
 #include "custom/pic_module/pic_module.h"
@@ -34,6 +35,7 @@ static bool module_manager_try_register(void *module, const struct module_vtable
 void module_manager_create() {
     module_manager_try_register(&graphics_module, &graphics_module_vtable);
     module_manager_try_register(&console_module, &console_module_vtable);
+    module_manager_try_register(&console_tab_switcher_module, &console_tab_switcher_module_vtable);
     module_manager_try_register(&logger_module, &logger_module_vtable);
     module_manager_try_register(&panic_module, &panic_module_vtable);
     module_manager_try_register(&interruption_handler_module, &interruption_handler_module_vtable);

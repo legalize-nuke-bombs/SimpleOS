@@ -1,0 +1,73 @@
+//
+// Created by nikita on 10.12.2026.
+//
+
+#include "console_tab_switcher_module.h"
+#include "../keyboard_module/keyboard_module.h"
+#include "../../../lib/types.h"
+#include "../console_module/console_module.h"
+
+
+static void console_tab_switcher_module_on_start();
+static void console_tab_switcher_module_on_stop();
+const struct module_vtable console_tab_switcher_module_vtable = {
+    .name = "console_tab_switcher",
+    .on_start = console_tab_switcher_module_on_start,
+    .on_stop = console_tab_switcher_module_on_stop
+};
+struct console_tab_switcher_module {
+    struct module base;
+} console_tab_switcher_module;
+
+
+
+
+static void console_tab_switcher_handle_key_pressed(void *listener, void *context);
+
+static void console_tab_switcher_module_on_start() {
+    keyboard_module_key_pressed_subscribe(&console_tab_switcher_module, console_tab_switcher_handle_key_pressed);
+}
+static void console_tab_switcher_module_on_stop() {
+    keyboard_module_key_pressed_unsubscribe(&console_tab_switcher_module);
+}
+
+
+
+
+static void console_tab_switcher_handle_key_pressed(void *listener, void *context) {
+    struct keyboard_key_pressed_callback_args *cnt = context;
+    if (cnt->repeat || !keyboard_module_is_key_pressed(KEY_LCTRL) || !keyboard_module_is_key_pressed(KEY_LALT)) {
+        return;
+    }
+    uint16_t tab;
+    switch (cnt->code) {
+        case KEY_F1:
+            tab = 1;
+            break;
+        case KEY_F2:
+            tab = 2;
+            break;
+        case KEY_F3:
+            tab = 3;
+            break;
+        case KEY_F4:
+            tab = 4;
+            break;
+        case KEY_F5:
+            tab = 5;
+            break;
+        case KEY_F6:
+            tab = 6;
+            break;
+        case KEY_F7:
+            tab = 7;
+            break;
+        case KEY_F8:
+            tab = 8;
+            break;
+        default:
+            return;
+    }
+    tab--;
+    console_module_set_tab(tab);
+}
