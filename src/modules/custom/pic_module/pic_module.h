@@ -17,5 +17,6 @@ bool pic_module_set_irq_enabled(uint8_t irq, bool enabled);
 void pic_module_send_eoi(uint8_t irq);
 
 bool pit_module_set_frequency(uint32_t frequency);
+uint32_t pit_module_get_frequency();
 
 #endif //SIMPLEOS_PIC_MODULE_H
