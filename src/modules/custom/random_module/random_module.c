@@ -60,7 +60,6 @@ void random_module_next_secure(uint64_t *output) {
     {
         char buffer[256];
         snprintf(buffer, sizeof(buffer), "CPU RDRAND: %llu. IRQ0_COUNT: %llu. OUTPUT: %llu", data[0], data[1], *output);
-        logger_module_logln(buffer);
-        logger_module_flush();
+        LOG(INFO, buffer);
     }
 }
