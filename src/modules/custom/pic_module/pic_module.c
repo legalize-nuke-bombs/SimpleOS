@@ -47,16 +47,19 @@ const struct module_vtable pic_module_vtable = {
 };
 struct pic_module {
     struct module base;
-    // No masks are cached here: the current value is read from the PIC before each update.
+    uint32_t frequency;
 } pic_module;
 
 
 static void pic_module_on_create() {
-    // UEFI still owns the interrupt hardware at this stage, so no ports are touched here.
+
 }
 static void pic_module_on_destroy() {
 
 }
+
+
+
 static void pic_module_on_start() {
     // Start the ICW sequence on both controllers. The next three writes provide ICW2, ICW3 and ICW4.
     cpu_outb(PIC_MASTER_COMMAND_PORT, PIC_ICW1_INIT);
@@ -131,9 +134,14 @@ bool pit_module_set_frequency(const uint32_t frequency) {
         return false;
     }
 
+    pic_module.frequency = frequency;
+
     const uint8_t command = PIT_CHANNEL_0 | PIT_ACCESS_LOW_HIGH | PIT_MODE_PERIODIC;
     cpu_outb(PIT_COMMAND_PORT, command);
     cpu_outb(PIT_CHANNEL_0_DATA_PORT, (uint8_t)divisor);
     cpu_outb(PIT_CHANNEL_0_DATA_PORT, (uint8_t)(divisor >> 8));
     return true;
+}
+uint32_t pit_module_get_frequency() {
+    return pic_module.frequency;
 }
