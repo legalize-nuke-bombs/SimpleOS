@@ -1,9 +1,8 @@
 //
-// Created by nikita on 09.12.2026.
+// Created by nikita on 10.12.2026.
 //
 
-#include "panic_reason.h"
-
+#include "panic_code.h"
 
 const char* panic_code_names[] = {
     "Unhanded exception"

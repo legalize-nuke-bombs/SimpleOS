@@ -49,8 +49,6 @@ add_executable(SimpleOS
         src/lib/colors.c
         src/modules/custom/graphics_module/debug_font.h
         src/modules/custom/graphics_module/debug_font.c
-        src/lib/io.h
-        src/lib/io.c
         src/modules/custom/interruption_handler_module/interruption_handler_module.h
         src/modules/custom/interruption_handler_module/interruption_handler_module.c
         src/lib/cpu.h
@@ -59,10 +57,10 @@ add_executable(SimpleOS
         src/modules/custom/interruption_handler_module/interruption_code.c
         src/modules/custom/panic_module/panic_module.h
         src/modules/custom/panic_module/panic_module.c
-        src/modules/custom/panic_module/panic_reason.h
-        src/modules/custom/panic_module/panic_reason.c
         src/modules/custom/pic_module/pic_module.h
         src/modules/custom/pic_module/pic_module.c
+        src/modules/custom/panic_module/panic_code.h
+        src/modules/custom/panic_module/panic_code.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
