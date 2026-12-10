@@ -15,7 +15,8 @@ struct pic_timer_callback_args {
 
 };
 struct pic_keyboard_input_callback_args {
-    uint8_t scancode;
+    uint8_t code;
+    bool down;
 };
 
 bool pic_module_timer_subscribe(void *listener, void (*f)(void *listener, void *context));
