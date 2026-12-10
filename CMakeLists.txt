@@ -25,8 +25,8 @@ add_executable(SimpleOS
         src/modules/module_manager.h
         src/modules/module_manager.c
         src/lib/types.h
-        src/modules/custom/printer_module/printer_module.h
-        src/modules/custom/printer_module/printer_module.c
+        src/modules/custom/console_module/console_module.h
+        src/modules/custom/console_module/console_module.c
         src/modules/custom/keyboard_module/keyboard_module.h
         src/modules/custom/keyboard_module/keyboard_module.c
         src/lib/saction.h
@@ -65,8 +65,8 @@ add_executable(SimpleOS
         src/lib/memory.c
         src/lib/monocypher/monocypher.h
         src/lib/monocypher/monocypher.c
-        src/modules/custom/printer_module/printer_tab.h
-        src/modules/custom/printer_module/printer_tab.c
+        src/modules/custom/console_module/console_tab.h
+        src/modules/custom/console_module/console_tab.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
