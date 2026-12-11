@@ -88,6 +88,8 @@ static void random_module_handle_timer(void *listener, void *context) {
 
 
 void random_module_next(uint8_t *output, const uint64_t len) {
+    uint256_t next_key;
+
     random_module.counter = crypto_chacha20_djb(
         output,
         NULL,
@@ -96,6 +98,18 @@ void random_module_next(uint8_t *output, const uint64_t len) {
         (uint8_t*)&random_module.nonce,
         random_module.counter
     );
+
+    random_module.counter = crypto_chacha20_djb(
+        (uint8_t*)&next_key,
+        NULL,
+        sizeof(next_key),
+        (uint8_t*)&random_module.key,
+        (uint8_t*)&random_module.nonce,
+        random_module.counter
+    );
+
+    memcpy(&random_module.key, &next_key, sizeof(next_key));
+    memset(&next_key, 0, sizeof(next_key));
 }
 
 
