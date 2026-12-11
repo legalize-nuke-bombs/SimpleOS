@@ -9,6 +9,7 @@
 #include "jitter.h"
 #include "../timer_module/timer_module.h"
 #include "../../../lib/math.h"
+#include "../logger_module/logger_module.h"
 
 
 #define MAX_CPU_RD_ITERATIONS 1024
@@ -130,6 +131,7 @@ static bool random_module_rdrand64(uint64_t *output) {
 
 
 static void random_module_seed(uint8_t *output, const uint64_t len) {
+    LOG(INFO, "Random module reseed");
     uint64_t data[16];
     memcpy(&data[0], &random_module.key, sizeof(random_module.key));
     for (uint32_t i = 4; i < 8; i++) random_module_rdseed64(&data[i]);
