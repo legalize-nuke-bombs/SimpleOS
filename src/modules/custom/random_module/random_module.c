@@ -24,7 +24,7 @@ struct random_module {
 
     struct jitter jitter;
 
-    uint8_t key256[256 / 8];
+    uint256_t key;
     uint64_t nonce;
     uint64_t counter;
 } random_module;
@@ -35,10 +35,10 @@ struct random_module {
 static void random_module_seed(uint8_t *output, uint64_t len);
 static void random_module_on_create() {
     jitter_create(&random_module.jitter);
-    random_module_seed(random_module.key256, sizeof(random_module.key256));
+    random_module_seed((uint8_t*)&random_module.key, sizeof(random_module.key));
 }
 static void random_module_on_destroy() {
-    memset(random_module.key256, 0, sizeof(random_module.key256));
+    memset(&random_module.key, 0, sizeof(random_module.key));
     memset(&random_module.counter, 0, sizeof(random_module.counter));
     memset(&random_module.nonce, 0, sizeof(random_module.nonce));
     jitter_destroy(&random_module.jitter);
@@ -54,7 +54,7 @@ void random_module_next(uint8_t *output, const uint64_t len) {
         output,
         NULL,
         len,
-        random_module.key256,
+        (uint8_t*)&random_module.key,
         (uint8_t*)&random_module.nonce,
         random_module.counter
     );
