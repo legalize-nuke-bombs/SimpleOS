@@ -7,17 +7,27 @@
 #include "../../../lib/memory.h"
 #include "../../../lib/monocypher/monocypher.h"
 #include "jitter.h"
+#include "../timer_module/timer_module.h"
+#include "../../../lib/math.h"
 
 
 #define MAX_CPU_RD_ITERATIONS 1024
 
+#define RESEED_INTERVAL (60 * (uint64_t)MATH_1B)
+#define RESEED_PREPARE_INTERVAL MATH_1B
+#define JITTER_PREPARE_SAMPLES ((uint64_t)JITTER_SAMPLES_NUM * RESEED_PREPARE_INTERVAL / RESEED_INTERVAL)
+
 
 static void random_module_on_create();
 static void random_module_on_destroy();
+static void random_module_on_start();
+static void random_module_on_stop();
 const struct module_vtable random_module_vtable = {
     .name = "random",
     .on_create = random_module_on_create,
-    .on_destroy = random_module_on_destroy
+    .on_destroy = random_module_on_destroy,
+    .on_start = random_module_on_start,
+    .on_stop = random_module_on_stop
 };
 struct random_module {
     struct module base;
@@ -27,15 +37,17 @@ struct random_module {
     uint256_t key;
     uint64_t nonce;
     uint64_t counter;
+
+    uint64_t reseed_prepare_timer;
 } random_module;
 
 
 
 
-static void random_module_seed(uint8_t *output, uint64_t len);
+static void random_module_reseed();
 static void random_module_on_create() {
     jitter_create(&random_module.jitter);
-    random_module_seed((uint8_t*)&random_module.key, sizeof(random_module.key));
+    random_module_reseed();
 }
 static void random_module_on_destroy() {
     memset(&random_module.key, 0, sizeof(random_module.key));
@@ -44,6 +56,31 @@ static void random_module_on_destroy() {
     jitter_destroy(&random_module.jitter);
 }
 
+
+
+static void random_module_handle_timer(void *listener, void *context);
+static void random_module_on_start() {
+    timer_module_subscribe(&random_module, random_module_handle_timer);
+}
+static void random_module_on_stop() {
+    timer_module_unsubscribe(&random_module);
+}
+
+
+
+static void random_module_handle_timer(void *listener, void *context) {
+    const struct timer_callback_args *cnt = context;
+    random_module.reseed_prepare_timer += cnt->nanoseconds;
+    if (random_module.reseed_prepare_timer < RESEED_PREPARE_INTERVAL) {
+        return;
+    }
+    random_module.reseed_prepare_timer -= RESEED_PREPARE_INTERVAL;
+    if (jitter_is_ready(&random_module.jitter)) {
+        random_module_reseed();
+        return;
+    }
+    jitter_prepare(&random_module.jitter, JITTER_PREPARE_SAMPLES);
+}
 
 
 
@@ -93,9 +130,17 @@ static bool random_module_rdrand64(uint64_t *output) {
 
 
 static void random_module_seed(uint8_t *output, const uint64_t len) {
-    uint64_t data[12];
-    for (uint32_t i = 0; i < 4; i++) random_module_rdseed64(&data[i]);
-    for (uint32_t i = 4; i < 8; i++) random_module_rdrand64(&data[i]);
-    jitter_next256(&random_module.jitter, (uint8_t*)&data[8]);
+    uint64_t data[16];
+    memcpy(&data[0], &random_module.key, sizeof(random_module.key));
+    for (uint32_t i = 4; i < 8; i++) random_module_rdseed64(&data[i]);
+    for (uint32_t i = 8; i < 12; i++) random_module_rdrand64(&data[i]);
+    while (!jitter_take(&random_module.jitter, (uint8_t*)&data[12])) {
+        jitter_prepare(&random_module.jitter, JITTER_SAMPLES_NUM);
+    }
     crypto_blake2b(output, len, (const uint8_t*)&data, sizeof(data));
+    memset(data, 0, sizeof(data));
+}
+
+static void random_module_reseed() {
+    random_module_seed((uint8_t*)&random_module.key, sizeof(random_module.key));
 }
