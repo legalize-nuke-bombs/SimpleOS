@@ -16,10 +16,10 @@
 #define RESEED_INTERVAL ((uint64_t)300 * (uint64_t)MATH_1B)
 #define MAX_CPU_RD_ITERATIONS 256
 
-#define JITTER_MEM_SIZE (1024 * 1024) // Jitter mem size should not be in l1 cache for better random
+#define JITTER_MEM_SIZE (256 * 1024) // Jitter mem size should not be in l1 cache for better random
 #define JITTER_MEM_LEN (JITTER_MEM_SIZE / sizeof(uint64_t))
 #define JITTER_SAMPLES 256
-#define JITTER_WORK_ITERATIONS_PER_SAMPLE 64
+#define JITTER_WORK_ITERATIONS_PER_SAMPLE 16
 
 
 static void random_module_on_create();
@@ -57,8 +57,8 @@ static void random_module_on_create() {
 }
 static void random_module_on_destroy() {
     memset(random_module.key256, 0, sizeof(random_module.key256));
-    memset(&random_module.nonce, 0, sizeof(random_module.nonce));
     memset(&random_module.counter, 0, sizeof(random_module.counter));
+    memset(&random_module.nonce, 0, sizeof(random_module.nonce));
 }
 
 
@@ -118,8 +118,8 @@ static void random_module_reseed() {
     LOG(INFO, "Random reseed");
     random_module.reseed_timer = 0;
     random_module_seed(random_module.key256, sizeof(random_module.key256));
-    random_module_seed((uint8_t*)&random_module.nonce, sizeof(random_module.nonce));
-    random_module_seed((uint8_t*)&random_module.counter, sizeof(random_module.counter)); random_module.counter /= 2; // No counter overflow
+    random_module.counter = 0;
+    random_module.nonce++;
 }
 
 
@@ -189,28 +189,28 @@ static void random_module_jitter_mem_create() {
 }
 
 static bool random_module_jitter(uint64_t *output) {
-    volatile uint64_t buffer = 0;
-    for (volatile uint32_t i = 0; i < JITTER_SAMPLES; i++) {
-        volatile uint64_t l1;
+    uint64_t buffer = 0;
+    for (uint32_t i = 0; i < JITTER_SAMPLES; i++) {
+        uint64_t l1;
         cpu_rdtscp(&l1, NULL);
 
-        volatile uint32_t idx = l1 % JITTER_MEM_LEN;
-        for (volatile uint32_t j = 0; j < JITTER_WORK_ITERATIONS_PER_SAMPLE; j++) {
-            const volatile uint64_t val1 = random_module.jitter_mem[idx];
+        uint32_t idx = l1 % JITTER_MEM_LEN;
+        for (uint32_t j = 0; j < JITTER_WORK_ITERATIONS_PER_SAMPLE; j++) {
+            const uint64_t val1 = random_module.jitter_mem[idx];
             idx = val1 % JITTER_MEM_LEN;
-            const volatile uint64_t val2 = random_module.jitter_mem[idx];
+            const uint64_t val2 = random_module.jitter_mem[idx];
             idx = val2 % JITTER_MEM_LEN;
 
-            random_module.jitter_mem[idx] = val1 + val2;
+            random_module.jitter_mem[idx] = (val1 ^ val2) + 1;
 
-            const volatile uint64_t val3 = random_module.jitter_mem[idx];
+            const uint64_t val3 = random_module.jitter_mem[idx];
             idx = val3 % JITTER_MEM_LEN;
         }
 
-        volatile uint64_t l2;
+        uint64_t l2;
         cpu_rdtscp(&l2, NULL);
 
-        const volatile uint64_t dl = l2 - l1;
+        const uint64_t dl = l2 - l1;
         buffer = ((buffer << 3) | (buffer >> 61)) ^ dl;
     }
 
