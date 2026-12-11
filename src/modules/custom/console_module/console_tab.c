@@ -38,7 +38,7 @@ static void console_tab_make_space(struct console_tab *this) {
     }
 
     uint32_t drop = CONSOLE_TAB_BUFFER_SIZE / 4;
-    while (drop < this->line_start && this->buffer[drop - 1] != '\n') {
+    while (drop < this->line_start && this->buffer[drop - 1].c != '\n') {
         drop++;
     }
     if (drop > this->line_start) {
@@ -57,25 +57,28 @@ static void console_tab_make_space(struct console_tab *this) {
     this->line_start -= drop;
 }
 
-static void console_tab_append_char(struct console_tab *this, const char c) {
+static void console_tab_append_char(struct console_tab *this, const char c, const uint8_t color) {
     console_tab_make_space(this);
-    this->buffer[this->length] = c;
+    this->buffer[this->length] = (struct console_char){
+        .c = c,
+        .color = color
+    };
     this->length++;
 }
 
 static void console_tab_newline(struct console_tab *this) {
-    console_tab_append_char(this, '\n');
+    console_tab_append_char(this, '\n', color_white8);
     this->line_start = this->length;
     this->cursor_x = 0;
 }
 
-void console_tab_present(const struct console_tab *this) {
+void console_tab_present(const struct console_tab *this, const uint32_t bg_color) {
     const uint32_t visible_limit = console_tab_max_visible_lines();
     uint32_t first_visible = 0;
     uint32_t lines_found = 0;
 
     for (uint32_t i = this->length; i > 0; i--) {
-        if (this->buffer[i - 1] == '\n') {
+        if (this->buffer[i - 1].c == '\n') {
             lines_found++;
             if (lines_found == visible_limit) {
                 first_visible = i;
@@ -84,18 +87,18 @@ void console_tab_present(const struct console_tab *this) {
         }
     }
 
-    graphics_module_clear_screen(color_black);
+    graphics_module_clear_screen(bg_color);
     uint32_t draw_y = CONSOLE_TAB_PADDING_Y;
     uint32_t line_start = first_visible;
 
     for (uint32_t i = first_visible; i <= this->length; i++) {
-        if (i != this->length && this->buffer[i] != '\n') {
+        if (i != this->length && this->buffer[i].c != '\n') {
             continue;
         }
 
         uint32_t draw_x = CONSOLE_TAB_PADDING_X;
         for (uint32_t j = line_start; j < i; j++) {
-            graphics_module_draw_debug_char(draw_x, draw_y, this->buffer[j], color_white);
+            graphics_module_draw_debug_char(draw_x, draw_y, this->buffer[j].c, color32_from_color8(this->buffer[j].color));
             draw_x += DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_X_SPACE;
         }
 
@@ -112,7 +115,7 @@ void console_tab_clear(struct console_tab *this) {
     this->cursor_x = 0;
 }
 
-void console_tab_put_char(struct console_tab *this, const char c) {
+void console_tab_put_char(struct console_tab *this, const char c, const uint8_t color) {
     const uint32_t max_len = console_tab_max_visible_line_length();
 
     if (c == '\n') {
@@ -128,20 +131,20 @@ void console_tab_put_char(struct console_tab *this, const char c) {
         console_tab_newline(this);
     }
 
-    console_tab_append_char(this, c);
+    console_tab_append_char(this, c, color);
     this->cursor_x++;
 }
 
-void console_tab_print(struct console_tab *this, const char *str) {
+void console_tab_print(struct console_tab *this, const char *str, const uint8_t color) {
     if (str == NULL) return;
     while (*str) {
-        console_tab_put_char(this, *str);
+        console_tab_put_char(this, *str, color);
         str++;
     }
 }
 
-void console_tab_println(struct console_tab *this, const char *str) {
+void console_tab_println(struct console_tab *this, const char *str, const uint8_t color) {
     if (str == NULL) return;
-    console_tab_print(this, str);
-    console_tab_put_char(this, '\n');
+    console_tab_print(this, str, color);
+    console_tab_put_char(this, '\n', color);
 }
