@@ -44,3 +44,31 @@ void cpu_div0() {
     const volatile uint64_t b = 0;
     volatile uint64_t c = a / b;
 }
+
+
+void cpu_pause() {
+    __asm__ volatile ("pause");
+}
+
+
+void cpu_rdtscp(uint64_t *output, uint32_t *aux) {
+    if (output == NULL) return;
+    uint32_t lo, hi, ecx;
+    __asm__ volatile ("rdtscp" : "=a"(lo), "=d"(hi), "=c"(ecx));
+    if (aux) *aux = ecx;
+    *output = ((uint64_t)hi << 32) | lo;
+}
+
+
+bool cpu_rdseed(uint64_t *output) {
+    if (output == NULL) return false;
+    uint8_t ok;
+    __asm__ volatile ("rdseed %0; setc %1" : "=r" (*output), "=qm" (ok));
+    return ok;
+}
+bool cpu_rdrand(uint64_t *output) {
+    if (output == NULL) return false;
+    uint8_t ok;
+    __asm__ volatile ("rdrand %0; setc %1" : "=r" (*output), "=qm" (ok));
+    return ok;
+}
