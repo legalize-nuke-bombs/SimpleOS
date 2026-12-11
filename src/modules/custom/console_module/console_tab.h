@@ -11,6 +11,7 @@
 
 #include "../../../lib/types.h"
 #include "console_char.h"
+#include "../../../lib/string.h"
 
 struct console_tab {
     struct console_char buffer[CONSOLE_TAB_BUFFER_SIZE];
@@ -25,8 +26,8 @@ void console_tab_present(const struct console_tab *this, uint32_t bg_color);
 void console_tab_clear(struct console_tab *this);
 
 void console_tab_put_char(struct console_tab *this, char c, uint8_t color);
-void console_tab_print(struct console_tab *this, const char *str, uint8_t color);
-void console_tab_println(struct console_tab *this, const char *str, uint8_t color);
+
+void console_tab_vprintf(struct console_tab *this, uint8_t color, const char *fmt, va_list args);
 
 
 #endif //SIMPLEOS_CONSOLE_TAB_H

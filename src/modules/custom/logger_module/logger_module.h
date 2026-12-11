@@ -12,12 +12,13 @@
 extern const struct module_vtable logger_module_vtable;
 extern struct logger_module logger_module;
 
-#define LOG(level, event) {logger_module_log_entry(level, event); logger_module_flush(); }
+#define LOG(level, fmt, ...) do { \
+    logger_module_logl((level), (fmt), ##__VA_ARGS__); \
+    logger_module_flush(); \
+} while (0)
 
-void logger_module_put_char(char c, uint8_t color);
-void logger_module_log(const char* event, uint8_t color);
-void logger_module_logln(const char* event, uint8_t color);
-void logger_module_log_entry(enum logger_level level, const char *event);
+void logger_module_log(uint8_t color, const char *fmt, ...);
+void logger_module_logl(enum logger_level level, const char *fmt, ...);
 
 void logger_module_clear();
 void logger_module_flush();

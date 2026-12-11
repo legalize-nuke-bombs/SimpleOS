@@ -6,6 +6,8 @@
 #include "../../../lib/colors.h"
 #include "../../../lib/string.h"
 #include "../console_module/console_module.h"
+#include "../../../lib/string.h"
+
 
 
 const struct module_vtable logger_module_vtable = {
@@ -15,41 +17,46 @@ struct logger_module {
     struct module base;
 } logger_module;
 
-
-void logger_module_put_char(const char c, const uint8_t color) {
-    console_module_put_char(CONSOLE_MODULE_MAIN_TAB, c, color);
+void logger_module_log(const uint8_t color, const char *fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    console_module_vprintf(CONSOLE_MODULE_MAIN_TAB, color, fmt, args);
+    va_end(args);
+    console_module_put_char(CONSOLE_MODULE_MAIN_TAB, '\n', color);
 }
-void logger_module_log(const char* event, const uint8_t color) {
-    console_module_print(CONSOLE_MODULE_MAIN_TAB, event, color);
-}
-void logger_module_logln(const char* event, const uint8_t color) {
-    console_module_println(CONSOLE_MODULE_MAIN_TAB, event, color);
-}
-void logger_module_log_entry(const enum logger_level level, const char *event) {
-    const char* name;
+void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
+    const char *name;
     uint8_t color;
     switch (level) {
-        case INFO:
-            name = "INFO"; color = color_gray8; break;
-        case WARN:
-            name = "WARN"; color = color_yellow8; break;
-        case ERROR:
-            name = "ERROR"; color = color_red8; break;
-        default:
-            name = "UNKNOWN"; color = color_magenta8; break;
+        case INFO:    name = "INFO";    color = color_gray8;    break;
+        case WARN:    name = "WARN";    color = color_yellow8;  break;
+        case ERROR:   name = "ERROR";   color = color_red8;     break;
+        default:      name = "UNKNOWN"; color = color_magenta8; break;
     }
-    const uint16_t name_len = strlen(name);
-    const uint16_t offset = 8 >= name_len ? 8 - name_len : 0;
 
-    logger_module_log("[", color_white8);
-    logger_module_log(name, color);
-    logger_module_log("]", color_white8);
-    for (uint16_t i = 0; i < offset; i++) {
-        logger_module_put_char(' ', color_white8);
+    const uint16_t name_len = (uint16_t)strlen(name);
+    const uint16_t offset = (8 > name_len) ? (8 - name_len) : 0;
+
+    console_module_put_char(CONSOLE_MODULE_MAIN_TAB, '[', color);
+    for (uint16_t i = 0; i < name_len; i++) {
+        console_module_put_char(CONSOLE_MODULE_MAIN_TAB, name[i], color);
     }
-    logger_module_log(event, color_white8);
-    logger_module_put_char('\n', color_white8);
+    console_module_put_char(CONSOLE_MODULE_MAIN_TAB, ']', color);
+    for (uint16_t i = 0; i < offset; i++) {
+        console_module_put_char(CONSOLE_MODULE_MAIN_TAB, ' ', color);
+    }
+
+    va_list args;
+    va_start(args, fmt);
+    console_module_vprintf(CONSOLE_MODULE_MAIN_TAB, color_white8, fmt, args);
+    va_end(args);
+
+    console_module_put_char(CONSOLE_MODULE_MAIN_TAB, '\n', color_white8);
 }
+
+
+
+
 
 void logger_module_clear() {
     console_module_clear(CONSOLE_MODULE_MAIN_TAB);
