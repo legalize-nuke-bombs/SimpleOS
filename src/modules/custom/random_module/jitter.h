@@ -7,12 +7,12 @@
 
 #include "../../../lib/types.h"
 
-#define JITTER_MEMORY_SIZE (128 * 1024)
+#define JITTER_MEMORY_SIZE (1 * 1024 * 1024) // Bigger table => more cache misses => more entropy
 #define JITTER_MEMORY_WORD uint64_t
 #define JITTER_MEMORY_LEN (JITTER_MEMORY_SIZE / sizeof(JITTER_MEMORY_WORD))
 
-#define JITTER_SAMPLE_WORD uint32_t
-#define JITTER_SAMPLES_NUM (1024)
+#define JITTER_SAMPLE_WORD uint16_t
+#define JITTER_SAMPLES_NUM (2048) // More samples => less entropy per sample is required => safer
 #define JITTER_SAMPLE_WORK_ITERATIONS 16
 
 struct jitter {
