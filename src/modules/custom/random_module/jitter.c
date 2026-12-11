@@ -46,16 +46,24 @@ void jitter_next256(struct jitter *this, uint8_t *output) {
         uint64_t l2;
         cpu_rdtscp(&l2, NULL);
 
-        const JITTER_SAMPLE_WORD dl = (JITTER_SAMPLE_WORD)(l2 - l1);
-        this->samples[i] = dl;
+        const JITTER_D1_WORD dl = (JITTER_D1_WORD)(l2 - l1);
+        this->d1[i] = dl;
     }
+
+    for (uint64_t i = 1; i < JITTER_SAMPLES_NUM; i++) {
+        this->d2[i] = (JITTER_D2_WORD)((JITTER_D1_WORD)this->d1[i] - (JITTER_D1_WORD)this->d1[i - 1]);
+    }
+    for (uint64_t i = 1; i < JITTER_SAMPLES_NUM; i++) {
+        this->d3[i] = (JITTER_D3_WORD)((JITTER_D2_WORD)this->d2[i] - (JITTER_D2_WORD)this->d2[i - 1]);
+    }
+
 
     // TODO REMOVE LOGGING (DEBUG)
     for (uint64_t i = 4; i < JITTER_SAMPLES_NUM; i += 4) {
-        LOG(INFO, "%hu %hu %hu %hu", this->samples[i - 4], this->samples[i - 3], this->samples[i - 2], this->samples[i - 1]);
+        LOG(INFO, "%d %d %d %d", this->d3[i - 4], this->d3[i - 3], this->d3[i - 2], this->d3[i - 1]);
     }
 
     if (output) {
-        crypto_blake2b(output, sizeof(uint256_t), (const uint8_t*)this->samples, sizeof(this->samples));
+        crypto_blake2b(output, sizeof(uint256_t), (const uint8_t *)this->d3, sizeof(this->d3));
     }
 }
