@@ -83,26 +83,6 @@ void random_module_next(uint8_t *output, const uint64_t len) {
         random_module.counter
     );
 }
-uint8_t random_module_next8() {
-    uint8_t output;
-    random_module_next((uint8_t*)&output, sizeof(output));
-    return output;
-}
-uint16_t random_module_next16() {
-    uint16_t output;
-    random_module_next((uint8_t*)&output, sizeof(output));
-    return output;
-}
-uint32_t random_module_next32() {
-    uint32_t output;
-    random_module_next((uint8_t*)&output, sizeof(output));
-    return output;
-}
-uint64_t random_module_next64() {
-    uint64_t output;
-    random_module_next((uint8_t*)&output, sizeof(output));
-    return output;
-}
 
 
 
