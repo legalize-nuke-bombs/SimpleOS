@@ -21,4 +21,11 @@ void cpu_hard_hlt();
 
 void cpu_div0();
 
+void cpu_pause();
+
+void cpu_rdtscp(uint64_t *output, uint32_t *aux);
+
+bool cpu_rdseed(uint64_t *output);
+bool cpu_rdrand(uint64_t *output);
+
 #endif //SIMPLEOS_CPU_H
