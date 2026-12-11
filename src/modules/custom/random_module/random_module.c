@@ -15,7 +15,9 @@
 
 #define RESEED_INTERVAL ((uint64_t)300 * (uint64_t)MATH_1B)
 #define MAX_CPU_RD_ITERATIONS 256
-#define JITTER_MEM_LEN 256
+
+#define JITTER_MEM_SIZE (1024 * 1024) // Jitter mem size should not be in l1 cache for better random
+#define JITTER_MEM_LEN (JITTER_MEM_SIZE / sizeof(uint64_t))
 #define JITTER_SAMPLES 256
 #define JITTER_WORK_ITERATIONS_PER_SAMPLE 64
 
