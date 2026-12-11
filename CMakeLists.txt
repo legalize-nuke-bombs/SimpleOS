@@ -71,6 +71,8 @@ add_executable(SimpleOS
         src/modules/custom/console_tab_switcher_module/console_tab_switcher_module.c
         src/modules/custom/power_module/power_module.h
         src/modules/custom/power_module/power_module.c
+        src/lib/printf/printf.h
+        src/lib/printf/printf.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
@@ -92,6 +94,8 @@ target_link_options(SimpleOS PRIVATE
     -Wl,--subsystem,10
     $<$<CONFIG:Release>:-O2>
 )
+add_definitions(-DPRINTF_DISABLE_SUPPORT_FLOAT -DPRINTF_DISABLE_SUPPORT_EXPONENTIAL)
+
 
 set_target_properties(SimpleOS PROPERTIES
     PREFIX ""
