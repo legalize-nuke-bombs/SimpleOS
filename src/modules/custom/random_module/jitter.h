@@ -14,7 +14,7 @@
 #define JITTER_D1_WORD int16_t
 #define JITTER_D2_WORD int16_t
 #define JITTER_D3_WORD int8_t
-#define JITTER_SAMPLES_NUM (2048) // More samples => less entropy per sample is required => safer
+#define JITTER_SAMPLES_NUM (1024) // More samples => less entropy per sample is required => safer
 #define JITTER_SAMPLE_WORK_ITERATIONS 16
 
 struct jitter {
