@@ -139,6 +139,9 @@ static void engine_power_off_system() {
     /* TODO
      * Proper crossplatform power off (even reboot) is hard to implement so SimpleOS temporary uses triple fault as primary exit mechanism
      */
-    engine_triple_fault();
+
+    // TODO tf is bad for debugging
+    //engine_triple_fault();
+
     cpu_hard_hlt();
 }
