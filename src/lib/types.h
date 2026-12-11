@@ -14,6 +14,14 @@ typedef __UINT32_TYPE__ uint32_t;
 typedef __INT64_TYPE__  int64_t;
 typedef __UINT64_TYPE__ uint64_t;
 
+typedef struct {
+    uint64_t data[2];
+} uint128_t;
+
+typedef struct {
+    uint64_t data[4];
+} uint256_t;
+
 typedef float float32 __attribute__((mode(SF)));
 typedef float float64 __attribute__((mode(DF)));
 
