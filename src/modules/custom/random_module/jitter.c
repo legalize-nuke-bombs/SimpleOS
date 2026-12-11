@@ -6,13 +6,20 @@
 #include "../../../lib/memory.h"
 #include "../../../lib/cpu.h"
 #include "../../../lib/monocypher/monocypher.h"
+#include "../logger_module/logger_module.h"
+
+
+static uint64_t sm64(uint64_t x) {
+    x += 0x9E3779B97F4A7C15ULL;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+    return x ^ (x >> 31);
+}
 
 
 void jitter_create(struct jitter *this) {
-    this->memory[0] = 0;
-    this->memory[1] = 1;
-    for (uint32_t i = 2; i < JITTER_MEMORY_LEN; i++) {
-        this->memory[i] = this->memory[i - 1] + this->memory[i - 2];
+    for (uint32_t i = 0; i < JITTER_MEMORY_LEN; i++) {
+        this->memory[i] = sm64(i);
     }
 }
 void jitter_destroy(struct jitter *this) {
@@ -24,14 +31,14 @@ void jitter_next256(struct jitter *this, uint8_t *output) {
         uint64_t l1;
         cpu_rdtscp(&l1, NULL);
 
-        uint64_t idx = l1 % JITTER_MEMORY_LEN;
+        uint64_t idx = sm64(l1) % JITTER_MEMORY_LEN;
         for (uint64_t j = 0; j < JITTER_SAMPLE_WORK_ITERATIONS; j++) {
             const JITTER_MEMORY_WORD val1 = this->memory[idx];
             idx = val1 % JITTER_MEMORY_LEN;
             const JITTER_MEMORY_WORD val2 = this->memory[idx];
             idx = val2 % JITTER_MEMORY_LEN;
 
-            const JITTER_MEMORY_WORD val3 = (val1 ^ val2) + 1;
+            const JITTER_MEMORY_WORD val3 = sm64(val1 ^ val2);
             this->memory[idx] = val3;
             idx = val3 % JITTER_MEMORY_LEN;
         }
@@ -41,6 +48,11 @@ void jitter_next256(struct jitter *this, uint8_t *output) {
 
         const JITTER_SAMPLE_WORD dl = (JITTER_SAMPLE_WORD)(l2 - l1);
         this->samples[i] = dl;
+    }
+
+    // TODO REMOVE LOGGING (DEBUG)
+    for (uint64_t i = 4; i < JITTER_SAMPLES_NUM; i += 4) {
+        LOG(INFO, "%hu %hu %hu %hu", this->samples[i - 4], this->samples[i - 3], this->samples[i - 2], this->samples[i - 1]);
     }
 
     if (output) {
