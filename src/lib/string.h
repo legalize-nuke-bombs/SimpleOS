@@ -7,10 +7,10 @@
 
 #include "types.h"
 
+#include "printf/printf.h"
+
 uint64_t strlen(const char* input);
 
 char *stpcpy(char *output, const char *input);
-
-uint64_t snprintf(char* buf, uint64_t size, const char* fmt, ...);
 
 #endif //SIMPLEOS_STRING_H
