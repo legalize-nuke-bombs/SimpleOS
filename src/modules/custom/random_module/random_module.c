@@ -35,7 +35,7 @@ static void random_module_seed(uint8_t *output, uint64_t len);
 static void random_module_on_create() {
     random_module_seed(random_module.key256, sizeof(random_module.key256));
     random_module_seed((uint8_t*)&random_module.nonce, sizeof(random_module.nonce));
-    random_module_seed((uint8_t*)&random_module.counter, sizeof(random_module.counter));
+    random_module_seed((uint8_t*)&random_module.counter, sizeof(random_module.counter)); random_module.counter /= 2; // No counter overflow
 }
 static void random_module_on_destroy() {
     memset(random_module.key256, 0, sizeof(random_module.key256));
@@ -131,7 +131,7 @@ static bool random_module_jitter(uint64_t *output) {
         cpu_rdtscp(&l1, NULL);
 
         volatile uint32_t idx = l1 % JITTER_MEM_LEN;
-        for (volatile uint32_t j = 0; j < 64; j++) {
+        for (volatile uint32_t j = 0; j < 256; j++) {
             const volatile uint64_t val1 = jitter_mem[idx];
             idx = val1 % JITTER_MEM_LEN;
             const volatile uint64_t val2 = jitter_mem[idx];
