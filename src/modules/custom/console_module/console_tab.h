@@ -6,9 +6,8 @@
 #define SIMPLEOS_CONSOLE_TAB_H
 
 #define CONSOLE_TAB_BUFFER_SIZE (64 * 1024)
-#define CONSOLE_TAB_PADDING_X 10
-#define CONSOLE_TAB_PADDING_Y 10
-#define CONSOLE_TAB_LINE_SPACING 4
+#define CONSOLE_TAB_PADDING_X 8
+#define CONSOLE_TAB_PADDING_Y 8
 
 #include "../../../lib/types.h"
 

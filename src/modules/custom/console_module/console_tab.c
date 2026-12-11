@@ -15,7 +15,7 @@ static uint32_t console_tab_max_visible_lines() {
         return 1;
     }
 
-    const uint32_t lines = (screen_height - CONSOLE_TAB_PADDING_Y * 2) / (debug_font_height + CONSOLE_TAB_LINE_SPACING);
+    const uint32_t lines = (screen_height - CONSOLE_TAB_PADDING_Y * 2) / (DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_Y_SPACE);
     return lines > 0 ? lines : 1;
 }
 
@@ -28,7 +28,7 @@ static uint32_t console_tab_max_visible_line_length() {
         return 1;
     }
 
-    const uint32_t cols = (screen_width - CONSOLE_TAB_PADDING_X * 2) / debug_font_width;
+    const uint32_t cols = (screen_width - CONSOLE_TAB_PADDING_X * 2) / DEBUG_FONT_SIZE;
     return cols > 0 ? cols : 1;
 }
 
@@ -96,10 +96,10 @@ void console_tab_present(const struct console_tab *this) {
         uint32_t draw_x = CONSOLE_TAB_PADDING_X;
         for (uint32_t j = line_start; j < i; j++) {
             graphics_module_draw_debug_char(draw_x, draw_y, this->buffer[j], color_white);
-            draw_x += debug_font_width + 1;
+            draw_x += DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_X_SPACE;
         }
 
-        draw_y += debug_font_height + CONSOLE_TAB_LINE_SPACING;
+        draw_y += DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_Y_SPACE;
         line_start = i + 1;
     }
 

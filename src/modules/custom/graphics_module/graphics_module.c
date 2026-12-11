@@ -96,19 +96,19 @@ void graphics_module_draw_debug_char(const uint32_t x, const uint32_t y, const c
         return;
     }
 
-    if (x + debug_font_width > graphics_module.fb_width || y + debug_font_height > graphics_module.fb_height) {
+    if (x + DEBUG_FONT_SIZE > graphics_module.fb_width || y + DEBUG_FONT_SIZE > graphics_module.fb_height) {
         return;
     }
 
     uint32_t *buffer = graphics_module_get_buffer();
 
-    const uint8_t *glyph = debug_font[c - 32];
+    const uint8_t *glyph = debug_font[(uint8_t)c];
     uint32_t index = y * graphics_module.fb_pitch + x;
 
-    for (uint32_t row = 0; row < debug_font_height; row++) {
+    for (uint32_t row = 0; row < DEBUG_FONT_SIZE; row++) {
         const uint8_t line = glyph[row];
-        for (uint32_t col = 0; col < debug_font_width; col++) {
-            if (line & (1 << col)) { // If `row` `col` bit is 1 in glyph
+        for (uint32_t col = 0; col < DEBUG_FONT_SIZE; col++) {
+            if (line & (1 << col)) {
                 buffer[index + col] = color;
             }
         }
@@ -129,11 +129,11 @@ void graphics_module_draw_debug_string(const uint32_t x, const uint32_t y, const
         }
         if (c == '\n') {
             current_x = x;
-            current_y += (debug_font_height + 3);
+            current_y += (DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_Y_SPACE);
             continue;
         }
         graphics_module_draw_debug_char(current_x, current_y, c, color);
-        current_x += (debug_font_width + 1);
+        current_x += (DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_X_SPACE);
     }
 }
 
