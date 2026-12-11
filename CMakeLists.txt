@@ -73,6 +73,8 @@ add_executable(SimpleOS
         src/modules/custom/power_module/power_module.c
         src/lib/printf/printf.h
         src/lib/printf/printf.c
+        src/modules/custom/timer_module/timer_module.h
+        src/modules/custom/timer_module/timer_module.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

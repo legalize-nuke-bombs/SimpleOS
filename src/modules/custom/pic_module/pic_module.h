@@ -14,7 +14,7 @@ extern const struct module_vtable pic_module_vtable;
 extern struct pic_module pic_module;
 
 struct pic_timer_callback_args {
-
+    uint64_t nanoseconds;
 };
 struct pic_keyboard_input_callback_args {
     enum pic_key_code code;

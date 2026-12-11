@@ -16,6 +16,7 @@
 #include "custom/panic_module/panic_module.h"
 #include "custom/pic_module/pic_module.h"
 #include "custom/power_module/power_module.h"
+#include "custom/timer_module/timer_module.h"
 
 
 #define MAX_MODULE_NUM 256
@@ -41,6 +42,7 @@ void module_manager_create() {
     module_manager_try_register(&panic_module, &panic_module_vtable);
     module_manager_try_register(&interruption_handler_module, &interruption_handler_module_vtable);
     module_manager_try_register(&pic_module, &pic_module_vtable);
+    module_manager_try_register(&timer_module, &timer_module_vtable);
     module_manager_try_register(&random_module, &random_module_vtable);
     module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
     module_manager_try_register(&power_module, &power_module_vtable);
