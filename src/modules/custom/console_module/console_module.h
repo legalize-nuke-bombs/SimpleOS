@@ -12,6 +12,7 @@
 #include "../../module.h"
 #include "../../../lib/types.h"
 #include "../../../lib/limits.h"
+#include "../../../lib/string.h"
 
 
 #define CONSOLE_MODULE_TABS_NUM 8
@@ -30,7 +31,6 @@ void console_module_clear(uint16_t tab);
 void console_module_flush(uint16_t tab);
 
 void console_module_put_char(uint16_t tab, char c, uint8_t color);
-void console_module_print(uint16_t tab, const char *str, uint8_t color);
-void console_module_println(uint16_t tab, const char *str, uint8_t color);
+void console_module_vprintf(uint16_t tab, uint8_t color, const char *fmt, va_list args);
 
 #endif //SIMPLEOS_CONSOLE_MODULE_H

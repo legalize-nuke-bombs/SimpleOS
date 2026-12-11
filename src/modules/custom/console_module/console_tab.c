@@ -135,16 +135,16 @@ void console_tab_put_char(struct console_tab *this, const char c, const uint8_t 
     this->cursor_x++;
 }
 
-void console_tab_print(struct console_tab *this, const char *str, const uint8_t color) {
-    if (str == NULL) return;
-    while (*str) {
-        console_tab_put_char(this, *str, color);
-        str++;
-    }
+struct console_tab_fmt_put_char_context {
+    struct console_tab *tab;
+    uint8_t color;
+};
+static void console_tab_handle_fmt_put_char(const char c, void *context) {
+    const struct console_tab_fmt_put_char_context *cnt = context;
+    console_tab_put_char(cnt->tab, c, cnt->color);
 }
-
-void console_tab_println(struct console_tab *this, const char *str, const uint8_t color) {
-    if (str == NULL) return;
-    console_tab_print(this, str, color);
-    console_tab_put_char(this, '\n', color);
+void console_tab_vprintf(struct console_tab *this, const uint8_t color, const char *fmt, const va_list args) {
+    if (fmt == NULL) return;
+    struct console_tab_fmt_put_char_context ctx = { .tab = this, .color = color };
+    vfctprintf(console_tab_handle_fmt_put_char, &ctx, fmt, args);
 }

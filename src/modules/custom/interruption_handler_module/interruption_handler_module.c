@@ -395,9 +395,7 @@ static void interruption_handler_module_on_stop() {
 
 bool interruption_handler_module_set_custom_handler(const enum interruption_code code, void (*f)(const struct interruption_handler_args *args)) {
     if (interruption_handler_module.custom_handlers[code]) {
-        char buffer[256];
-        snprintf(buffer, sizeof(buffer), "Interruption handler failed to set custom handler for exception %d %s: slot is already in use", code, interruption_code_names[code]);
-        LOG(INFO, buffer);
+        LOG(ERROR, "Interruption handler failed to set custom handler for exception %d %s: slot is already in use", code, interruption_code_names[code]);
         return false;
     }
     interruption_handler_module.custom_handlers[code] = f;

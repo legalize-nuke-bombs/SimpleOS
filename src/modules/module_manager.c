@@ -11,7 +11,6 @@
 #include "custom/keyboard_module/keyboard_module.h"
 #include "custom/logger_module/logger_module.h"
 #include "custom/random_module/random_module.h"
-#include "../lib/string.h"
 #include "custom/console_tab_switcher_module/console_tab_switcher_module.h"
 #include "custom/interruption_handler_module/interruption_handler_module.h"
 #include "custom/panic_module/panic_module.h"
@@ -92,7 +91,5 @@ void module_manager_stop() {
 
 
 static void module_manager_report_module_progress(const char *module_name, const char *verb) {
-    char buffer[256];
-    snprintf(buffer, sizeof(buffer), "Module `%s` is %s...", module_name, verb);
-    LOG(INFO, buffer);
+    LOG(INFO, "Module `%s` is %s...", module_name, verb);
 }

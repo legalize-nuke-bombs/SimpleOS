@@ -23,10 +23,7 @@ static void engine_power_off_system();
 
 
 void engine_create(struct engine_context *context) {
-    // Logging intentionally designed to be safe to call even when it`s not ready
-    char buffer[128];
-    snprintf(buffer, sizeof(buffer), "SimpleOS %s engine is creating...", VERSION_STR);;
-    LOG(INFO, buffer);
+    LOG(INFO, "SimpleOS %s engine is creating...", VERSION_STR);
     engine_set_interruptions(false);
     engine.context = context;
     module_manager_create();

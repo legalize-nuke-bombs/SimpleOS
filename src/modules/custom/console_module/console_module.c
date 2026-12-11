@@ -68,17 +68,9 @@ void console_module_put_char(const uint16_t tab, const char c, const uint8_t col
     }
     console_tab_put_char(&console_module.tabs[tab], c, color);
 }
-void console_module_print(const uint16_t tab, const char *str, const uint8_t color) {
+void console_module_vprintf(const uint16_t tab, const uint8_t color, const char *fmt, const va_list args) {
     if (tab >= CONSOLE_MODULE_TABS_NUM) {
         return;
     }
-    console_tab_print(&console_module.tabs[tab], str, color);
+    console_tab_vprintf(&console_module.tabs[tab], color, fmt, args);
 }
-void console_module_println(const uint16_t tab, const char *str, const uint8_t color) {
-    if (tab >= CONSOLE_MODULE_TABS_NUM) {
-        return;
-    }
-    console_tab_println(&console_module.tabs[tab], str, color);
-}
-
-

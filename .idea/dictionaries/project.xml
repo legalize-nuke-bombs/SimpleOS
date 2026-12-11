@@ -24,6 +24,7 @@
       <w>lessf</w>
       <w>lessi</w>
       <w>lessu</w>
+      <w>logl</w>
       <w>logln</w>
       <w>maxu</w>
       <w>memcpy</w>
@@ -37,6 +38,7 @@
       <w>nequalu</w>
       <w>outb</w>
       <w>outw</w>
+      <w>printfln</w>
       <w>pushf</w>
       <w>pushi</w>
       <w>pushu</w>
@@ -55,6 +57,7 @@
       <w>sysinfo</w>
       <w>sysprint</w>
       <w>vmcmd</w>
+      <w>vprintf</w>
       <w>vsnprintf</w>
     </words>
   </dictionary>

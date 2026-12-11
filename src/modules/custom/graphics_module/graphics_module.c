@@ -65,9 +65,7 @@ static void graphics_module_on_create() {
 
     const bool ok = graphics_module_ok();
     const bool bb_ok = graphics_module_bb_ok();
-    char line[128];
-    snprintf(line, sizeof(line), "Graphics module ok=%u bb_ok=%u", ok, bb_ok);
-    LOG(ok ? (bb_ok ? INFO : WARN) : ERROR, line);
+    LOG(ok ? (bb_ok ? INFO : WARN) : ERROR, "Graphics module ok=%u bb_ok=%u", ok, bb_ok);
 }
 static void graphics_module_on_destroy() {
 
