@@ -7,6 +7,9 @@
 
 #include "types.h"
 
+#define MATH_1K 1000
+#define MATH_1B (MATH_1K * MATH_1K * MATH_1K)
+
 uint64_t minu64(uint64_t a, uint64_t b);
 uint64_t maxu64(uint64_t a, uint64_t b);
 

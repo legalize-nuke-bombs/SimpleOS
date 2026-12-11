@@ -4,6 +4,7 @@
 
 #include "pic_module.h"
 #include "../../../lib/cpu.h"
+#include "../../../lib/math.h"
 #include "../interruption_handler_module/interruption_handler_module.h"
 #include "../../../lib/saction.h"
 #include "../keyboard_module/keyboard_module.h"
@@ -195,7 +196,9 @@ static void pic_module_drop_callbacks() {
 
 static void pic_module_handle_irq_0(const struct interruption_handler_args *args) {
     pic_module_send_eoi(0);
-    struct pic_timer_callback_args context = {};
+    struct pic_timer_callback_args context = {
+        .nanoseconds = MATH_1B * 1 / pic_module.pit_frequency
+    };
     saction_invoke(&pic_module.on_timer, &context);
 }
 static void pic_module_handle_irq_1(const struct interruption_handler_args *args) {
