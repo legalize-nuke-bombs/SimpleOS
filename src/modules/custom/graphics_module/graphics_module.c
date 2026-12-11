@@ -8,6 +8,8 @@
 #include "../../../lib/colors.h"
 #include "debug_font.h"
 #include "../../../lib/memory.h"
+#include "../../../lib/string.h"
+#include "../logger_module/logger_module.h"
 
 
 // TODO Must be dynamic allocated
@@ -33,6 +35,17 @@ struct graphics_module {
 } graphics_module;
 
 
+static bool graphics_module_ok() {
+    return graphics_module.fb;
+}
+static bool graphics_module_bb_ok() {
+    return BACKBUFFER_MAX_SIZE >= graphics_module.fb_size;
+}
+static uint32_t* graphics_module_get_buffer() {
+    return graphics_module_bb_ok() ? graphics_module.bb : graphics_module.fb;
+}
+
+
 static void graphics_module_on_create() {
     const struct engine_context* engine_context = engine_get_context();
     const EFI_SYSTEM_TABLE* system_table = engine_context->system_table;
@@ -49,18 +62,22 @@ static void graphics_module_on_create() {
     graphics_module.fb_height = graphics_module.graphics_output->Mode->Info->VerticalResolution;
     graphics_module.fb_pitch = graphics_module.graphics_output->Mode->Info->PixelsPerScanLine;
     graphics_module.fb_size = graphics_module.fb_pitch * graphics_module.fb_height;
+
+    const bool ok = graphics_module_ok();
+    const bool bb_ok = graphics_module_bb_ok();
+    char line[128];
+    snprintf(line, sizeof(line), "Graphics module ok=%u bb_ok=%u", ok, bb_ok);
+    LOG(ok ? (bb_ok ? INFO : WARN) : ERROR, line);
 }
 static void graphics_module_on_destroy() {
 
 }
 
 
-static bool graphics_module_ok() {
-    return graphics_module.fb != NULL && BACKBUFFER_MAX_SIZE >= graphics_module.fb_size;
-}
+
 
 void graphics_module_present() {
-    if (!graphics_module_ok()) {
+    if (!graphics_module_ok() || !graphics_module_bb_ok()) {
         return;
     }
     memcpy(graphics_module.fb, graphics_module.bb, graphics_module.fb_size * sizeof(uint32_t));
@@ -71,7 +88,7 @@ void graphics_module_clear_screen(const uint32_t color) {
     if (!graphics_module_ok()) {
         return;
     }
-    memset32(graphics_module.bb, color, graphics_module.fb_size);
+    memset32(graphics_module_get_buffer(), color, graphics_module.fb_size);
 }
 
 void graphics_module_draw_debug_char(const uint32_t x, const uint32_t y, const char c, const uint32_t color) {
@@ -83,6 +100,8 @@ void graphics_module_draw_debug_char(const uint32_t x, const uint32_t y, const c
         return;
     }
 
+    uint32_t *buffer = graphics_module_get_buffer();
+
     const uint8_t *glyph = debug_font[c - 32];
     uint32_t index = y * graphics_module.fb_pitch + x;
 
@@ -90,7 +109,7 @@ void graphics_module_draw_debug_char(const uint32_t x, const uint32_t y, const c
         const uint8_t line = glyph[row];
         for (uint32_t col = 0; col < debug_font_width; col++) {
             if (line & (1 << col)) { // If `row` `col` bit is 1 in glyph
-                graphics_module.bb[index + col] = color;
+                buffer[index + col] = color;
             }
         }
         index += graphics_module.fb_pitch;
