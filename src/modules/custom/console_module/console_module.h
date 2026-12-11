@@ -29,8 +29,8 @@ uint16_t console_module_get_tab();
 void console_module_clear(uint16_t tab);
 void console_module_flush(uint16_t tab);
 
-void console_module_put_char(uint16_t tab, char c);
-void console_module_print(uint16_t tab, const char *str);
-void console_module_println(uint16_t tab, const char *str);
+void console_module_put_char(uint16_t tab, char c, uint8_t color);
+void console_module_print(uint16_t tab, const char *str, uint8_t color);
+void console_module_println(uint16_t tab, const char *str, uint8_t color);
 
 #endif //SIMPLEOS_CONSOLE_MODULE_H

@@ -6,6 +6,7 @@
 #include "../../../lib/string.h"
 #include "../../../core/version.h"
 #include "../logger_module/logger_module.h"
+#include "../../../lib/colors.h"
 
 #define PANIC_MODULE_RESERVED_BUFFER_SIZE 1024
 
@@ -30,7 +31,7 @@ void panic_module_panic(const enum panic_code code, const char* details) {
         VERSION_STR, panic_code_names[code_safe], details_safe
     );
     logger_module_clear();
-    logger_module_logln(panic_module.reserved_buffer);
+    logger_module_logln(panic_module.reserved_buffer, color_white8);
     logger_module_flush();
     logger_module_focus();
     cpu_hard_hlt();
