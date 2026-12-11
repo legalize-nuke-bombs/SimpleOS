@@ -5,6 +5,7 @@
 #include "jitter.h"
 #include "../../../lib/memory.h"
 #include "../../../lib/cpu.h"
+#include "../../../lib/math.h"
 #include "../../../lib/monocypher/monocypher.h"
 #include "../logger_module/logger_module.h"
 
@@ -26,8 +27,9 @@ void jitter_destroy(struct jitter *this) {
     memset(this, 0, sizeof(struct jitter));
 }
 
-void jitter_next256(struct jitter *this, uint8_t *output) {
-    for (uint64_t i = 0; i < JITTER_SAMPLES_NUM; i++) {
+void jitter_prepare(struct jitter *this, const uint64_t samples) {
+    const uint64_t end = minu64(this->current_sample + samples, JITTER_SAMPLES_NUM);
+    for (uint64_t i = this->current_sample; i < end; i++) {
         uint64_t l1;
         cpu_rdtscp(&l1, NULL);
 
@@ -49,6 +51,16 @@ void jitter_next256(struct jitter *this, uint8_t *output) {
         const JITTER_D1_WORD dl = (JITTER_D1_WORD)(l2 - l1);
         this->d1[i] = dl;
     }
+    this->current_sample = end;
+}
+bool jitter_is_ready(const struct jitter *this) {
+    return this->current_sample >= JITTER_SAMPLES_NUM;
+}
+
+bool jitter_take(struct jitter *this, uint8_t *output) {
+    if (!jitter_is_ready(this)) {
+        return false;
+    }
 
     for (uint64_t i = 1; i < JITTER_SAMPLES_NUM; i++) {
         this->d2[i] = (JITTER_D2_WORD)((JITTER_D1_WORD)this->d1[i] - (JITTER_D1_WORD)this->d1[i - 1]);
@@ -57,13 +69,15 @@ void jitter_next256(struct jitter *this, uint8_t *output) {
         this->d3[i] = (JITTER_D3_WORD)((JITTER_D2_WORD)this->d2[i] - (JITTER_D2_WORD)this->d2[i - 1]);
     }
 
-
     // TODO REMOVE LOGGING (DEBUG)
     for (uint64_t i = 4; i < JITTER_SAMPLES_NUM; i += 4) {
         LOG(INFO, "%d %d %d %d", this->d3[i - 4], this->d3[i - 3], this->d3[i - 2], this->d3[i - 1]);
     }
 
-    if (output) {
-        crypto_blake2b(output, sizeof(uint256_t), (const uint8_t *)this->d3, sizeof(this->d3));
-    }
+    this->current_sample = 0;
+    crypto_blake2b(output, sizeof(uint256_t), (const uint8_t *)this->d3, sizeof(this->d3));
+    memset(this->d1, 0, sizeof(this->d1));
+    memset(this->d2, 0, sizeof(this->d2));
+    memset(this->d3, 0, sizeof(this->d3));
+    return true;
 }

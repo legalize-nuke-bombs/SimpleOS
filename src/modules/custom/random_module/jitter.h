@@ -19,14 +19,19 @@
 
 struct jitter {
     volatile JITTER_MEMORY_WORD memory[JITTER_MEMORY_LEN];
-    volatile JITTER_D1_WORD d1[JITTER_SAMPLES_NUM];
-    volatile JITTER_D2_WORD d2[JITTER_SAMPLES_NUM];
-    volatile JITTER_D3_WORD d3[JITTER_SAMPLES_NUM];
+
+    uint64_t current_sample;
+    JITTER_D1_WORD d1[JITTER_SAMPLES_NUM];
+    JITTER_D2_WORD d2[JITTER_SAMPLES_NUM];
+    JITTER_D3_WORD d3[JITTER_SAMPLES_NUM];
 };
 
 void jitter_create(struct jitter *this);
 void jitter_destroy(struct jitter *this);
 
-void jitter_next256(struct jitter *this, uint8_t *output);
+void jitter_prepare(struct jitter *this, uint64_t samples);
+bool jitter_is_ready(const struct jitter *this);
+
+bool jitter_take(struct jitter *this, uint8_t *output);
 
 #endif //SIMPLEOS_JITTER_H
