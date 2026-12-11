@@ -7,7 +7,6 @@
 #include "../../../lib/cpu.h"
 #include "../../../lib/math.h"
 #include "../../../lib/monocypher/monocypher.h"
-#include "../logger_module/logger_module.h"
 
 
 static uint64_t sm64(uint64_t x) {
@@ -67,11 +66,6 @@ bool jitter_take(struct jitter *this, uint8_t *output) {
     }
     for (uint64_t i = 1; i < JITTER_SAMPLES_NUM; i++) {
         this->d3[i] = (JITTER_D3_WORD)((JITTER_D2_WORD)this->d2[i] - (JITTER_D2_WORD)this->d2[i - 1]);
-    }
-
-    // TODO REMOVE LOGGING (DEBUG)
-    for (uint64_t i = 4; i < JITTER_SAMPLES_NUM; i += 4) {
-        LOG(INFO, "%d %d %d %d", this->d3[i - 4], this->d3[i - 3], this->d3[i - 2], this->d3[i - 1]);
     }
 
     this->current_sample = 0;
