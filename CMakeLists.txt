@@ -81,6 +81,8 @@ add_executable(SimpleOS
         src/modules/custom/memory_module/memory_module.c
         src/lib/algorithms.h
         src/lib/algorithms.c
+        src/modules/custom/memory_module/mpages_table.h
+        src/modules/custom/memory_module/mpages_table.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
