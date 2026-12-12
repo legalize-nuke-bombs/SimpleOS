@@ -71,14 +71,16 @@ add_executable(SimpleOS
         src/modules/custom/console_tab_switcher_module/console_tab_switcher_module.c
         src/modules/custom/power_module/power_module.h
         src/modules/custom/power_module/power_module.c
-        src/lib/printf/printf.h
-        src/lib/printf/printf.c
+        src/lib/string/printf/printf.h
+        src/lib/string/printf/printf.c
         src/modules/custom/timer_module/timer_module.h
         src/modules/custom/timer_module/timer_module.c
         src/modules/custom/random_module/jitter.h
         src/modules/custom/random_module/jitter.c
         src/modules/custom/memory_module/memory_module.h
         src/modules/custom/memory_module/memory_module.c
+        src/lib/algorithms.h
+        src/lib/algorithms.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
