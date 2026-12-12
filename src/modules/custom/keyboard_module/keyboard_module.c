@@ -27,9 +27,9 @@ struct keyboard_module {
 
 
 static void keyboard_module_on_create() {
-    keyboard_module.on_key_pressed = saction_create();
-    keyboard_module.on_key_released = saction_create();
-    keyboard_module.on_key_event = saction_create();
+    saction_create(&keyboard_module.on_key_pressed);
+    saction_create(&keyboard_module.on_key_released);
+    saction_create(&keyboard_module.on_key_event);
 }
 static void keyboard_module_on_destroy() {
     saction_destroy(&keyboard_module.on_key_event);

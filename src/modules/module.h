@@ -20,7 +20,7 @@ struct module {
     enum module_status status;
 };
 
-struct module* module_create(struct module *this, const struct module_vtable *vtable);
+void module_create(struct module *this, const struct module_vtable *vtable);
 void module_destroy(struct module *this);
 
 void module_start(struct module *this);

@@ -5,10 +5,11 @@
 
 #include "saction.h"
 
+#include "memory.h"
 
-struct saction saction_create() {
-    const struct saction this = {};
-    return this;
+
+void saction_create(struct saction *this) {
+    memset(this, 0, sizeof(struct saction));
 }
 void saction_destroy(struct saction *this) {
 

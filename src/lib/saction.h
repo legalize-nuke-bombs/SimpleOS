@@ -19,7 +19,7 @@ struct saction {
     uint16_t methods_count;
 };
 
-struct saction saction_create();
+void saction_create(struct saction *this);
 void saction_destroy(struct saction *this);
 
 void saction_invoke(const struct saction *this, void *context);

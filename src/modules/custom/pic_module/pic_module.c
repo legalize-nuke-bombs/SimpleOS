@@ -70,8 +70,8 @@ struct pic_module {
 
 
 static void pic_module_on_create() {
-    pic_module.on_timer = saction_create();
-    pic_module.on_keyboard_input = saction_create();
+    saction_create(&pic_module.on_timer);
+    saction_create(&pic_module.on_keyboard_input);
 
 }
 static void pic_module_on_destroy() {
