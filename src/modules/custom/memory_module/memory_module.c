@@ -41,4 +41,5 @@ static void memory_module_parse_memory_map() {
         memcpy(&descriptor, &map->buffer[i], minu64(sizeof(descriptor), map->descriptor_size));
         LOG(INFO, "MEMDESC type=%u attr=%llu pages=%llu pstart=%llu vstart=%llu", descriptor.Type, descriptor.Attribute, descriptor.NumberOfPages, descriptor.PhysicalStart, descriptor.VirtualStart);
     }
+    LOG(INFO, "Memory module found %llu memory descriptors (%llu bytes)", map->size / map->descriptor_size, map->size);
 }
