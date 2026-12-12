@@ -7,11 +7,11 @@
 
 #include "types.h"
 
-void* memset(void *output, uint8_t u8, uint64_t len);
+__attribute__((used)) void* memset(void *output, uint8_t u8, uint64_t len);
 void* memset16(void *output, uint16_t u16, uint64_t len);
 void* memset32(void *output, uint32_t u32, uint64_t len);
 void* memset64(void *output, uint64_t u64, uint64_t len);
 
-void *memcpy(void *dst, const void *src, uint64_t len);
+__attribute__((used)) void *memcpy(void *dst, const void *src, uint64_t len);
 
 #endif //SIMPLEOS_MEMORY_H

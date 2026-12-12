@@ -11,7 +11,8 @@
 
 
 const struct module_vtable logger_module_vtable = {
-    .name = "logger"
+    .name = "logger",
+    MODULE_DEPS(&console_module)
 };
 struct logger_module {
     struct module base;

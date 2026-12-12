@@ -5,7 +5,7 @@
 #include "engine.h"
 #include "engine_boot_context.h"
 #include "../modules/module_manager.h"
-#include "../modules/custom/logger_module/logger_module.h"
+#include "../modules/core/logger_module/logger_module.h"
 #include "version.h"
 #include "../lib/cpu.h"
 #include "engine_runtime_context.h"

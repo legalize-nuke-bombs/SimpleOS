@@ -5,7 +5,7 @@
 #include "mpages_table.h"
 #include "../../../lib/memory.h"
 #include "mpage.h"
-#include "../logger_module/logger_module.h"
+#include "../../core/logger_module/logger_module.h"
 
 
 bool mpages_table_try_create(mpages_table *this, void *buffer, const uint64_t pages_num) {

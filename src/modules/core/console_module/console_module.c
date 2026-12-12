@@ -15,7 +15,8 @@ static void console_module_on_destroy();
 const struct module_vtable console_module_vtable = {
     .name = "console",
     .on_create = console_module_on_create,
-    .on_destroy = console_module_on_destroy
+    .on_destroy = console_module_on_destroy,
+    MODULE_DEPS(&graphics_module)
 };
 
 struct console_module {

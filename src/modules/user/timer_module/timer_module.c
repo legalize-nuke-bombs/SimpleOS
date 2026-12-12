@@ -16,7 +16,8 @@ const struct module_vtable timer_module_vtable = {
     .on_create = timer_module_on_create,
     .on_destroy = timer_module_on_destroy,
     .on_start = timer_module_on_start,
-    .on_stop = timer_module_on_stop
+    .on_stop = timer_module_on_stop,
+    MODULE_DEPS(&pic_module)
 };
 struct timer_module {
     struct module base;

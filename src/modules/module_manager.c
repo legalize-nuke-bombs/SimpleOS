@@ -5,96 +5,225 @@
 #include "module_manager.h"
 #include "module.h"
 #include "../lib/types.h"
-#include "custom/console_module/console_module.h"
-#include "custom/filesystem_module/filesystem_module.h"
-#include "custom/graphics_module/graphics_module.h"
-#include "custom/keyboard_module/keyboard_module.h"
-#include "custom/logger_module/logger_module.h"
-#include "custom/random_module/random_module.h"
-#include "custom/console_tab_switcher_module/console_tab_switcher_module.h"
-#include "custom/interruption_handler_module/interruption_handler_module.h"
-#include "custom/memory_module/memory_module.h"
-#include "custom/panic_module/panic_module.h"
-#include "custom/pic_module/pic_module.h"
-#include "custom/power_module/power_module.h"
-#include "custom/timer_module/timer_module.h"
+#include "../lib/memory.h"
+#include "core/interruption_handler_module/interruption_handler_module.h"
+#include "core/graphics_module/graphics_module.h"
+#include "core/console_module/console_module.h"
+#include "core/logger_module/logger_module.h"
+#include "core/panic_module/panic_module.h"
+#include "user/filesystem_module/filesystem_module.h"
+#include "user/keyboard_module/keyboard_module.h"
+#include "user/random_module/random_module.h"
+#include "user/console_tab_switcher_module/console_tab_switcher_module.h"
+#include "user/memory_module/memory_module.h"
+#include "user/pic_module/pic_module.h"
+#include "user/power_module/power_module.h"
+#include "user/timer_module/timer_module.h"
 
 
-#define MAX_MODULE_NUM 256
+#define MAX_CORE_MODULES_NUM 16
+#define MAX_USER_MODULES_NUM 128
+
+
+struct module_entry {
+    struct module* module;
+    const struct module_vtable *vtable;
+};
 
 
 static struct module_manager {
-    struct module* modules[MAX_MODULE_NUM];
-    uint16_t modules_count;
+    const char* name;
+
+    struct module_entry core_modules[MAX_CORE_MODULES_NUM];
+    uint32_t core_modules_count;
+
+    struct module_entry user_modules[MAX_USER_MODULES_NUM];
+    uint32_t user_modules_count;
 } module_manager;
 
 
-static void module_manager_report_module_progress(const char *module_name, const char *verb);
-static bool module_manager_try_register(void *module, const struct module_vtable *module_vtable);
+
+static void module_manager_register_core();
+static void module_manager_register_user();
+static void module_manager_resolve_dependencies(struct module_entry *modules, uint32_t modules_count, uint32_t max_modules_num);
+static void module_manager_create_modules(const struct module_entry *modules, uint32_t modules_count);
+static void module_manager_destroy_modules(const struct module_entry *modules, uint32_t modules_count);
+
+static void module_manager_start_modules(const struct module_entry *modules, uint32_t modules_count);
+static void module_manager_stop_modules(const struct module_entry *modules, uint32_t modules_count);
+
 
 
 
 void module_manager_create() {
     LOG(INFO, "Module manager is creating...");
-    module_manager_try_register(&panic_module, &panic_module_vtable);
-    module_manager_try_register(&interruption_handler_module, &interruption_handler_module_vtable);
-    module_manager_try_register(&memory_module, &memory_module_vtable);
-    module_manager_try_register(&graphics_module, &graphics_module_vtable);
-    module_manager_try_register(&console_module, &console_module_vtable);
-    module_manager_try_register(&console_tab_switcher_module, &console_tab_switcher_module_vtable);
-    module_manager_try_register(&logger_module, &logger_module_vtable);
-    module_manager_try_register(&pic_module, &pic_module_vtable);
-    module_manager_try_register(&timer_module, &timer_module_vtable);
-    module_manager_try_register(&random_module, &random_module_vtable);
-    module_manager_try_register(&keyboard_module, &keyboard_module_vtable);
-    module_manager_try_register(&power_module, &power_module_vtable);
-    module_manager_try_register(&filesystem_module, &filesystem_module_vtable);
+    module_manager.name = "Module manager";
+    module_manager_register_core();
+    module_manager_resolve_dependencies(module_manager.core_modules, module_manager.core_modules_count, MAX_CORE_MODULES_NUM);
+    module_manager_create_modules(module_manager.core_modules, module_manager.core_modules_count);
+
+    module_manager_register_user();
+    module_manager_resolve_dependencies(module_manager.user_modules, module_manager.user_modules_count, MAX_USER_MODULES_NUM);
+    module_manager_create_modules(module_manager.user_modules, module_manager.user_modules_count);
 }
 void module_manager_destroy() {
     LOG(INFO, "Module manager is destroying...");
-    for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
-        struct module* module = module_manager.modules[i];
-        module_manager_report_module_progress(module_get_name(module), "destroying");
-        module_destroy(module);
-    }
-    module_manager.modules_count = 0;
+    module_manager_destroy_modules(module_manager.user_modules, module_manager.user_modules_count);
+    module_manager_destroy_modules(module_manager.core_modules, module_manager.core_modules_count);
 }
 
 
 
-
-
-static bool module_manager_try_register(void *module, const struct module_vtable *module_vtable) {
-    if (module_manager.modules_count >= MAX_MODULE_NUM) {
-        return false;
-    }
-    module_manager_report_module_progress(module_vtable->name, "creating");
-    module_create(module, module_vtable);
-    module_manager.modules[module_manager.modules_count] = module;
-    module_manager.modules_count++;
-    return true;
-}
 
 void module_manager_start() {
     LOG(INFO, "Module manager is starting...");
-    for (uint16_t i = 0; i < module_manager.modules_count; i++) {
-        struct module* module = module_manager.modules[i];
-        module_manager_report_module_progress(module_get_name(module), "starting");
-        module_start(module);
-    }
+    module_manager_start_modules(module_manager.core_modules, module_manager.core_modules_count);
+    module_manager_start_modules(module_manager.user_modules, module_manager.user_modules_count);
 }
 void module_manager_stop() {
     LOG(INFO, "Module manager is stopping...");
-    for (int32_t i = module_manager.modules_count - 1; i >= 0; i--) {
-        struct module* module = module_manager.modules[i];
-        module_manager_report_module_progress(module_get_name(module), "stopping");
-        module_stop(module);
-    }
+    module_manager_stop_modules(module_manager.user_modules, module_manager.user_modules_count);
+    module_manager_stop_modules(module_manager.core_modules, module_manager.core_modules_count);
 }
 
 
 
 
-static void module_manager_report_module_progress(const char *module_name, const char *verb) {
-    LOG(INFO, "Module `%s` is %s...", module_name, verb);
+static void module_manager_register(struct module_entry *modules, uint32_t *modules_count, const uint32_t max_modules_num, struct module *module, const struct module_vtable *module_vtable) {
+    if (*modules_count >= max_modules_num) {
+        PANIC(module_manager.name, "Too many modules");
+        return;
+    }
+    modules[*modules_count] = (struct module_entry){
+        .module = module,
+        .vtable = module_vtable
+    };
+    (*modules_count)++;
+}
+static void module_manager_reg_core(void *module, const struct module_vtable *module_vtable) {
+    module_manager_register(module_manager.core_modules, &module_manager.core_modules_count, MAX_CORE_MODULES_NUM, module, module_vtable);
+}
+static void module_manager_reg_user(void *module, const struct module_vtable *module_vtable) {
+    module_manager_register(module_manager.user_modules, &module_manager.user_modules_count, MAX_USER_MODULES_NUM, module, module_vtable);
+}
+static void module_manager_register_core() {
+    module_manager_reg_core(&interruption_handler_module, &interruption_handler_module_vtable);
+    module_manager_reg_core(&graphics_module, &graphics_module_vtable);
+    module_manager_reg_core(&console_module, &console_module_vtable);
+    module_manager_reg_core(&logger_module, &logger_module_vtable);
+    module_manager_reg_core(&panic_module, &panic_module_vtable);
+}
+static void module_manager_register_user() {
+    module_manager_reg_user(&memory_module, &memory_module_vtable);
+    module_manager_reg_user(&pic_module, &pic_module_vtable);
+    module_manager_reg_user(&keyboard_module, &keyboard_module_vtable);
+    module_manager_reg_user(&timer_module, &timer_module_vtable);
+    module_manager_reg_user(&console_tab_switcher_module, &console_tab_switcher_module_vtable);
+    module_manager_reg_user(&power_module, &power_module_vtable);
+    module_manager_reg_user(&random_module, &random_module_vtable);
+    module_manager_reg_user(&filesystem_module, &filesystem_module_vtable);
+}
+
+
+
+static bool module_manager_module_exists(const struct module_entry *modules, const uint32_t modules_count, const struct module *module) {
+    for (uint32_t i = 0; i < modules_count; i++) {
+        if (modules[i].module == module) {
+            return true;
+        }
+    }
+    return false;
+}
+void module_manager_resolve_dependencies(struct module_entry *modules, const uint32_t modules_count, const uint32_t max_modules_num) {
+    uint32_t in_degree[max_modules_num];
+    memset(in_degree, 0, sizeof(in_degree));
+    uint32_t queue[max_modules_num];
+    uint32_t head = 0;
+    uint32_t tail = 0;
+
+    struct module_entry sorted[max_modules_num];
+    uint32_t sorted_count = 0;
+
+    for (uint32_t i = 0; i < modules_count; i++) {
+        const struct module_vtable *vtable = modules[i].vtable;
+        in_degree[i] = vtable->deps_count;
+
+        for (uint32_t d = 0; d < vtable->deps_count; d++) {
+            if (vtable->deps[d] == modules[i].module) {
+                PANIC(module_manager.name, "Module self dependency")
+                return;
+            }
+            if (!module_manager_module_exists(modules, modules_count, vtable->deps[d])) {
+                PANIC(module_manager.name, "Module unknown dependency")
+                return;
+            }
+        }
+
+        if (in_degree[i] == 0) {
+            queue[tail++] = i;
+        }
+    }
+
+    while (head < tail) {
+        const uint32_t current = queue[head++];
+        sorted[sorted_count++] = modules[current];
+
+        for (uint32_t i = 0; i < modules_count; i++) {
+            if (in_degree[i] == 0) {
+                continue;
+            }
+
+            const struct module_vtable *vtable = modules[i].vtable;
+            for (uint32_t d = 0; d < vtable->deps_count; d++) {
+                if (vtable->deps[d] == modules[current].module) {
+                    if (--in_degree[i] == 0) {
+                        queue[tail++] = i;
+                    }
+                }
+            }
+        }
+    }
+
+    if (sorted_count != modules_count) {
+        PANIC(module_manager.name, "Module dependency cycle")
+        return;
+    }
+
+    memcpy(modules, sorted, sizeof(struct module_entry) * modules_count);
+}
+
+
+
+
+
+static void module_manager_create_modules(const struct module_entry *modules, const uint32_t modules_count) {
+    for (uint32_t i = 0; i < modules_count; i++) {
+        struct module *module = modules[i].module;
+        const struct module_vtable *vtable = modules[i].vtable;
+        LOG(INFO, "Module `%s` is creating...", vtable->name);
+        module_create(module, vtable);
+    }
+}
+static void module_manager_destroy_modules(const struct module_entry *modules, const uint32_t modules_count) {
+    for (int64_t i = modules_count - 1; i >= 0; i--) {
+        const struct module *module = modules[i].module;
+        LOG(INFO, "Module `%s` is destroying...", module_get_name(module));
+        module_destroy(module);
+    }
+}
+
+
+static void module_manager_start_modules(const struct module_entry *modules, const uint32_t modules_count) {
+    for (uint32_t i = 0; i < modules_count; i++) {
+        const struct module *module = modules[i].module;
+        LOG(INFO, "Module `%s` is starting...", module_get_name(module));
+        module_start(module);
+    }
+}
+static void module_manager_stop_modules(const struct module_entry *modules, const uint32_t modules_count) {
+    for (int64_t i = modules_count - 1; i >= 0; i--) {
+        const struct module *module = modules[i].module;
+        LOG(INFO, "Module `%s` is stopping...", module_get_name(module));
+        module_stop(module);
+    }
 }

@@ -6,7 +6,6 @@
 #include "../../../lib/types.h"
 #include "../../../lib/cpu.h"
 #include "../../../lib/string.h"
-#include "../logger_module/logger_module.h"
 #include "../panic_module/panic_module.h"
 
 
@@ -301,7 +300,8 @@ const struct module_vtable interruption_handler_module_vtable = {
     .on_create = interruption_handler_module_on_create,
     .on_destroy = interruption_handler_module_on_destroy,
     .on_start = interruption_handler_module_on_start,
-    .on_stop = interruption_handler_module_on_stop
+    .on_stop = interruption_handler_module_on_stop,
+    MODULE_DEPS(&panic_module)
 };
 struct interruption_handler_module {
     struct module base;
@@ -316,7 +316,7 @@ static void interruption_handler_handle(const enum interruption_code code, const
     interruption_handler_module.calls_count[code]++;
     void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
     if (custom_handler == NULL) {
-        PANIC(panic_code_unhandled_exception, interruption_code_names[code]);
+        PANIC(interruption_handler_module_vtable.name, interruption_code_names[code]);
         return;
     }
     const struct interruption_handler_args args = {
@@ -395,7 +395,7 @@ static void interruption_handler_module_on_stop() {
 
 bool interruption_handler_module_set_custom_handler(const enum interruption_code code, void (*f)(const struct interruption_handler_args *args)) {
     if (interruption_handler_module.custom_handlers[code]) {
-        LOG(ERROR, "Interruption handler failed to set custom handler for exception %d %s: slot is already in use", code, interruption_code_names[code]);
+        PANIC(interruption_handler_module_vtable.name, "Too many custom handlers");
         return false;
     }
     interruption_handler_module.custom_handlers[code] = f;

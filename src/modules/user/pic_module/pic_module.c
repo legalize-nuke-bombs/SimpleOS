@@ -5,10 +5,9 @@
 #include "pic_module.h"
 #include "../../../lib/cpu.h"
 #include "../../../lib/math.h"
-#include "../interruption_handler_module/interruption_handler_module.h"
+#include "../../core/interruption_handler_module/interruption_handler_module.h"
 #include "../../../lib/saction.h"
-#include "../keyboard_module/keyboard_module.h"
-#include "../logger_module/logger_module.h"
+#include "../../core/logger_module/logger_module.h"
 
 // Legacy dual-8259 controllers use the separate x86 I/O-port address space.
 // Command ports accept controller commands; data ports carry initialization bytes and IRQ masks.

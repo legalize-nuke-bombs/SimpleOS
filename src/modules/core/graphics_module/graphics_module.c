@@ -5,12 +5,11 @@
 #include "graphics_module.h"
 #include "../../../core/engine.h"
 #include "../../../core/engine_boot_context.h"
-#include "../../../lib/colors.h"
 #include "debug_font.h"
 #include "../../../lib/memory.h"
 #include "../logger_module/logger_module.h"
-#include "../memory_module/memory_module.h"
-#include "../memory_module/mpage.h"
+#include "../../user/memory_module/memory_module.h"
+#include "../../user/memory_module/mpage.h"
 
 
 static void graphics_module_on_create();
