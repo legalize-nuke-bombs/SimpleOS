@@ -26,7 +26,7 @@ struct timer_module {
 
 
 static void timer_module_on_create() {
-    timer_module.on_tick = saction_create();
+    saction_create(&timer_module.on_tick);
 }
 static void timer_module_on_destroy() {
     saction_destroy(&timer_module.on_tick);

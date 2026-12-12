@@ -67,7 +67,8 @@ static bool module_manager_try_register(void *module, const struct module_vtable
         return false;
     }
     module_manager_report_module_progress(module_vtable->name, "creating");
-    module_manager.modules[module_manager.modules_count] = module_create(module, module_vtable);
+    module_create(module, module_vtable);
+    module_manager.modules[module_manager.modules_count] = module;
     module_manager.modules_count++;
     return true;
 }

@@ -5,13 +5,12 @@
 #include "module.h"
 
 
-struct module* module_create(struct module *this, const struct module_vtable *vtable) {
+void module_create(struct module *this, const struct module_vtable *vtable) {
     this->vtable = vtable;
     if (this->vtable->on_create) {
         this->vtable->on_create();
     }
     this->status = module_status_created;
-    return this;
 }
 void module_destroy(struct module *this) {
     if (this->vtable->on_destroy) {
