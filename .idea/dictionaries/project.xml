@@ -3,6 +3,7 @@
     <words>
       <w>CMPOP</w>
       <w>DIVOP</w>
+      <w>MPAGE</w>
       <w>addf</w>
       <w>backbuffer</w>
       <w>biggeref</w>
@@ -31,6 +32,7 @@
       <w>modi</w>
       <w>modu</w>
       <w>monocypher</w>
+      <w>mpages</w>
       <w>mregion</w>
       <w>mulf</w>
       <w>mulu</w>
@@ -59,6 +61,7 @@
       <w>sysflush</w>
       <w>sysinfo</w>
       <w>sysprint</w>
+      <w>upages</w>
       <w>uregions</w>
       <w>vmcmd</w>
       <w>vprintf</w>
