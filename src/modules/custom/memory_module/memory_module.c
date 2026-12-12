@@ -86,9 +86,31 @@ static void memory_module_parse_memory_map() {
 
 
 
-void* memory_module_reserve_pages(uint64_t pages_num) {
-
+void* memory_module_reserve_pages(const uint64_t pages_num) {
+    if (memory_module.uregions_num == 0 || pages_num == 0) {
+        return NULL;
+    }
+    for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
+        const mpages_table *mpages = &memory_module.uregions[i];
+        void *ptr = mpages_table_reserve_pages(mpages, pages_num);
+        if (ptr) {
+            return ptr;
+        }
+    }
+    return NULL;
 }
-void memory_module_free_pages(void *ptr) {
-
+void memory_module_free_pages(void *ptr, const uint64_t pages_num) {
+    if (memory_module.uregions_num == 0 || ptr == NULL || pages_num == 0) {
+        return;
+    }
+    const uint64_t addr = (uint64_t)ptr;
+    for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
+        const mpages_table *mpages = &memory_module.uregions[i];
+        const uint64_t mpages_begin = mpages_table_begin(mpages);
+        const uint64_t mpages_end = mpages_table_begin(mpages) + mpages_table_size(mpages);
+        if (addr >= mpages_begin && addr < mpages_end) {
+            mpages_table_free_pages(mpages, ptr, pages_num);
+            return;
+        }
+    }
 }

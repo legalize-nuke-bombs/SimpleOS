@@ -24,7 +24,5 @@ void graphics_module_draw_debug_string(uint32_t x, uint32_t y, const char *s, ui
 
 uint32_t graphics_module_fb_width();
 uint32_t graphics_module_fb_height();
-uint32_t graphics_module_fb_pitch();
-uint32_t graphics_module_fb_size();
 
 #endif //SIMPLEOS_GRAPHICS_MODULE_H
