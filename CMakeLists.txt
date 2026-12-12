@@ -77,6 +77,8 @@ add_executable(SimpleOS
         src/modules/custom/timer_module/timer_module.c
         src/modules/custom/random_module/jitter.h
         src/modules/custom/random_module/jitter.c
+        src/modules/custom/memory_module/memory_module.h
+        src/modules/custom/memory_module/memory_module.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
