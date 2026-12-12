@@ -26,6 +26,7 @@ const struct module_vtable memory_module_vtable = {
 struct memory_module {
     struct module base;
 
+    uint64_t regions_nums[EfiMaxMemoryType + 1];
     uint64_t pages_nums[EfiMaxMemoryType + 1];
 
     mregion uregions[USABLE_REGIONS_MAX_NUM];
@@ -54,7 +55,9 @@ static void memory_module_parse_memory_map() {
         EFI_MEMORY_DESCRIPTOR descriptor;
         memcpy(&descriptor, &map->buffer[i], sizeof(EFI_MEMORY_DESCRIPTOR));
 
-        memory_module.pages_nums[descriptor.Type >= EfiMaxMemoryType ? EfiMaxMemoryType : descriptor.Type] += descriptor.NumberOfPages;
+        const uint32_t safe_descriptor_type = descriptor.Type >= EfiMaxMemoryType ? EfiMaxMemoryType : descriptor.Type;
+        memory_module.regions_nums[safe_descriptor_type]++;
+        memory_module.pages_nums[safe_descriptor_type] += descriptor.NumberOfPages;
         if (descriptor.Type == EfiConventionalMemory) {
             if (memory_module.uregions_num >= USABLE_REGIONS_MAX_NUM) { PANIC(panic_code_memory_error, "Usable regions array overflow"); return; }
             memory_module.uregions[memory_module.uregions_num++] = (mregion){
@@ -66,7 +69,7 @@ static void memory_module_parse_memory_map() {
 
     LOG(INFO, "Memory module found %llu memory descriptors (%llu bytes)", map->size / map->descriptor_size, map->size);
     for (uint32_t i = 0; i <= EfiMaxMemoryType; i++) {
-        LOG(INFO, "Memory module type %u pages num: %llu", i, memory_module.pages_nums[i]);
+        LOG(INFO, "Memory module type=%u regions=%llu pages=%llu", i, memory_module.regions_nums[i], memory_module.pages_nums[i]);
     }
 }
 
