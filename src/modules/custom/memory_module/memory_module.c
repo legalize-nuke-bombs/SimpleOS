@@ -6,13 +6,11 @@
 #include "../../../core/engine.h"
 #include "../../../core/engine_runtime_context.h"
 #include <efi.h>
-
 #include "mpage.h"
 #include "../../../lib/math.h"
 #include "../../../lib/memory.h"
 #include "../logger_module/logger_module.h"
 #include "../panic_module/panic_module.h"
-#include "mregion.h"
 #include "../../../lib/algorithms.h"
 #include "mpages_table.h"
 
@@ -30,27 +28,27 @@ const struct module_vtable memory_module_vtable = {
 struct memory_module {
     struct module base;
 
-    mregion uregions[USABLE_REGIONS_MAX_NUM];
+    mpages_table uregions[USABLE_REGIONS_MAX_NUM];
     uint64_t uregions_num;
-    uint64_t upages_num;
 } memory_module;
 
 
 static void memory_module_parse_memory_map();
 static void memory_module_on_start() {
     memory_module_parse_memory_map();
-    mpages_table_create((void*)memory_module.uregions[0].begin, memory_module.uregions[0].pages * MPAGE_SIZE, memory_module.upages_num);
 }
 static void memory_module_on_stop() {
-    mpages_table_destroy();
+    for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
+        mpages_table_destroy(&memory_module.uregions[i]);
+    }
 }
 
 
 
 static int32_t memory_module_uregions_comparator(const void *a, const void *b) {
-    const mregion *first = a;
-    const mregion *second = b;
-    return first->pages < second->pages ? 1 : (first->pages > second->pages ? -1 : 0);
+    const mpages_table *first = a;
+    const mpages_table *second = b;
+    return first->pages_num < second->pages_num ? 1 : (first->pages_num > second->pages_num ? -1 : 0);
 }
 static void memory_module_parse_memory_map() {
     const struct memory_map *map = &engine_get_runtime_context()->memory_map;
@@ -63,22 +61,25 @@ static void memory_module_parse_memory_map() {
         EFI_MEMORY_DESCRIPTOR descriptor;
         memcpy(&descriptor, &map->buffer[i], sizeof(EFI_MEMORY_DESCRIPTOR));
 
-        if (descriptor.Type == EfiBootServicesData || descriptor.Type == EfiBootServicesCode || descriptor.Type == EfiConventionalMemory) {
-            if (memory_module.uregions_num >= USABLE_REGIONS_MAX_NUM) { PANIC(panic_code_memory_error, "Usable regions array overflow"); return; }
-            memory_module.uregions[memory_module.uregions_num++] = (mregion){
-                .begin = descriptor.PhysicalStart,
-                .pages = descriptor.NumberOfPages
-            };
-            memory_module.upages_num += descriptor.NumberOfPages;
+        if (descriptor.Type != EfiConventionalMemory) {
+            continue;
         }
+        if (memory_module.uregions_num >= USABLE_REGIONS_MAX_NUM) {
+            LOG(ERROR, "Memory usable regions array overflow. Region %llu with %llu pages will be skipped", descriptor.PhysicalStart, descriptor.NumberOfPages);
+            continue;
+        }
+        if (!mpages_table_try_create(&memory_module.uregions[memory_module.uregions_num], (void*)descriptor.PhysicalStart, descriptor.NumberOfPages)) {
+            continue;
+        }
+        memory_module.uregions_num++;
     }
 
     if (memory_module.uregions_num == 0) {PANIC(panic_code_memory_error, "No usable memory regions"); return;}
 
-    qsort(memory_module.uregions, memory_module.uregions_num, sizeof(mregion), memory_module_uregions_comparator);
+    qsort(memory_module.uregions, memory_module.uregions_num, sizeof(mpages_table), memory_module_uregions_comparator);
 
-    LOG(INFO, "Memory module %llu memory descriptors (%llu bytes)", map->size / map->descriptor_size, map->size);
-    LOG(INFO, "Memory module %llu usable regions %llu pages total (biggest %llu pages, smallest %llu pages)", memory_module.uregions_num, memory_module.upages_num, memory_module.uregions[0].pages, memory_module.uregions[memory_module.uregions_num - 1].pages);
+    LOG(INFO, "Memory %llu memory descriptors (%llu bytes)", map->size / map->descriptor_size, map->size);
+    LOG(INFO, "Memory %llu usable regions (biggest %llu pages, smallest %llu pages)", memory_module.uregions_num, memory_module.uregions[0].pages_num, memory_module.uregions[memory_module.uregions_num - 1].pages_num);
 }
 
 
