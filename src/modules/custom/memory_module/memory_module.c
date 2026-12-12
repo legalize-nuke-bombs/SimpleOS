@@ -5,6 +5,11 @@
 #include "memory_module.h"
 #include "../../../core/engine.h"
 #include "../../../core/engine_runtime_context.h"
+#include <efi.h>
+
+#include "../../../lib/math.h"
+#include "../../../lib/memory.h"
+#include "../logger_module/logger_module.h"
 
 
 static void memory_module_on_start();
@@ -19,9 +24,21 @@ struct memory_module {
 } memory_module;
 
 
+static void memory_module_parse_memory_map();
 static void memory_module_on_start() {
-    struct memory_map* memory_map = &engine_get_runtime_context()->memory_map;
+    memory_module_parse_memory_map();
 }
 static void memory_module_on_stop() {
 
+}
+
+
+
+static void memory_module_parse_memory_map() {
+    const struct memory_map *map = &engine_get_runtime_context()->memory_map;
+    for (uint64_t i = 0; i + map->descriptor_size <= map->size; i += map->descriptor_size) {
+        EFI_MEMORY_DESCRIPTOR descriptor = {};
+        memcpy(&descriptor, &map->buffer[i], minu64(sizeof(descriptor), map->descriptor_size));
+        LOG(INFO, "MEMDESC type=%u attr=%llu pages=%llu pstart=%llu vstart=%llu", descriptor.Type, descriptor.Attribute, descriptor.NumberOfPages, descriptor.PhysicalStart, descriptor.VirtualStart);
+    }
 }
