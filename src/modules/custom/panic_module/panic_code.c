@@ -6,5 +6,6 @@
 
 const char* panic_code_names[] = {
     "Invalid panic code",
-    "Unhanded exception"
+    "Unhanded exception",
+    "Memory error"
 };
