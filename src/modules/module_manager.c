@@ -13,6 +13,7 @@
 #include "custom/random_module/random_module.h"
 #include "custom/console_tab_switcher_module/console_tab_switcher_module.h"
 #include "custom/interruption_handler_module/interruption_handler_module.h"
+#include "custom/memory_module/memory_module.h"
 #include "custom/panic_module/panic_module.h"
 #include "custom/pic_module/pic_module.h"
 #include "custom/power_module/power_module.h"
@@ -35,6 +36,7 @@ static bool module_manager_try_register(void *module, const struct module_vtable
 
 void module_manager_create() {
     LOG(INFO, "Module manager is creating...");
+    module_manager_try_register(&memory_module, &memory_module_vtable);
     module_manager_try_register(&graphics_module, &graphics_module_vtable);
     module_manager_try_register(&console_module, &console_module_vtable);
     module_manager_try_register(&console_tab_switcher_module, &console_tab_switcher_module_vtable);
