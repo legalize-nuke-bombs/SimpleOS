@@ -7,5 +7,6 @@
 const char* panic_code_names[] = {
     "Invalid panic code",
     "Unhanded exception",
-    "Memory error"
+    "Memory error",
+    "Random module is not ready"
 };

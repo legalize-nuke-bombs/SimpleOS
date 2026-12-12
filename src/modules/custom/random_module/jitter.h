@@ -32,6 +32,6 @@ void jitter_destroy(struct jitter *this);
 void jitter_prepare(struct jitter *this, uint64_t samples);
 bool jitter_is_ready(const struct jitter *this);
 
-bool jitter_take(struct jitter *this, uint8_t *output);
+bool jitter_take256(struct jitter *this, uint8_t *output);
 
 #endif //SIMPLEOS_JITTER_H

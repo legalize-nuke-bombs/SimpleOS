@@ -99,6 +99,19 @@ void* memory_module_reserve_pages(const uint64_t pages_num) {
     }
     return NULL;
 }
+const void* memory_module_empty_pages(const uint64_t pages_num) {
+    if (memory_module.uregions_num == 0 || pages_num == 0) {
+        return NULL;
+    }
+    for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
+        const mpages_table *mpages = &memory_module.uregions[i];
+        const void *ptr = mpages_table_empty_pages(mpages, pages_num);
+        if (ptr) {
+            return ptr;
+        }
+    }
+    return NULL;
+}
 void memory_module_free_pages(void *ptr, const uint64_t pages_num) {
     if (memory_module.uregions_num == 0 || ptr == NULL || pages_num == 0) {
         return;
