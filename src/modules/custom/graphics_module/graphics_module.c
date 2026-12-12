@@ -4,7 +4,7 @@
 
 #include "graphics_module.h"
 #include "../../../core/engine.h"
-#include "../../../core/engine_context.h"
+#include "../../../core/engine_boot_context.h"
 #include "../../../lib/colors.h"
 #include "debug_font.h"
 #include "../../../lib/memory.h"
@@ -47,7 +47,7 @@ static uint32_t* graphics_module_get_buffer() {
 
 
 static void graphics_module_on_create() {
-    const struct engine_context* engine_context = engine_get_context();
+    const struct engine_boot_context* engine_context = engine_get_boot_context();
     const EFI_SYSTEM_TABLE* system_table = engine_context->system_table;
     const EFI_BOOT_SERVICES* boot_services = system_table->BootServices;
     EFI_GUID graphics_output_protocol_guid = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;

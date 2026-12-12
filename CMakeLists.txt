@@ -18,7 +18,7 @@ add_executable(SimpleOS
         src/main.c
         src/core/engine.h
         src/core/engine.c
-        src/core/engine_context.h
+        src/core/engine_boot_context.h
         src/core/version.h
         src/modules/module.h
         src/modules/module.c
