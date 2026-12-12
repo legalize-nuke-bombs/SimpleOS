@@ -3,18 +3,19 @@
 //
 
 #include "engine.h"
-#include "engine_context.h"
+#include "engine_boot_context.h"
 #include "../modules/module_manager.h"
 #include "../modules/custom/logger_module/logger_module.h"
 #include "version.h"
 #include "../lib/cpu.h"
-#include "../lib/string.h"
-#include "memory_map.h"
+#include "engine_runtime_context.h"
+
+
 
 
 static struct engine {
-    struct engine_context *context;
-    struct memory_map memory_map;
+    struct engine_boot_context *boot_context;
+    struct engine_runtime_context runtime_context;
     volatile bool running;
 } engine;
 
@@ -24,10 +25,10 @@ static bool engine_exit_boot_services();
 static void engine_power_off_system();
 
 
-void engine_create(struct engine_context *context) {
+void engine_create(struct engine_boot_context *context) {
     LOG(INFO, "SimpleOS %s engine is creating...", VERSION_STR);
     engine_set_interruptions(false);
-    engine.context = context;
+    engine.boot_context = context;
     module_manager_create();
 }
 void engine_destroy() {
@@ -67,8 +68,11 @@ void engine_stop() {
 
 
 
-struct engine_context* engine_get_context() {
-    return engine.context;
+struct engine_boot_context* engine_get_boot_context() {
+    return engine.boot_context;
+}
+struct engine_runtime_context* engine_get_runtime_context() {
+    return &engine.runtime_context;
 }
 void engine_mark_stop() {
     engine.running = false;
@@ -98,19 +102,20 @@ static void engine_set_interruptions(const bool value) {
 
 static bool engine_exit_boot_services() {
     LOG(INFO, "Engine is exiting boot services...");
+    struct memory_map *memory_map = &engine.runtime_context.memory_map;
     while (true) {
-        engine.memory_map.size = sizeof(engine.memory_map.buffer);
-        uint64_t status = engine.context->system_table->BootServices->GetMemoryMap(
-            &engine.memory_map.size,
-            (EFI_MEMORY_DESCRIPTOR *)engine.memory_map.buffer,
-            &engine.memory_map.key,
-            &engine.memory_map.descriptor_size,
-            &engine.memory_map.descriptor_version
+        memory_map->size = sizeof(memory_map->buffer);
+        uint64_t status = engine.boot_context->system_table->BootServices->GetMemoryMap(
+            &memory_map->size,
+            (EFI_MEMORY_DESCRIPTOR *)memory_map->buffer,
+            &memory_map->key,
+            &memory_map->descriptor_size,
+            &memory_map->descriptor_version
         );
         if (EFI_ERROR(status)) {
             return false;
         }
-        status = engine.context->system_table->BootServices->ExitBootServices(engine.context->image_handle, engine.memory_map.key);
+        status = engine.boot_context->system_table->BootServices->ExitBootServices(engine.boot_context->image_handle, memory_map->key);
         if (status == 0) {
             return true;
         }
