@@ -12,6 +12,7 @@ extern const struct module_vtable memory_module_vtable;
 extern struct memory_module memory_module;
 
 void* memory_module_reserve_pages(uint64_t pages_num);
+const void* memory_module_empty_pages(uint64_t pages_num);
 void memory_module_free_pages(void *ptr, uint64_t pages_num);
 
 #endif //SIMPLEOS_MEMORY_MODULE_H

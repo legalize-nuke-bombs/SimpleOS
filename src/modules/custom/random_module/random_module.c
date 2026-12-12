@@ -10,23 +10,23 @@
 #include "../timer_module/timer_module.h"
 #include "../../../lib/math.h"
 #include "../logger_module/logger_module.h"
+#include "../memory_module/memory_module.h"
+#include "../memory_module/mpage.h"
+#include "../panic_module/panic_module.h"
 
 
 #define MAX_CPU_RD_ITERATIONS 1024
+#define MEMORY_NOISE_PAGES_NUMBER 16
 
 #define RESEED_INTERVAL (60 * (uint64_t)MATH_1B)
 #define RESEED_PREPARE_INTERVAL MATH_1B
 #define JITTER_PREPARE_SAMPLES ((uint64_t)JITTER_SAMPLES_NUM * RESEED_PREPARE_INTERVAL / RESEED_INTERVAL)
 
 
-static void random_module_on_create();
-static void random_module_on_destroy();
 static void random_module_on_start();
 static void random_module_on_stop();
 const struct module_vtable random_module_vtable = {
     .name = "random",
-    .on_create = random_module_on_create,
-    .on_destroy = random_module_on_destroy,
     .on_start = random_module_on_start,
     .on_stop = random_module_on_stop
 };
@@ -38,6 +38,7 @@ struct random_module {
     uint256_t key;
     uint64_t nonce;
     uint64_t counter;
+    bool ready;
 
     uint64_t reseed_prepare_timer;
 } random_module;
@@ -46,25 +47,19 @@ struct random_module {
 
 
 static void random_module_reseed();
-static void random_module_on_create() {
+static void random_module_handle_timer(void *listener, void *context);
+
+static void random_module_on_start() {
     jitter_create(&random_module.jitter);
     random_module_reseed();
-}
-static void random_module_on_destroy() {
-    memset(&random_module.key, 0, sizeof(random_module.key));
-    memset(&random_module.counter, 0, sizeof(random_module.counter));
-    memset(&random_module.nonce, 0, sizeof(random_module.nonce));
-    jitter_destroy(&random_module.jitter);
-}
-
-
-
-static void random_module_handle_timer(void *listener, void *context);
-static void random_module_on_start() {
     timer_module_subscribe(&random_module, random_module_handle_timer);
 }
 static void random_module_on_stop() {
     timer_module_unsubscribe(&random_module);
+    memset(&random_module.key, 0, sizeof(random_module.key));
+    memset(&random_module.counter, 0, sizeof(random_module.counter));
+    memset(&random_module.nonce, 0, sizeof(random_module.nonce));
+    jitter_destroy(&random_module.jitter);
 }
 
 
@@ -88,7 +83,10 @@ static void random_module_handle_timer(void *listener, void *context) {
 
 
 void random_module_next(uint8_t *output, const uint64_t len) {
-    uint256_t next_key;
+    if (!random_module.ready) {
+        PANIC(panic_code_random_not_ready, NULL);
+        return;
+    }
 
     random_module.counter = crypto_chacha20_djb(
         output,
@@ -99,6 +97,7 @@ void random_module_next(uint8_t *output, const uint64_t len) {
         random_module.counter
     );
 
+    uint256_t next_key;
     random_module.counter = crypto_chacha20_djb(
         (uint8_t*)&next_key,
         NULL,
@@ -143,15 +142,26 @@ static bool random_module_rdrand64(uint64_t *output) {
     return false;
 }
 
+static bool random_module_memory_noise256(uint8_t *output) {
+    const void *ptr = memory_module_empty_pages(MEMORY_NOISE_PAGES_NUMBER);
+    if (ptr == NULL) {
+        memset(output, 0, sizeof(uint256_t));
+        return false;
+    }
+    crypto_blake2b(output, sizeof(uint256_t), ptr, MEMORY_NOISE_PAGES_NUMBER * MPAGE_SIZE);
+    return true;
+}
+
 
 static void random_module_seed(uint8_t *output, const uint64_t len) {
-    uint64_t data[16];
+    uint64_t data[20];
     memcpy(&data[0], &random_module.key, sizeof(random_module.key));
     for (uint32_t i = 4; i < 8; i++) random_module_rdseed64(&data[i]);
     for (uint32_t i = 8; i < 12; i++) random_module_rdrand64(&data[i]);
-    while (!jitter_take(&random_module.jitter, (uint8_t*)&data[12])) {
+    while (!jitter_take256(&random_module.jitter, (uint8_t*)&data[12])) {
         jitter_prepare(&random_module.jitter, JITTER_SAMPLES_NUM);
     }
+    random_module_memory_noise256((uint8_t*)&data[16]);
     crypto_blake2b(output, len, (const uint8_t*)&data, sizeof(data));
     memset(data, 0, sizeof(data));
 }
@@ -159,4 +169,5 @@ static void random_module_seed(uint8_t *output, const uint64_t len) {
 static void random_module_reseed() {
     LOG(INFO, "Random module reseed");
     random_module_seed((uint8_t*)&random_module.key, sizeof(random_module.key));
+    random_module.ready = true;
 }

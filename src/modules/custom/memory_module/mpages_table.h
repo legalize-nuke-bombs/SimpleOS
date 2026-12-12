@@ -20,6 +20,7 @@ bool mpages_table_try_create(mpages_table *this, void *buffer, uint64_t pages_nu
 void mpages_table_destroy(const mpages_table *this);
 
 void* mpages_table_reserve_pages(const mpages_table *this, uint64_t pages_num);
+const void* mpages_table_empty_pages(const mpages_table *this, uint64_t pages_num);
 void mpages_table_free_pages(const mpages_table *this, void *buffer, uint64_t pages_num);
 
 uint64_t mpages_table_begin(const mpages_table *this);

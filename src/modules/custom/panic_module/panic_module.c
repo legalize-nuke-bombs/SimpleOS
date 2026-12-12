@@ -19,7 +19,7 @@ void panic_module_panic(const enum panic_code code, const char* details) {
     cpu_cli();
 
     const enum panic_code code_safe = (code >= 0 && code < PANIC_CODES_NUM) ? code : panic_code_invalid;
-    const char* details_safe = details ? details : "NULL";
+    const char* details_safe = details ? details : "";
 
     logger_module_clear();
     logger_module_log(color_white8,

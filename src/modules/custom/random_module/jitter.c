@@ -56,7 +56,7 @@ bool jitter_is_ready(const struct jitter *this) {
     return this->current_sample >= JITTER_SAMPLES_NUM;
 }
 
-bool jitter_take(struct jitter *this, uint8_t *output) {
+bool jitter_take256(struct jitter *this, uint8_t *output) {
     if (!jitter_is_ready(this)) {
         return false;
     }
