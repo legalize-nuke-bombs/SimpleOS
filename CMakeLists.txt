@@ -82,6 +82,8 @@ add_executable(SimpleOS
         src/modules/user/memory_module/mpages_table.c
         src/lib/bitmap.h
         src/lib/bitmap.c
+        src/modules/user/hgraphics_module/hgraphics_module.h
+        src/modules/user/hgraphics_module/hgraphics_module.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)
