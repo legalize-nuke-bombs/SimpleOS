@@ -6,11 +6,14 @@
 #include "../../../core/engine.h"
 #include "../../../core/engine_runtime_context.h"
 #include <efi.h>
-
 #include "../../../lib/math.h"
 #include "../../../lib/memory.h"
 #include "../logger_module/logger_module.h"
 #include "../panic_module/panic_module.h"
+#include "mregion.h"
+
+
+#define USABLE_REGIONS_MAX_NUM (1024)
 
 
 static void memory_module_on_start();
@@ -22,7 +25,11 @@ const struct module_vtable memory_module_vtable = {
 };
 struct memory_module {
     struct module base;
+
     uint64_t pages_nums[EfiMaxMemoryType + 1];
+
+    mregion uregions[USABLE_REGIONS_MAX_NUM];
+    uint64_t uregions_num;
 } memory_module;
 
 
@@ -46,11 +53,28 @@ static void memory_module_parse_memory_map() {
     for (uint64_t i = 0; i + map->descriptor_size <= map->size; i += map->descriptor_size) {
         EFI_MEMORY_DESCRIPTOR descriptor;
         memcpy(&descriptor, &map->buffer[i], sizeof(EFI_MEMORY_DESCRIPTOR));
+
         memory_module.pages_nums[descriptor.Type >= EfiMaxMemoryType ? EfiMaxMemoryType : descriptor.Type] += descriptor.NumberOfPages;
+        if (descriptor.Type == EfiConventionalMemory) {
+            if (memory_module.uregions_num >= USABLE_REGIONS_MAX_NUM) { PANIC(panic_code_memory_error, "Usable regions array overflow"); return; }
+            memory_module.uregions[memory_module.uregions_num++] = (mregion){
+                .begin = descriptor.PhysicalStart,
+                .pages = descriptor.NumberOfPages
+            };
+        }
     }
 
     LOG(INFO, "Memory module found %llu memory descriptors (%llu bytes)", map->size / map->descriptor_size, map->size);
     for (uint32_t i = 0; i <= EfiMaxMemoryType; i++) {
         LOG(INFO, "Memory module type %u pages num: %llu", i, memory_module.pages_nums[i]);
     }
+}
+
+
+
+void* memory_module_reserve_pages(uint64_t pages_num) {
+
+}
+void memory_module_free_pages(void *ptr) {
+
 }
