@@ -5,7 +5,7 @@
 #include "console_tab_switcher_module.h"
 #include "../keyboard_module/keyboard_module.h"
 #include "../../../lib/types.h"
-#include "../console_module/console_module.h"
+#include "../../core/console_module/console_module.h"
 
 
 static void console_tab_switcher_module_on_start();
@@ -13,7 +13,8 @@ static void console_tab_switcher_module_on_stop();
 const struct module_vtable console_tab_switcher_module_vtable = {
     .name = "console_tab_switcher",
     .on_start = console_tab_switcher_module_on_start,
-    .on_stop = console_tab_switcher_module_on_stop
+    .on_stop = console_tab_switcher_module_on_stop,
+    MODULE_DEPS(&keyboard_module)
 };
 struct console_tab_switcher_module {
     struct module base;

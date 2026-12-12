@@ -9,10 +9,10 @@
 #include "jitter.h"
 #include "../timer_module/timer_module.h"
 #include "../../../lib/math.h"
-#include "../logger_module/logger_module.h"
+#include "../../core/logger_module/logger_module.h"
 #include "../memory_module/memory_module.h"
 #include "../memory_module/mpage.h"
-#include "../panic_module/panic_module.h"
+#include "../../core/panic_module/panic_module.h"
 
 
 #define MAX_CPU_RD_ITERATIONS 1024
@@ -28,7 +28,8 @@ static void random_module_on_stop();
 const struct module_vtable random_module_vtable = {
     .name = "random",
     .on_start = random_module_on_start,
-    .on_stop = random_module_on_stop
+    .on_stop = random_module_on_stop,
+    MODULE_DEPS(&timer_module, &memory_module)
 };
 struct random_module {
     struct module base;
@@ -84,7 +85,7 @@ static void random_module_handle_timer(void *listener, void *context) {
 
 void random_module_next(uint8_t *output, const uint64_t len) {
     if (!random_module.ready) {
-        PANIC(panic_code_random_not_ready, NULL);
+        PANIC(random_module_vtable.name, "Random is not ready");
         return;
     }
 

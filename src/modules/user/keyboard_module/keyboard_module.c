@@ -1,6 +1,6 @@
 #include "keyboard_module.h"
 #include "../../../lib/saction.h"
-#include "../interruption_handler_module/interruption_handler_module.h"
+#include "../../core/interruption_handler_module/interruption_handler_module.h"
 #include "../pic_module/pic_module.h"
 
 
@@ -13,7 +13,8 @@ const struct module_vtable keyboard_module_vtable = {
     .on_create = keyboard_module_on_create,
     .on_destroy = keyboard_module_on_destroy,
     .on_start = keyboard_module_on_start,
-    .on_stop = keyboard_module_on_stop
+    .on_stop = keyboard_module_on_stop,
+    MODULE_DEPS(&pic_module)
 };
 
 

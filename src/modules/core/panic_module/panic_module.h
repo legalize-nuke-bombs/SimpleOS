@@ -6,16 +6,13 @@
 #define SIMPLEOS_PANIC_MODULE_H
 
 #include "../../module.h"
-#include "panic_code.h"
 #include "../../../lib/cpu.h"
 
-
-#define PANIC(code, details) { cpu_cli(); panic_module_panic(code, details); }
-
+#define PANIC(place, details) { cpu_cli(); panic_module_panic(place, details); }
 
 extern const struct module_vtable panic_module_vtable;
 extern struct panic_module panic_module;
 
-void panic_module_panic(enum panic_code code, const char* details);
+void panic_module_panic(const char* place, const char* details);
 
 #endif //SIMPLEOS_PANIC_MODULE_H

@@ -13,7 +13,8 @@ static void power_module_on_stop();
 const struct module_vtable power_module_vtable = {
     .name = "power",
     .on_start = power_module_on_start,
-    .on_stop = power_module_on_stop
+    .on_stop = power_module_on_stop,
+    MODULE_DEPS(&keyboard_module)
 };
 struct power_module {
     struct module base;
