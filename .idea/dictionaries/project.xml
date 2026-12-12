@@ -31,6 +31,7 @@
       <w>modi</w>
       <w>modu</w>
       <w>monocypher</w>
+      <w>mregion</w>
       <w>mulf</w>
       <w>mulu</w>
       <w>nequalf</w>
@@ -58,6 +59,7 @@
       <w>sysflush</w>
       <w>sysinfo</w>
       <w>sysprint</w>
+      <w>uregions</w>
       <w>vmcmd</w>
       <w>vprintf</w>
       <w>vsnprintf</w>
