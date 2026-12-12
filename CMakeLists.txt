@@ -83,6 +83,8 @@ add_executable(SimpleOS
         src/lib/algorithms.c
         src/modules/custom/memory_module/mpages_table.h
         src/modules/custom/memory_module/mpages_table.c
+        src/lib/bitmap.h
+        src/lib/bitmap.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

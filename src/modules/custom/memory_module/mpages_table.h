@@ -6,10 +6,10 @@
 #define SIMPLEOS_MPAGES_TABLE_H
 
 #include "../../../lib/types.h"
+#include "../../../lib/bitmap.h"
 
 typedef struct {
-    void *buffer;
-    uint64_t buffer_size;
+    bitmap bitmap;
     uint64_t pages_num;
 
     uint64_t size;
@@ -18,5 +18,11 @@ typedef struct {
 
 bool mpages_table_try_create(mpages_table *this, void *buffer, uint64_t pages_num);
 void mpages_table_destroy(mpages_table *this);
+
+void* mpages_table_reserve_pages(const mpages_table *this, uint64_t pages_num);
+void mpages_table_free_pages(const mpages_table *this, void *buffer, uint64_t pages_num);
+
+uint64_t mpages_table_begin(const mpages_table *this);
+uint64_t mpages_table_size(const mpages_table *this);
 
 #endif //SIMPLEOS_MPAGES_TABLE_H
