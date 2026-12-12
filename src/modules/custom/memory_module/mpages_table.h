@@ -7,7 +7,16 @@
 
 #include "../../../lib/types.h"
 
-void mpages_table_create(void *title, uint64_t title_size, uint64_t pages_num);
-void mpages_table_destroy();
+typedef struct {
+    void *buffer;
+    uint64_t buffer_size;
+    uint64_t pages_num;
+
+    uint64_t size;
+    uint64_t paged_size;
+} mpages_table;
+
+bool mpages_table_try_create(mpages_table *this, void *buffer, uint64_t pages_num);
+void mpages_table_destroy(mpages_table *this);
 
 #endif //SIMPLEOS_MPAGES_TABLE_H
