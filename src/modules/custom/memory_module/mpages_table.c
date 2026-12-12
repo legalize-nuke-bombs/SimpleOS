@@ -27,7 +27,7 @@ bool mpages_table_try_create(mpages_table *this, void *buffer, const uint64_t pa
     bitmap_set_range(&this->bitmap, 0, this->paged_size, true);
     return true;
 }
-void mpages_table_destroy(mpages_table *this) {
+void mpages_table_destroy(const mpages_table *this) {
 
 }
 

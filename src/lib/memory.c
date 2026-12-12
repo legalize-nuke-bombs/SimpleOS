@@ -5,12 +5,10 @@
 #include "memory.h"
 
 
-// Vector instructions should not be used in kernel functions
+#include "memory.h"
 
 
-#include <stdint.h>
-
-void *memset(void *output, const uint8_t u8, uint64_t len) {
+static void *memset8_raw(void *output, const uint8_t u8, uint64_t len) {
     void *ret = output;
     __asm__ __volatile__ (
         "cld\n\t"
@@ -21,7 +19,7 @@ void *memset(void *output, const uint8_t u8, uint64_t len) {
     );
     return ret;
 }
-void *memset16(void *output, const uint16_t u16, uint64_t len) {
+static void *memset16_raw(void *output, const uint16_t u16, uint64_t len) {
     void *ret = output;
     __asm__ __volatile__ (
         "cld\n\t"
@@ -32,7 +30,7 @@ void *memset16(void *output, const uint16_t u16, uint64_t len) {
     );
     return ret;
 }
-void *memset32(void *output, const uint32_t u32, uint64_t len) {
+static void *memset32_raw(void *output, const uint32_t u32, uint64_t len) {
     void *ret = output;
     __asm__ __volatile__ (
         "cld\n\t"
@@ -43,6 +41,7 @@ void *memset32(void *output, const uint32_t u32, uint64_t len) {
     );
     return ret;
 }
+
 void *memset64(void *output, const uint64_t u64, uint64_t len) {
     void *ret = output;
     __asm__ __volatile__ (
@@ -54,6 +53,49 @@ void *memset64(void *output, const uint64_t u64, uint64_t len) {
     );
     return ret;
 }
+void *memset32(void *output, const uint32_t u32, const uint64_t len) {
+    const uint64_t qwords = len / 2;
+    const uint64_t tail = len % 2;
+
+    if (qwords > 0) {
+        const uint64_t pattern = ((uint64_t)u32 << 32) | u32;
+        memset64(output, pattern, qwords);
+    }
+    if (tail > 0) {
+        uint32_t *d = (uint32_t *)output + qwords * 2;
+        memset32_raw(d, u32, tail);
+    }
+    return output;
+}
+void *memset16(void *output, const uint16_t u16, const uint64_t len) {
+    const uint64_t qwords = len / 4;
+    const uint64_t tail = len % 4;
+
+    if (qwords > 0) {
+        const uint64_t pattern = (uint64_t)u16 * 0x0001000100010001ULL;
+        memset64(output, pattern, qwords);
+    }
+    if (tail > 0) {
+        uint16_t *d = (uint16_t *)output + qwords * 4;
+        memset16_raw(d, u16, tail);
+    }
+    return output;
+}
+void *memset(void *output, const uint8_t u8, const uint64_t len) {
+    const uint64_t qwords = len / 8;
+    const uint64_t tail = len % 8;
+
+    if (qwords > 0) {
+        const uint64_t pattern = (uint64_t)u8 * 0x0101010101010101ULL;
+        memset64(output, pattern, qwords);
+    }
+    if (tail > 0) {
+        uint8_t *d = (uint8_t *)output + qwords * 8;
+        memset8_raw(d, u8, tail);
+    }
+    return output;
+}
+
 
 
 static void *memcpy64(void *dst, const void *src, uint64_t len) {
