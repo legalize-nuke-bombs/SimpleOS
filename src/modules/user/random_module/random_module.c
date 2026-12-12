@@ -16,7 +16,8 @@
 
 
 #define MAX_CPU_RD_ITERATIONS 1024
-#define MEMORY_NOISE_PAGES_NUMBER 16
+#define MEMORY_NOISE_SIZE (1 * 1024 * 1024)
+#define MEMORY_NOISE_PAGES_NUMBER (MEMORY_NOISE_SIZE / MPAGE_SIZE)
 
 #define RESEED_INTERVAL (60 * (uint64_t)MATH_1B)
 #define RESEED_PREPARE_INTERVAL MATH_1B
@@ -155,14 +156,18 @@ static bool random_module_memory_noise256(uint8_t *output) {
 
 
 static void random_module_seed(uint8_t *output, const uint64_t len) {
-    uint64_t data[20];
-    memcpy(&data[0], &random_module.key, sizeof(random_module.key));
+    uint64_t data[16];
+    if (random_module.ready) {
+        memcpy(&data[0], &random_module.key, sizeof(random_module.key));
+    }
+    else {
+        random_module_memory_noise256((uint8_t*)&data[0]);
+    }
     for (uint32_t i = 4; i < 8; i++) random_module_rdseed64(&data[i]);
     for (uint32_t i = 8; i < 12; i++) random_module_rdrand64(&data[i]);
     while (!jitter_take256(&random_module.jitter, (uint8_t*)&data[12])) {
         jitter_prepare(&random_module.jitter, JITTER_SAMPLES_NUM);
     }
-    random_module_memory_noise256((uint8_t*)&data[16]);
     crypto_blake2b(output, len, (const uint8_t*)&data, sizeof(data));
     memset(data, 0, sizeof(data));
 }
