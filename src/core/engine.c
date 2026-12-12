@@ -9,10 +9,12 @@
 #include "version.h"
 #include "../lib/cpu.h"
 #include "../lib/string.h"
+#include "memory_map.h"
 
 
 static struct engine {
     struct engine_context *context;
+    struct memory_map memory_map;
     volatile bool running;
 } engine;
 
@@ -96,25 +98,19 @@ static void engine_set_interruptions(const bool value) {
 
 static bool engine_exit_boot_services() {
     LOG(INFO, "Engine is exiting boot services...");
-    uint8_t memory_map_buffer[16384];
-    uint64_t memory_map_size = 0;
-    uint64_t map_key = 0;
-    uint64_t descriptor_size = 0;
-    uint32_t descriptor_version = 0;
-    uint64_t status = 0;
     while (true) {
-        memory_map_size = sizeof(memory_map_buffer);
-        status = engine.context->system_table->BootServices->GetMemoryMap(
-            &memory_map_size,
-            (EFI_MEMORY_DESCRIPTOR *)memory_map_buffer,
-            &map_key,
-            &descriptor_size,
-            &descriptor_version
+        engine.memory_map.size = sizeof(engine.memory_map.buffer);
+        uint64_t status = engine.context->system_table->BootServices->GetMemoryMap(
+            &engine.memory_map.size,
+            (EFI_MEMORY_DESCRIPTOR *)engine.memory_map.buffer,
+            &engine.memory_map.key,
+            &engine.memory_map.descriptor_size,
+            &engine.memory_map.descriptor_version
         );
         if (EFI_ERROR(status)) {
             return false;
         }
-        status = engine.context->system_table->BootServices->ExitBootServices(engine.context->image_handle, map_key);
+        status = engine.context->system_table->BootServices->ExitBootServices(engine.context->image_handle, engine.memory_map.key);
         if (status == 0) {
             return true;
         }
@@ -137,8 +133,7 @@ static void engine_power_off_system() {
      * Proper crossplatform power off (even reboot) is hard to implement so SimpleOS temporary uses triple fault as primary exit mechanism
      */
 
-    // TODO tf is bad for debugging
-    //engine_triple_fault();
+    engine_triple_fault();
 
     cpu_hard_hlt();
 }
