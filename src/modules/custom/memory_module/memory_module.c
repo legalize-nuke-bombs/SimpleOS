@@ -22,6 +22,7 @@ const struct module_vtable memory_module_vtable = {
 };
 struct memory_module {
     struct module base;
+    uint64_t pages_nums[EfiMaxMemoryType + 1];
 } memory_module;
 
 
@@ -45,7 +46,11 @@ static void memory_module_parse_memory_map() {
     for (uint64_t i = 0; i + map->descriptor_size <= map->size; i += map->descriptor_size) {
         EFI_MEMORY_DESCRIPTOR descriptor;
         memcpy(&descriptor, &map->buffer[i], sizeof(EFI_MEMORY_DESCRIPTOR));
-        LOG(INFO, "MEMDESC type=%u attr=%llu pages=%llu pstart=%llu vstart=%llu", descriptor.Type, descriptor.Attribute, descriptor.NumberOfPages, descriptor.PhysicalStart, descriptor.VirtualStart);
+        memory_module.pages_nums[descriptor.Type >= EfiMaxMemoryType ? EfiMaxMemoryType : descriptor.Type] += descriptor.NumberOfPages;
     }
+
     LOG(INFO, "Memory module found %llu memory descriptors (%llu bytes)", map->size / map->descriptor_size, map->size);
+    for (uint32_t i = 0; i <= EfiMaxMemoryType; i++) {
+        LOG(INFO, "Memory module type %u pages num: %llu", i, memory_module.pages_nums[i]);
+    }
 }
