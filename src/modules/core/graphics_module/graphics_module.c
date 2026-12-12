@@ -14,14 +14,10 @@
 
 static void graphics_module_on_create();
 static void graphics_module_on_destroy();
-static void graphics_module_on_start();
-static void graphics_module_on_stop();
 const struct module_vtable graphics_module_vtable = {
     .name = "graphics",
     .on_create = graphics_module_on_create,
-    .on_destroy = graphics_module_on_destroy,
-    .on_start = graphics_module_on_start,
-    .on_stop = graphics_module_on_stop
+    .on_destroy = graphics_module_on_destroy
 };
 struct graphics_module {
     struct module base;
@@ -31,10 +27,9 @@ struct graphics_module {
     uint32_t fb_width;
     uint32_t fb_height;
     uint32_t fb_pitch;
-    uint32_t fb_len;
-    uint32_t fb_size;
+    uint64_t fb_len;
+    uint64_t fb_size;
 
-    uint64_t bb_paged_size;
     uint32_t *bb;
 } graphics_module;
 
@@ -59,26 +54,12 @@ static void graphics_module_on_create() {
     graphics_module.fb_width = graphics_module.graphics_output->Mode->Info->HorizontalResolution;
     graphics_module.fb_height = graphics_module.graphics_output->Mode->Info->VerticalResolution;
     graphics_module.fb_pitch = graphics_module.graphics_output->Mode->Info->PixelsPerScanLine;
-    graphics_module.fb_len = graphics_module.fb_pitch * graphics_module.fb_height;
+    graphics_module.fb_len = (uint64_t)graphics_module.fb_pitch * (uint64_t)graphics_module.fb_height;
     graphics_module.fb_size = graphics_module.fb_len * sizeof(uint32_t);
 }
 static void graphics_module_on_destroy() {
 
 }
-
-
-static void graphics_module_on_start() {
-    graphics_module.bb_paged_size = (graphics_module.fb_size / MPAGE_SIZE) + (graphics_module.fb_size % MPAGE_SIZE > 0);
-    graphics_module.bb = memory_module_reserve_pages(graphics_module.bb_paged_size);
-    const bool fb_ok = graphics_module.fb;
-    const bool bb_ok = graphics_module.bb;
-    LOG(fb_ok ? (bb_ok ? INFO : WARN) : ERROR, "Graphics module fb_ok=%u bb_ok=%u", fb_ok, bb_ok);
-}
-static void graphics_module_on_stop() {
-    memory_module_free_pages(graphics_module.bb, graphics_module.bb_paged_size);
-    graphics_module.bb = NULL;
-}
-
 
 
 
@@ -148,4 +129,22 @@ uint32_t graphics_module_fb_width() {
 }
 uint32_t graphics_module_fb_height() {
     return graphics_module.fb_height;
+}
+uint32_t graphics_module_fb_pitch() {
+    return graphics_module.fb_pitch;
+}
+uint64_t graphics_module_fb_len() {
+    return graphics_module.fb_len;
+}
+uint64_t graphics_module_fb_size() {
+    return graphics_module.fb_size;
+}
+
+void graphics_module_setup_bb(uint32_t *bb) {
+    graphics_module.bb = bb;
+}
+void graphics_module_drop_bb(const uint32_t *bb) {
+    if (graphics_module.bb == bb) {
+        graphics_module.bb = NULL;
+    }
 }
