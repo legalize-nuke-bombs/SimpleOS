@@ -15,9 +15,9 @@
 #include "../../../lib/string.h"
 
 
+#define CONSOLE_MODULE_NO_TAB 0
+#define CONSOLE_MODULE_MAIN_TAB 1
 #define CONSOLE_MODULE_TABS_NUM 8
-#define CONSOLE_MODULE_MAIN_TAB 0
-#define CONSOLE_MODULE_NO_TAB UINT16_MAX
 
 
 extern const struct module_vtable console_module_vtable;
