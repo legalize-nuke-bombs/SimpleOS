@@ -43,32 +43,31 @@ static void console_tab_switcher_handle_key_pressed(void *listener, void *contex
     uint16_t tab;
     switch (cnt->code) {
         case KEY_F1:
-            tab = 1;
+            tab = CONSOLE_MODULE_NO_TAB;
             break;
         case KEY_F2:
-            tab = 2;
+            tab = 1;
             break;
         case KEY_F3:
-            tab = 3;
+            tab = 2;
             break;
         case KEY_F4:
-            tab = 4;
+            tab = 3;
             break;
         case KEY_F5:
-            tab = 5;
+            tab = 4;
             break;
         case KEY_F6:
-            tab = 6;
+            tab = 5;
             break;
         case KEY_F7:
-            tab = 7;
+            tab = 6;
             break;
         case KEY_F8:
-            tab = 8;
+            tab = 7;
             break;
         default:
             return;
     }
-    tab--;
     console_module_set_tab(tab);
 }
