@@ -4,7 +4,7 @@
 
 #include "console_tab.h"
 #include "../graphics_module/graphics_module.h"
-#include "../graphics_module/debug_font.h"
+#include "debug_font.h"
 #include "../../../lib/colors.h"
 #include "../../../lib/limits.h"
 
@@ -72,6 +72,35 @@ static void console_tab_newline(struct console_tab *this) {
     this->cursor_x = 0;
 }
 
+static void console_tab_draw_debug_char(const uint32_t x, const uint32_t y, const char c, const uint32_t color) {
+    uint32_t *buffer = graphics_module_get_buffer();
+    const uint32_t fb_width = graphics_module_fb_width();
+    const uint32_t fb_height = graphics_module_fb_height();
+    const uint32_t fb_pitch = graphics_module_fb_pitch();
+
+    if (!buffer || c < 32 || c > 126) {
+        return;
+    }
+
+
+    if (x + DEBUG_FONT_SIZE > fb_width || y + DEBUG_FONT_SIZE > fb_height) {
+        return;
+    }
+
+    const uint8_t *glyph = debug_font[(uint8_t)c];
+    uint32_t index = y * fb_pitch + x;
+
+    for (uint32_t row = 0; row < DEBUG_FONT_SIZE; row++) {
+        const uint8_t line = glyph[row];
+        for (uint32_t col = 0; col < DEBUG_FONT_SIZE; col++) {
+            if (line & (1 << col)) {
+                buffer[index + col] = color;
+            }
+        }
+        index += fb_pitch;
+    }
+}
+
 void console_tab_present(const struct console_tab *this, const uint32_t bg_color) {
     const uint32_t visible_limit = console_tab_max_visible_lines();
     uint32_t first_visible = 0;
@@ -98,7 +127,7 @@ void console_tab_present(const struct console_tab *this, const uint32_t bg_color
 
         uint32_t draw_x = CONSOLE_TAB_PADDING_X;
         for (uint32_t j = line_start; j < i; j++) {
-            graphics_module_draw_debug_char(draw_x, draw_y, this->buffer[j].c, color32_from_color8(this->buffer[j].color));
+            console_tab_draw_debug_char(draw_x, draw_y, this->buffer[j].c, color32_from_color8(this->buffer[j].color));
             draw_x += DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_X_SPACE;
         }
 
