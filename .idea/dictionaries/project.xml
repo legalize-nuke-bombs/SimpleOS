@@ -3,6 +3,7 @@
     <words>
       <w>CMPOP</w>
       <w>DIVOP</w>
+      <w>GBOOKINGS</w>
       <w>MPAGE</w>
       <w>addf</w>
       <w>backbuffer</w>
@@ -19,6 +20,8 @@
       <w>equalf</w>
       <w>equali</w>
       <w>equalu</w>
+      <w>gbooking</w>
+      <w>gpriority</w>
       <w>hgraphics</w>
       <w>lessef</w>
       <w>lessei</w>

@@ -11,6 +11,7 @@
 
 #include "../../module.h"
 #include "../../../lib/types.h"
+#include "gpriority.h"
 
 extern const struct module_vtable graphics_module_vtable;
 extern struct graphics_module graphics_module;
@@ -27,8 +28,12 @@ uint32_t graphics_module_fb_height();
 uint32_t graphics_module_fb_pitch();
 uint64_t graphics_module_fb_len();
 uint64_t graphics_module_fb_size();
+uint32_t* graphics_module_get_buffer();
 
 void graphics_module_setup_bb(uint32_t *bb);
 void graphics_module_drop_bb(const uint32_t *bb);
+
+void graphics_module_reserve(const void *client, enum gpriority priority, void (*on_available)(), void (*on_revoke)());
+void graphics_module_release(const void *client);
 
 #endif //SIMPLEOS_GRAPHICS_MODULE_H

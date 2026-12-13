@@ -23,12 +23,11 @@ void panic_module_panic(const char *place, const char* details) {
     const char* place_safe = place ? place : "NULL";
     const char* details_safe = details ? details : "NULL";
 
-    logger_module_clear();
+    logger_module_focus();
     logger_module_log(color_white8,
         "SimpleOS %s stopped due to unexpected error\n):\n\n\n"
             "Details:\n%s\n%s",
             VERSION_STR, place_safe, details_safe);
     logger_module_flush();
-    logger_module_focus();
     cpu_hard_hlt();
 }
