@@ -24,16 +24,16 @@
 #define JITTER_PREPARE_SAMPLES ((uint64_t)JITTER_SAMPLES_NUM * RESEED_PREPARE_INTERVAL / RESEED_INTERVAL)
 
 
-static void random_module_on_start();
-static void random_module_on_stop();
-const struct module_vtable random_module_vtable = {
-    .name = "random",
-    .on_start = random_module_on_start,
-    .on_stop = random_module_on_stop,
+static void random_module_on_create();
+static void random_module_on_destroy();
+const struct user_module_vtable random_module_vtable = {
+    .base.name = "random",
+    .base.on_create = random_module_on_create,
+    .base.on_destroy = random_module_on_destroy,
     MODULE_DEPS(&timer_module, &memory_module)
 };
 struct random_module {
-    struct module base;
+    struct user_module base;
 
     struct jitter jitter;
 
@@ -51,12 +51,12 @@ struct random_module {
 static void random_module_reseed();
 static void random_module_handle_timer(void *listener, void *context);
 
-static void random_module_on_start() {
+static void random_module_on_create() {
     jitter_create(&random_module.jitter);
     random_module_reseed();
     timer_module_subscribe(&random_module, random_module_handle_timer);
 }
-static void random_module_on_stop() {
+static void random_module_on_destroy() {
     timer_module_unsubscribe(&random_module);
     memset(&random_module.key, 0, sizeof(random_module.key));
     memset(&random_module.counter, 0, sizeof(random_module.counter));
@@ -86,7 +86,7 @@ static void random_module_handle_timer(void *listener, void *context) {
 
 void random_module_next(uint8_t *output, const uint64_t len) {
     if (!random_module.ready) {
-        PANIC(random_module_vtable.name, "Random is not ready");
+        PANIC(random_module_vtable.base.name, "Random is not ready");
         return;
     }
 

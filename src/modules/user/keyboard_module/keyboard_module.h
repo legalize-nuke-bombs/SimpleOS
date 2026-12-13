@@ -5,10 +5,10 @@
 #ifndef SIMPLEOS_KEYBOARD_MODULE_H
 #define SIMPLEOS_KEYBOARD_MODULE_H
 
-#include "../../module.h"
+#include "../../user_module.h"
 #include "../pic_module/pic_key_code.h"
 
-extern const struct module_vtable keyboard_module_vtable;
+extern const struct user_module_vtable keyboard_module_vtable;
 extern struct keyboard_module keyboard_module;
 
 struct keyboard_key_pressed_callback_args {

@@ -5,11 +5,11 @@
 #ifndef SIMPLEOS_INTERRUPTION_HANDLER_MODULE_H
 #define SIMPLEOS_INTERRUPTION_HANDLER_MODULE_H
 
-#include "../../module.h"
+#include "../../core_module.h"
 #include "../../../lib/types.h"
 #include "interruption_code.h"
 
-extern const struct module_vtable interruption_handler_module_vtable;
+extern const struct core_module_vtable interruption_handler_module_vtable;
 extern struct interruption_handler_module interruption_handler_module;
 
 struct interruption_handler_args {

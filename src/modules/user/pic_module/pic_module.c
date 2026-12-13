@@ -47,18 +47,14 @@
 
 static void pic_module_on_create();
 static void pic_module_on_destroy();
-static void pic_module_on_start();
-static void pic_module_on_stop();
 
-const struct module_vtable pic_module_vtable = {
-    .name = "pic",
-    .on_create = pic_module_on_create,
-    .on_destroy = pic_module_on_destroy,
-    .on_start = pic_module_on_start,
-    .on_stop = pic_module_on_stop
+const struct user_module_vtable pic_module_vtable = {
+    .base.name = "pic",
+    .base.on_create = pic_module_on_create,
+    .base.on_destroy = pic_module_on_destroy
 };
 struct pic_module {
-    struct module base;
+    struct user_module base;
 
     bool keyboard_e0_active_prefix;
     uint32_t pit_frequency;
@@ -67,16 +63,6 @@ struct pic_module {
     struct saction on_keyboard_input;
 } pic_module;
 
-
-static void pic_module_on_create() {
-    saction_create(&pic_module.on_timer);
-    saction_create(&pic_module.on_keyboard_input);
-
-}
-static void pic_module_on_destroy() {
-    saction_destroy(&pic_module.on_keyboard_input);
-    saction_destroy(&pic_module.on_timer);
-}
 
 
 
@@ -88,7 +74,10 @@ static void pic_module_setup_callbacks();
 static void pic_module_drop_callbacks();
 
 
-static void pic_module_on_start() {
+static void pic_module_on_create() {
+    saction_create(&pic_module.on_timer);
+    saction_create(&pic_module.on_keyboard_input);
+
     // Start the ICW sequence on both controllers. The next three writes provide ICW2, ICW3 and ICW4.
     cpu_outb(PIC_MASTER_COMMAND_PORT, PIC_ICW1_INIT);
     cpu_outb(PIC_SLAVE_COMMAND_PORT, PIC_ICW1_INIT);
@@ -112,17 +101,23 @@ static void pic_module_on_start() {
 
     pic_module_set_pit_frequency(1000);
 
+    pic_module_setup_callbacks();
+
     pic_module_set_irq_enabled(0, true);
     pic_module_set_irq_enabled(1, true);
-
-    pic_module_setup_callbacks();
 }
-static void pic_module_on_stop() {
-    pic_module_drop_callbacks();
-
+static void pic_module_on_destroy() {
     cpu_outb(PIC_MASTER_DATA_PORT, 0xFF);
     cpu_outb(PIC_SLAVE_DATA_PORT, 0xFF);
+
+    pic_module_drop_callbacks();
+
+    saction_destroy(&pic_module.on_keyboard_input);
+    saction_destroy(&pic_module.on_timer);
 }
+
+
+
 
 
 // IRQ numbers identify PIC input lines 0-15, not CPU interrupt vectors.

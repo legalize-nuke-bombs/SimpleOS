@@ -295,16 +295,16 @@ static void interruption_handler_module_on_start();
 static void interruption_handler_module_on_stop();
 static void interruption_handler_handle(enum interruption_code code, bool has_error_code, uint64_t error_code);
 
-const struct module_vtable interruption_handler_module_vtable = {
-    .name = "interruption_handler",
-    .on_create = interruption_handler_module_on_create,
-    .on_destroy = interruption_handler_module_on_destroy,
+const struct core_module_vtable interruption_handler_module_vtable = {
+    .base.name = "interruption_handler",
+    .base.on_create = interruption_handler_module_on_create,
+    .base.on_destroy = interruption_handler_module_on_destroy,
     .on_start = interruption_handler_module_on_start,
     .on_stop = interruption_handler_module_on_stop,
     MODULE_DEPS(&panic_module)
 };
 struct interruption_handler_module {
-    struct module base;
+    struct core_module base;
     struct idt_entry idt[INTERRUPTION_CODES_NUM];
     uint64_t calls_count[INTERRUPTION_CODES_NUM];
     void (*custom_handlers[INTERRUPTION_CODES_NUM])(const struct interruption_handler_args *args);
@@ -316,7 +316,7 @@ static void interruption_handler_handle(const enum interruption_code code, const
     interruption_handler_module.calls_count[code]++;
     void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
     if (custom_handler == NULL) {
-        PANIC(interruption_handler_module_vtable.name, interruption_code_names[code]);
+        PANIC(interruption_handler_module_vtable.base.name, interruption_code_names[code]);
         return;
     }
     const struct interruption_handler_args args = {
@@ -395,7 +395,7 @@ static void interruption_handler_module_on_stop() {
 
 bool interruption_handler_module_set_custom_handler(const enum interruption_code code, void (*f)(const struct interruption_handler_args *args)) {
     if (interruption_handler_module.custom_handlers[code]) {
-        PANIC(interruption_handler_module_vtable.name, "Too many custom handlers");
+        PANIC(interruption_handler_module_vtable.base.name, "Too many custom handlers");
         return false;
     }
     interruption_handler_module.custom_handlers[code] = f;

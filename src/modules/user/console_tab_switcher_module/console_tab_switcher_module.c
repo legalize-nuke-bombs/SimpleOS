@@ -8,16 +8,16 @@
 #include "../../core/console_module/console_module.h"
 
 
-static void console_tab_switcher_module_on_start();
-static void console_tab_switcher_module_on_stop();
-const struct module_vtable console_tab_switcher_module_vtable = {
-    .name = "console_tab_switcher",
-    .on_start = console_tab_switcher_module_on_start,
-    .on_stop = console_tab_switcher_module_on_stop,
+static void console_tab_switcher_module_on_create();
+static void console_tab_switcher_module_on_destroy();
+const struct user_module_vtable console_tab_switcher_module_vtable = {
+    .base.name = "console_tab_switcher",
+    .base.on_create = console_tab_switcher_module_on_create,
+    .base.on_destroy = console_tab_switcher_module_on_destroy,
     MODULE_DEPS(&keyboard_module)
 };
 struct console_tab_switcher_module {
-    struct module base;
+    struct user_module base;
 } console_tab_switcher_module;
 
 
@@ -25,10 +25,10 @@ struct console_tab_switcher_module {
 
 static void console_tab_switcher_handle_key_pressed(void *listener, void *context);
 
-static void console_tab_switcher_module_on_start() {
+static void console_tab_switcher_module_on_create() {
     keyboard_module_key_pressed_subscribe(&console_tab_switcher_module, console_tab_switcher_handle_key_pressed);
 }
-static void console_tab_switcher_module_on_stop() {
+static void console_tab_switcher_module_on_destroy() {
     keyboard_module_key_pressed_unsubscribe(&console_tab_switcher_module);
 }
 
