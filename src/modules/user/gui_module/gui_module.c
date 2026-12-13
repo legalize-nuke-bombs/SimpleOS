@@ -22,11 +22,11 @@ struct gui_module {
 } gui_module;
 
 
-static void gui_module_draw_boot_screen();
+static void gui_module_draw_screen();
 
 static void gui_module_on_graphics_available() {
     gui_module.graphics_available = true;
-    gui_module_draw_boot_screen();
+    gui_module_draw_screen();
 }
 static void gui_module_on_graphics_revoke() {
     gui_module.graphics_available = false;
@@ -103,7 +103,7 @@ static void draw_smile_face(uint32_t *fb, const uint32_t width, const uint32_t h
 }
 
 
-static void gui_module_draw_boot_screen() {
+static void gui_module_draw_screen() {
     graphics_module_clear_screen(color_black32);
     draw_smile_face(graphics_module_get_buffer(), graphics_module_fb_width(), graphics_module_fb_height(), graphics_module_fb_pitch());
     graphics_module_present();
