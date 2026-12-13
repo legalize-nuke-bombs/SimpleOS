@@ -46,8 +46,8 @@ add_executable(SimpleOS
         src/modules/core/graphics_module/graphics_module.c
         src/lib/colors.h
         src/lib/colors.c
-        src/modules/core/graphics_module/debug_font.h
-        src/modules/core/graphics_module/debug_font.c
+        src/modules/core/console_module/debug_font.h
+        src/modules/core/console_module/debug_font.c
         src/modules/core/interruption_handler_module/interruption_handler_module.h
         src/modules/core/interruption_handler_module/interruption_handler_module.c
         src/lib/cpu.h
