@@ -6,6 +6,7 @@
 #include "../../core/graphics_module/graphics_module.h"
 #include "../../user/hgraphics_module/hgraphics_module.h"
 #include "../../../lib/colors.h"
+#include "../../../lib/math.h"
 
 
 static void gui_module_on_create();
@@ -43,68 +44,111 @@ static void gui_module_on_destroy() {
 
 
 
-static void put_pixel(uint32_t *fb, const uint32_t pitch_pixels, const uint32_t w, const uint32_t h, const int32_t x, const int32_t y, const uint32_t color) {
-    if (x < 0 || y < 0 || (uint32_t)x >= w || (uint32_t)y >= h) {
+
+static void gui_module_put_pixel_aa(uint32_t *fb, const uint32_t pitch_pixels, const uint32_t w, const uint32_t h, const int32_t x, const int32_t y, const uint8_t alpha) {
+    if (alpha == 0 || x < 0 || y < 0 || (uint32_t)x >= w || (uint32_t)y >= h) {
         return;
     }
-    fb[(uint32_t)y * pitch_pixels + (uint32_t)x] = color;
+
+    const uint32_t idx = (uint32_t)y * pitch_pixels + (uint32_t)x;
+    if (alpha == 255) {
+        fb[idx] = color_white32;
+        return;
+    }
+
+    const uint32_t bg = fb[idx];
+    const uint32_t r = (((bg >> 16) & 0xFF) * (255 - alpha) + 255 * alpha) / 255;
+    const uint32_t g = (((bg >> 8) & 0xFF) * (255 - alpha) + 255 * alpha) / 255;
+    const uint32_t b = ((bg & 0xFF) * (255 - alpha) + 255 * alpha) / 255;
+
+    fb[idx] = 0xFF000000U | (r << 16) | (g << 8) | b;
 }
 
-static void draw_filled_circle(uint32_t *fb, const uint32_t pitch_pixels, const uint32_t w, const uint32_t h, const int32_t cx, const int32_t cy, const int32_t r, const uint32_t color) {
-    const int32_t r2 = r * r;
-    for (int32_t dy = -r; dy <= r; dy++) {
-        for (int32_t dx = -r; dx <= r; dx++) {
-            if (dx * dx + dy * dy <= r2) {
-                put_pixel(fb, pitch_pixels, w, h, cx + dx, cy + dy, color);
+static void gui_module_draw_aa_circle(uint32_t *fb, const uint32_t pitch_pixels, const uint32_t w, const uint32_t h, const int32_t cx, const int32_t cy, const int32_t r) {
+    const int32_t bound = r + 2;
+    const int32_t r_fixed = r * 256;
+
+    for (int32_t dy = -bound; dy <= bound; dy++) {
+        for (int32_t dx = -bound; dx <= bound; dx++) {
+            const int32_t aa_edge = 256;
+            const uint32_t dist_fixed = isqrt32((uint32_t)(dx * dx + dy * dy) * 65536U);
+            if ((int32_t)dist_fixed <= r_fixed - aa_edge) {
+                gui_module_put_pixel_aa(fb, pitch_pixels, w, h, cx + dx, cy + dy, 255);
+            }
+            else if ((int32_t)dist_fixed < r_fixed) {
+                const uint8_t alpha = (uint8_t)(((r_fixed - (int32_t)dist_fixed) * 255) / aa_edge);
+                gui_module_put_pixel_aa(fb, pitch_pixels, w, h, cx + dx, cy + dy, alpha);
             }
         }
     }
 }
 
-static void draw_smile_face(uint32_t *fb, const uint32_t width, const uint32_t height, const uint32_t pitch_pixels) {
-    const uint32_t color = color_white32;
-
-    const int32_t cx = (int32_t)(width / 2);
-    const int32_t cy = (int32_t)(height / 2);
+static void gui_module_draw_smile_face(uint32_t *fb, const uint32_t width, const uint32_t height, const uint32_t pitch_pixels) {
+    const int32_t screen_cx = (int32_t)(width / 2);
+    const int32_t screen_cy = (int32_t)(height / 2);
 
     const int32_t min_dim = (int32_t)(width < height ? width : height);
-    const int32_t scale = min_dim / 4;
+    const int32_t size = min_dim / 9;
 
-    int32_t thickness = scale / 6;
-    if (thickness < 4) {
-        thickness = 4;
+    int32_t stroke = size * 16 / 100;
+    if (stroke < 3) {
+        stroke = 3;
     }
+    const int32_t half_stroke = stroke / 2;
 
-    const int32_t arc_cx = cx + scale / 6;
-    const int32_t r_outer = scale;
-    const int32_t r_inner = r_outer - thickness;
-    const int32_t r_outer2 = r_outer * r_outer;
-    const int32_t r_inner2 = r_inner * r_inner;
-    const int32_t max_dx = -r_outer / 5;
+    const int32_t arc_r = size * 72 / 100;
+    const int32_t limit_x = (arc_r * 574) / 1000;
+    const int32_t limit_y = (arc_r * 819) / 1000;
 
-    for (int32_t dy = -r_outer; dy <= r_outer; dy++) {
-        for (int32_t dx = -r_outer; dx <= max_dx; dx++) {
-            const int32_t dist2 = dx * dx + dy * dy;
-            if (dist2 <= r_outer2 && dist2 >= r_inner2) {
-                put_pixel(fb, pitch_pixels, width, height, arc_cx + dx, cy + dy, color);
+    const int32_t eye_dist_from_arc_center = size * 12 / 100;
+    const int32_t eye_y_offset = size * 36 / 100;
+    const int32_t eye_r = stroke * 68 / 100;
+
+    const int32_t left_edge = -(arc_r + half_stroke);
+    const int32_t right_edge = eye_dist_from_arc_center + eye_r;
+    const int32_t optical_shift_x = size * 14 / 100;
+    const int32_t arc_cx = screen_cx - (left_edge + right_edge) / 2 + optical_shift_x;
+
+    const int32_t bound = arc_r + stroke + 2;
+    const int32_t r_fixed = arc_r * 256;
+    const int32_t half_stroke_fixed = half_stroke * 256;
+    const int32_t aa_edge = 256;
+
+    for (int32_t dy = -bound; dy <= bound; dy++) {
+        for (int32_t dx = -bound; dx <= 0; dx++) {
+            const int32_t abs_dy = dy < 0 ? -dy : dy;
+            const int32_t abs_dx = -dx;
+            if (abs_dx * 819 < abs_dy * 574) {
+                continue;
+            }
+
+            const uint32_t dist_fixed = isqrt32((uint32_t)(dx * dx + dy * dy) * 65536U);
+            int32_t diff = (int32_t)dist_fixed - r_fixed;
+            if (diff < 0) {
+                diff = -diff;
+            }
+
+            if (diff <= half_stroke_fixed - aa_edge) {
+                gui_module_put_pixel_aa(fb, pitch_pixels, width, height, arc_cx + dx, screen_cy + dy, 255);
+            }
+            else if (diff < half_stroke_fixed) {
+                const uint8_t alpha = (uint8_t)(((half_stroke_fixed - diff) * 255) / aa_edge);
+                gui_module_put_pixel_aa(fb, pitch_pixels, width, height, arc_cx + dx, screen_cy + dy, alpha);
             }
         }
     }
 
-    const int32_t dot_x = cx + scale / 3;
-    const int32_t dot_offset_y = scale * 4 / 10;
-    int32_t dot_radius = thickness * 6 / 10;
-    if (dot_radius < 3) {
-        dot_radius = 3;
-    }
+    gui_module_draw_aa_circle(fb, pitch_pixels, width, height, arc_cx - limit_x, screen_cy - limit_y, half_stroke);
+    gui_module_draw_aa_circle(fb, pitch_pixels, width, height, arc_cx - limit_x, screen_cy + limit_y, half_stroke);
 
-    draw_filled_circle(fb, pitch_pixels, width, height, dot_x, cy - dot_offset_y, dot_radius, color);
-    draw_filled_circle(fb, pitch_pixels, width, height, dot_x, cy + dot_offset_y, dot_radius, color);
+    const int32_t eye_x = arc_cx + eye_dist_from_arc_center;
+    gui_module_draw_aa_circle(fb, pitch_pixels, width, height, eye_x, screen_cy - eye_y_offset, eye_r);
+    gui_module_draw_aa_circle(fb, pitch_pixels, width, height, eye_x, screen_cy + eye_y_offset, eye_r);
 }
 
 
 static void gui_module_draw_screen() {
     graphics_module_clear_screen(color_black32);
-    draw_smile_face(graphics_module_get_buffer(), graphics_module_fb_width(), graphics_module_fb_height(), graphics_module_fb_pitch());
+    gui_module_draw_smile_face(graphics_module_get_buffer(), graphics_module_fb_width(), graphics_module_fb_height(), graphics_module_fb_pitch());
     graphics_module_present();
 }
