@@ -9,6 +9,9 @@
 #include "../../../lib/limits.h"
 
 
+static uint32_t console_tab_tail(const struct console_tab *this) {
+    return this->length > CONSOLE_TAB_BUFFER_SIZE ? this->length - CONSOLE_TAB_BUFFER_SIZE : 0;
+}
 static uint32_t console_tab_max_visible_lines() {
     const uint32_t screen_height = graphics_module_fb_height();
     if (screen_height <= CONSOLE_TAB_PADDING_Y * 2) {
@@ -18,7 +21,6 @@ static uint32_t console_tab_max_visible_lines() {
     const uint32_t lines = (screen_height - CONSOLE_TAB_PADDING_Y * 2) / (DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_Y_SPACE);
     return lines > 0 ? lines : 1;
 }
-
 static uint32_t console_tab_max_visible_line_length() {
     const uint32_t screen_width = graphics_module_fb_width();
     if (screen_width == 0) {
@@ -28,38 +30,14 @@ static uint32_t console_tab_max_visible_line_length() {
         return 1;
     }
 
-    const uint32_t cols = (screen_width - CONSOLE_TAB_PADDING_X * 2) / DEBUG_FONT_SIZE;
+    const uint32_t char_step = DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_X_SPACE;
+    const uint32_t cols = (screen_width - CONSOLE_TAB_PADDING_X * 2) / char_step;
     return cols > 0 ? cols : 1;
 }
 
-static void console_tab_make_space(struct console_tab *this) {
-    if (this->length < CONSOLE_TAB_BUFFER_SIZE) {
-        return;
-    }
-
-    uint32_t drop = CONSOLE_TAB_BUFFER_SIZE / 4;
-    while (drop < this->line_start && this->buffer[drop - 1].c != '\n') {
-        drop++;
-    }
-    if (drop > this->line_start) {
-        drop = this->line_start;
-    }
-    if (drop == 0) {
-        this->length = 0;
-        this->cursor_x = 0;
-        return;
-    }
-
-    this->length -= drop;
-    for (uint32_t i = 0; i < this->length; i++) {
-        this->buffer[i] = this->buffer[i + drop];
-    }
-    this->line_start -= drop;
-}
 
 static void console_tab_append_char(struct console_tab *this, const char c, const uint8_t color) {
-    console_tab_make_space(this);
-    this->buffer[this->length] = (struct console_char){
+    this->buffer[this->length % CONSOLE_TAB_BUFFER_SIZE] = (struct console_char){
         .c = c,
         .color = color
     };
@@ -82,7 +60,6 @@ static void console_tab_draw_debug_char(const uint32_t x, const uint32_t y, cons
         return;
     }
 
-
     if (x + DEBUG_FONT_SIZE > fb_width || y + DEBUG_FONT_SIZE > fb_height) {
         return;
     }
@@ -103,11 +80,12 @@ static void console_tab_draw_debug_char(const uint32_t x, const uint32_t y, cons
 
 void console_tab_present(const struct console_tab *this, const uint32_t bg_color) {
     const uint32_t visible_limit = console_tab_max_visible_lines();
-    uint32_t first_visible = 0;
+    const uint32_t tail = console_tab_tail(this);
+    uint32_t first_visible = tail;
     uint32_t lines_found = 0;
 
-    for (uint32_t i = this->length; i > 0; i--) {
-        if (this->buffer[i - 1].c == '\n') {
+    for (uint32_t i = this->length; i > tail; i--) {
+        if (this->buffer[(i - 1) % CONSOLE_TAB_BUFFER_SIZE].c == '\n') {
             lines_found++;
             if (lines_found == visible_limit) {
                 first_visible = i;
@@ -121,13 +99,14 @@ void console_tab_present(const struct console_tab *this, const uint32_t bg_color
     uint32_t line_start = first_visible;
 
     for (uint32_t i = first_visible; i <= this->length; i++) {
-        if (i != this->length && this->buffer[i].c != '\n') {
+        if (i != this->length && this->buffer[i % CONSOLE_TAB_BUFFER_SIZE].c != '\n') {
             continue;
         }
 
         uint32_t draw_x = CONSOLE_TAB_PADDING_X;
         for (uint32_t j = line_start; j < i; j++) {
-            console_tab_draw_debug_char(draw_x, draw_y, this->buffer[j].c, color32_from_color8(this->buffer[j].color));
+            const struct console_char ch = this->buffer[j % CONSOLE_TAB_BUFFER_SIZE];
+            console_tab_draw_debug_char(draw_x, draw_y, ch.c, color32_from_color8(ch.color));
             draw_x += DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_X_SPACE;
         }
 
@@ -152,7 +131,9 @@ void console_tab_put_char(struct console_tab *this, const char c, const uint8_t 
         return;
     }
     if (c == '\r') {
-        this->length = this->line_start;
+        if (this->line_start >= console_tab_tail(this)) {
+            this->length = this->line_start;
+        }
         this->cursor_x = 0;
         return;
     }
@@ -163,6 +144,7 @@ void console_tab_put_char(struct console_tab *this, const char c, const uint8_t 
     console_tab_append_char(this, c, color);
     this->cursor_x++;
 }
+
 
 struct console_tab_fmt_put_char_context {
     struct console_tab *tab;
