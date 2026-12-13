@@ -10,12 +10,12 @@
 
 
 
-const struct module_vtable logger_module_vtable = {
-    .name = "logger",
+const struct core_module_vtable logger_module_vtable = {
+    .base.name = "logger",
     MODULE_DEPS(&console_module)
 };
 struct logger_module {
-    struct module base;
+    struct core_module base;
 } logger_module;
 
 void logger_module_log(const uint8_t color, const char *fmt, ...) {

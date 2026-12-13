@@ -8,25 +8,25 @@
 #include "../../../core/engine.h"
 
 
-static void power_module_on_start();
-static void power_module_on_stop();
-const struct module_vtable power_module_vtable = {
-    .name = "power",
-    .on_start = power_module_on_start,
-    .on_stop = power_module_on_stop,
+static void power_module_on_create();
+static void power_module_on_destroy();
+const struct user_module_vtable power_module_vtable = {
+    .base.name = "power",
+    .base.on_create = power_module_on_create,
+    .base.on_destroy = power_module_on_destroy,
     MODULE_DEPS(&keyboard_module)
 };
 struct power_module {
-    struct module base;
+    struct user_module base;
 } power_module;
 
 
 static void power_module_handle_key_pressed(void *listener, void *context);
 
-static void power_module_on_start() {
+static void power_module_on_create() {
     keyboard_module_key_pressed_subscribe(&power_module, power_module_handle_key_pressed);
 }
-static void power_module_on_stop() {
+static void power_module_on_destroy() {
     keyboard_module_key_pressed_unsubscribe(&power_module);
 }
 

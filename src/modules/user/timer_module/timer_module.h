@@ -5,10 +5,10 @@
 #ifndef SIMPLEOS_TIMER_MODULE_H
 #define SIMPLEOS_TIMER_MODULE_H
 
-#include "../../module.h"
+#include "../../user_module.h"
 #include "../../../lib/types.h"
 
-extern const struct module_vtable timer_module_vtable;
+extern const struct user_module_vtable timer_module_vtable;
 extern struct timer_module timer_module;
 
 struct timer_callback_args {

@@ -5,9 +5,9 @@
 #ifndef SIMPLEOS_GUI_MODULE_H
 #define SIMPLEOS_GUI_MODULE_H
 
-#include "../../module.h"
+#include "../../user_module.h"
 
-extern const struct module_vtable gui_module_vtable;
+extern const struct user_module_vtable gui_module_vtable;
 extern struct gui_module gui_module;
 
 #endif //SIMPLEOS_GUI_MODULE_H

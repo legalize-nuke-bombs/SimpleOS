@@ -9,9 +9,8 @@
  * Console is used for low-level logging and must be safe to call even if it`s not ready
 */
 
-#include "../../module.h"
+#include "../../core_module.h"
 #include "../../../lib/types.h"
-#include "../../../lib/limits.h"
 #include "../../../lib/string.h"
 
 
@@ -20,7 +19,7 @@
 #define CONSOLE_MODULE_TABS_NUM 8
 
 
-extern const struct module_vtable console_module_vtable;
+extern const struct core_module_vtable console_module_vtable;
 extern struct console_module console_module;
 
 

@@ -1,25 +1,20 @@
 #include "keyboard_module.h"
 #include "../../../lib/saction.h"
-#include "../../core/interruption_handler_module/interruption_handler_module.h"
 #include "../pic_module/pic_module.h"
 
 
 static void keyboard_module_on_create();
 static void keyboard_module_on_destroy();
-static void keyboard_module_on_start();
-static void keyboard_module_on_stop();
-const struct module_vtable keyboard_module_vtable = {
-    .name = "keyboard",
-    .on_create = keyboard_module_on_create,
-    .on_destroy = keyboard_module_on_destroy,
-    .on_start = keyboard_module_on_start,
-    .on_stop = keyboard_module_on_stop,
+const struct user_module_vtable keyboard_module_vtable = {
+    .base.name = "keyboard",
+    .base.on_create = keyboard_module_on_create,
+    .base.on_destroy = keyboard_module_on_destroy,
     MODULE_DEPS(&pic_module)
 };
 
 
 struct keyboard_module {
-    struct module base;
+    struct user_module base;
     bool is_key_pressed[PIC_KEY_CODES_NUM];
     struct saction on_key_pressed;
     struct saction on_key_released;
@@ -27,25 +22,22 @@ struct keyboard_module {
 } keyboard_module;
 
 
+static void keyboard_module_handle_pic_input(void *listener, void *context);
 static void keyboard_module_on_create() {
     saction_create(&keyboard_module.on_key_pressed);
     saction_create(&keyboard_module.on_key_released);
     saction_create(&keyboard_module.on_key_event);
+
+    pic_module_keyboard_input_subscribe(&keyboard_module, keyboard_module_handle_pic_input);
 }
 static void keyboard_module_on_destroy() {
+    pic_module_keyboard_input_unsubscribe(&keyboard_module);
+
     saction_destroy(&keyboard_module.on_key_event);
     saction_destroy(&keyboard_module.on_key_released);
     saction_destroy(&keyboard_module.on_key_pressed);
 }
 
-
-static void keyboard_module_handle_pic_input(void *listener, void *context);
-static void keyboard_module_on_start() {
-    pic_module_keyboard_input_subscribe(&keyboard_module, keyboard_module_handle_pic_input);
-}
-static void keyboard_module_on_stop() {
-    pic_module_keyboard_input_unsubscribe(&keyboard_module);
-}
 
 
 

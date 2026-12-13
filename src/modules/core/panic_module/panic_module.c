@@ -8,12 +8,12 @@
 #include "../../../lib/colors.h"
 #include "../../../lib/cpu.h"
 
-const struct module_vtable panic_module_vtable = {
-    .name = "panic",
+const struct core_module_vtable panic_module_vtable = {
+    .base.name = "panic",
     MODULE_DEPS(&logger_module)
 };
 struct panic_module {
-    struct module base;
+    struct core_module base;
 } panic_module;
 
 

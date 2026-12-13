@@ -7,13 +7,13 @@
 
 static void filesystem_module_on_create();
 static void filesystem_module_on_destroy();
-const struct module_vtable filesystem_module_vtable = {
-    .name = "filesystem",
-    .on_create = filesystem_module_on_create,
-    .on_destroy = filesystem_module_on_destroy
+const struct user_module_vtable filesystem_module_vtable = {
+    .base.name = "filesystem",
+    .base.on_create = filesystem_module_on_create,
+    .base.on_destroy = filesystem_module_on_destroy
 };
 struct filesystem_module {
-    struct module base;
+    struct user_module base;
 } filesystem_module;
 
 

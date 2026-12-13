@@ -8,16 +8,16 @@
 #include "../../../lib/colors.h"
 
 
-static void gui_module_on_start();
-static void gui_module_on_stop();
-const struct module_vtable gui_module_vtable = {
-    .name = "gui",
-    .on_start = gui_module_on_start,
-    .on_stop = gui_module_on_stop,
+static void gui_module_on_create();
+static void gui_module_on_destroy();
+const struct user_module_vtable gui_module_vtable = {
+    .base.name = "gui",
+    .base.on_create = gui_module_on_create,
+    .base.on_destroy = gui_module_on_destroy,
     MODULE_DEPS(&hgraphics_module)
 };
 struct gui_module {
-    struct module base;
+    struct user_module base;
     bool graphics_available;
 } gui_module;
 
@@ -32,10 +32,10 @@ static void gui_module_on_graphics_revoke() {
     gui_module.graphics_available = false;
 }
 
-static void gui_module_on_start() {
+static void gui_module_on_create() {
     graphics_module_reserve(&gui_module, gpriority_gui, gui_module_on_graphics_available, gui_module_on_graphics_revoke);
 }
-static void gui_module_on_stop() {
+static void gui_module_on_destroy() {
     graphics_module_release(&gui_module);
 }
 

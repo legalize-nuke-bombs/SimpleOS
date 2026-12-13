@@ -8,13 +8,13 @@
 
 
 
-const struct module_vtable console_module_vtable = {
-    .name = "console",
+const struct core_module_vtable console_module_vtable = {
+    .base.name = "console",
     MODULE_DEPS(&graphics_module)
 };
 
 struct console_module {
-    struct module base;
+    struct core_module base;
     struct console_tab tabs[CONSOLE_MODULE_TABS_NUM];
     uint16_t current_tab;
     uint32_t bg_color;

@@ -86,6 +86,10 @@ add_executable(SimpleOS
         src/modules/user/hgraphics_module/hgraphics_module.c
         src/modules/user/gui_module/gui_module.h
         src/modules/user/gui_module/gui_module.c
+        src/modules/core_module.h
+        src/modules/core_module.c
+        src/modules/user_module.h
+        src/modules/user_module.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE GNU_EFI_USE_MS_ABI)

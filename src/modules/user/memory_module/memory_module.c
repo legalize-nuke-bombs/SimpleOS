@@ -17,15 +17,15 @@
 #define USABLE_REGIONS_MAX_NUM (1024)
 
 
-static void memory_module_on_start();
-static void memory_module_on_stop();
-const struct module_vtable memory_module_vtable = {
-    .name = "memory",
-    .on_start = memory_module_on_start,
-    .on_stop = memory_module_on_stop
+static void memory_module_on_create();
+static void memory_module_on_destroy();
+const struct user_module_vtable memory_module_vtable = {
+    .base.name = "memory",
+    .base.on_create = memory_module_on_create,
+    .base.on_destroy = memory_module_on_destroy
 };
 struct memory_module {
-    struct module base;
+    struct user_module base;
 
     mpages_table uregions[USABLE_REGIONS_MAX_NUM];
     uint64_t uregions_num;
@@ -36,10 +36,10 @@ struct memory_module {
 
 
 static void memory_module_parse_memory_map();
-static void memory_module_on_start() {
+static void memory_module_on_create() {
     memory_module_parse_memory_map();
 }
-static void memory_module_on_stop() {
+static void memory_module_on_destroy() {
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
         mpages_table_destroy(&memory_module.uregions[i]);
     }
@@ -49,7 +49,7 @@ static void memory_module_on_stop() {
     else {
         char buffer[1024];
         snprintf(buffer, sizeof(buffer), "Memory leak detected\nAllocated: %llu pages\nReleased: %llu pages", memory_module.allocated_pages, memory_module.released_pages);
-        PANIC(memory_module_vtable.name, buffer);
+        PANIC(memory_module_vtable.base.name, buffer);
     }
 }
 
@@ -63,9 +63,9 @@ static int32_t memory_module_uregions_comparator(const void *a, const void *b) {
 static void memory_module_parse_memory_map() {
     const struct memory_map *map = &engine_get_runtime_context()->memory_map;
 
-    if (map->size > MEMORY_MAP_BUFFER_SIZE) { PANIC(memory_module_vtable.name, "Memory map overflow"); return; }
-    if (map->descriptor_size == 0) { PANIC(memory_module_vtable.name, "Memory map descriptor size is zero"); return; }
-    if (map->descriptor_size < sizeof(EFI_MEMORY_DESCRIPTOR)) { PANIC(memory_module_vtable.name, "Memory map descriptor size is unexpectedly small"); return;}
+    if (map->size > MEMORY_MAP_BUFFER_SIZE) { PANIC(memory_module_vtable.base.name, "Memory map overflow"); return; }
+    if (map->descriptor_size == 0) { PANIC(memory_module_vtable.base.name, "Memory map descriptor size is zero"); return; }
+    if (map->descriptor_size < sizeof(EFI_MEMORY_DESCRIPTOR)) { PANIC(memory_module_vtable.base.name, "Memory map descriptor size is unexpectedly small"); return;}
 
     for (uint64_t i = 0; i + map->descriptor_size <= map->size; i += map->descriptor_size) {
         EFI_MEMORY_DESCRIPTOR descriptor;
@@ -84,7 +84,7 @@ static void memory_module_parse_memory_map() {
         memory_module.uregions_num++;
     }
 
-    if (memory_module.uregions_num == 0) {PANIC(memory_module_vtable.name, "No usable memory regions"); return;}
+    if (memory_module.uregions_num == 0) {PANIC(memory_module_vtable.base.name, "No usable memory regions"); return;}
 
     qsort(memory_module.uregions, memory_module.uregions_num, sizeof(mpages_table), memory_module_uregions_comparator);
 

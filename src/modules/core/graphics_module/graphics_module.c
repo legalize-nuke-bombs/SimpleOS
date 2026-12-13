@@ -15,13 +15,13 @@
 
 static void graphics_module_on_create();
 static void graphics_module_on_destroy();
-const struct module_vtable graphics_module_vtable = {
-    .name = "graphics",
-    .on_create = graphics_module_on_create,
-    .on_destroy = graphics_module_on_destroy
+const struct core_module_vtable graphics_module_vtable = {
+    .base.name = "graphics",
+    .base.on_create = graphics_module_on_create,
+    .base.on_destroy = graphics_module_on_destroy
 };
 struct graphics_module {
-    struct module base;
+    struct core_module base;
     EFI_GRAPHICS_OUTPUT_PROTOCOL* graphics_output;
 
     uint32_t *fb;

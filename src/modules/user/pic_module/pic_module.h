@@ -5,12 +5,12 @@
 #ifndef SIMPLEOS_PIC_MODULE_H
 #define SIMPLEOS_PIC_MODULE_H
 
-#include "../../module.h"
+#include "../../user_module.h"
 #include "../../../lib/types.h"
 #include "pic_key_code.h"
 
 
-extern const struct module_vtable pic_module_vtable;
+extern const struct user_module_vtable pic_module_vtable;
 extern struct pic_module pic_module;
 
 struct pic_timer_callback_args {
