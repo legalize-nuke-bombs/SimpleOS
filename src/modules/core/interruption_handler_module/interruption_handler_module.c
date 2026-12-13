@@ -296,7 +296,7 @@ static void interruption_handler_module_on_stop();
 static void interruption_handler_handle(enum interruption_code code, bool has_error_code, uint64_t error_code);
 
 const struct module_vtable interruption_handler_module_vtable = {
-    .name = "interruptions_handler",
+    .name = "interruption_handler",
     .on_create = interruption_handler_module_on_create,
     .on_destroy = interruption_handler_module_on_destroy,
     .on_start = interruption_handler_module_on_start,
