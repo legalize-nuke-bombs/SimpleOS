@@ -56,12 +56,13 @@ void* mpages_table_reserve_pages(const mpages_table *this, const uint64_t pages_
 const void* mpages_table_empty_pages(const mpages_table *this, const uint64_t pages_num) {
     return mpages_table_find_empty_pages(this, pages_num, false);
 }
-void mpages_table_free_pages(const mpages_table *this, void *buffer, const uint64_t pages_num) {
+bool mpages_table_free_pages(const mpages_table *this, void *buffer, const uint64_t pages_num) {
     const uint64_t start = ((uint64_t)buffer - (uint64_t)this->bitmap.data) / MPAGE_SIZE;
     if (start < this->paged_size || pages_num > this->pages_num - start) {
-        return;
+        return false;
     }
     bitmap_set_range(&this->bitmap, start, start + pages_num, false);
+    return true;
 }
 
 

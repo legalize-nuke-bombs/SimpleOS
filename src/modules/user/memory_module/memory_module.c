@@ -11,6 +11,7 @@
 #include "../../core/panic_module/panic_module.h"
 #include "../../../lib/algorithms.h"
 #include "mpages_table.h"
+#include "../../../lib/string.h"
 
 
 #define USABLE_REGIONS_MAX_NUM (1024)
@@ -28,6 +29,9 @@ struct memory_module {
 
     mpages_table uregions[USABLE_REGIONS_MAX_NUM];
     uint64_t uregions_num;
+
+    uint64_t allocated_pages;
+    uint64_t released_pages;
 } memory_module;
 
 
@@ -38,6 +42,14 @@ static void memory_module_on_start() {
 static void memory_module_on_stop() {
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
         mpages_table_destroy(&memory_module.uregions[i]);
+    }
+    if (memory_module.allocated_pages == memory_module.released_pages) {
+        LOG(INFO, "Memory module stopped with no leaks detected (allocated %llu pages, released %llu pages)", memory_module.allocated_pages, memory_module.released_pages);
+    }
+    else {
+        char buffer[1024];
+        snprintf(buffer, sizeof(buffer), "Memory leak detected\nAllocated: %llu pages\nReleased: %llu pages", memory_module.allocated_pages, memory_module.released_pages);
+        PANIC(memory_module_vtable.name, buffer);
     }
 }
 
@@ -92,6 +104,7 @@ void* memory_module_reserve_pages(const uint64_t pages_num) {
         const mpages_table *mpages = &memory_module.uregions[i];
         void *ptr = mpages_table_reserve_pages(mpages, pages_num);
         if (ptr) {
+            memory_module.allocated_pages += pages_num;
             return ptr;
         }
     }
@@ -110,9 +123,9 @@ const void* memory_module_empty_pages(const uint64_t pages_num) {
     }
     return NULL;
 }
-void memory_module_free_pages(void *ptr, const uint64_t pages_num) {
+bool memory_module_free_pages(void *ptr, const uint64_t pages_num) {
     if (memory_module.uregions_num == 0 || ptr == NULL || pages_num == 0) {
-        return;
+        return false;
     }
     const uint64_t addr = (uint64_t)ptr;
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
@@ -120,8 +133,12 @@ void memory_module_free_pages(void *ptr, const uint64_t pages_num) {
         const uint64_t mpages_begin = mpages_table_begin(mpages);
         const uint64_t mpages_end = mpages_table_begin(mpages) + mpages_table_size(mpages);
         if (addr >= mpages_begin && addr < mpages_end) {
-            mpages_table_free_pages(mpages, ptr, pages_num);
-            return;
+            if (mpages_table_free_pages(mpages, ptr, pages_num)) {
+                memory_module.released_pages += pages_num;
+                return true;
+            }
+            return false;
         }
     }
+    return false;
 }
