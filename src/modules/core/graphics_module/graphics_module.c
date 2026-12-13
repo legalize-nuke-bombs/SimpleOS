@@ -8,8 +8,16 @@
 #include "debug_font.h"
 #include "../../../lib/memory.h"
 #include "../logger_module/logger_module.h"
-#include "../../user/memory_module/memory_module.h"
-#include "../../user/memory_module/mpage.h"
+#include "../../../lib/algorithms.h"
+
+
+struct gbooking {
+    const void *client;
+    uint32_t priority;
+    void (*on_available)();
+    void (*on_revoke)();
+};
+#define MAX_GBOOKINGS_NUM 8
 
 
 static void graphics_module_on_create();
@@ -31,10 +39,13 @@ struct graphics_module {
     uint64_t fb_size;
 
     uint32_t *bb;
+
+    struct gbooking bookings[MAX_GBOOKINGS_NUM];
+    uint32_t bookings_num;
 } graphics_module;
 
 
-static uint32_t* graphics_module_get_buffer() {
+uint32_t* graphics_module_get_buffer() {
     return graphics_module.bb ? graphics_module.bb : graphics_module.fb;
 }
 
@@ -146,5 +157,69 @@ void graphics_module_setup_bb(uint32_t *bb) {
 void graphics_module_drop_bb(const uint32_t *bb) {
     if (graphics_module.bb == bb) {
         graphics_module.bb = NULL;
+    }
+}
+
+static int32_t graphics_module_cmp_bookings(const void *a, const void *b) {
+    const uint32_t first_p = ((struct gbooking*)a)->priority;
+    const uint32_t second_p = ((struct gbooking*)b)->priority;
+    return (first_p < second_p) ? 1 : ((first_p > second_p) ? -1 : 0);
+}
+void graphics_module_reserve(const void *client, const enum gpriority priority, void (*on_available)(), void (*on_revoke)()) {
+    if (graphics_module.bookings_num >= MAX_GBOOKINGS_NUM) {
+        return;
+    }
+    for (uint32_t i = 0; i < graphics_module.bookings_num; i++) {
+        if (graphics_module.bookings[i].client == client) {
+            return;
+        }
+    }
+
+    const struct gbooking prev_active = graphics_module.bookings_num > 0 ? graphics_module.bookings[0] : (struct gbooking){0};
+
+    graphics_module.bookings[graphics_module.bookings_num++] = (struct gbooking) {
+        .client = client,
+        .priority = priority,
+        .on_available = on_available,
+        .on_revoke = on_revoke
+    };
+    qsort(graphics_module.bookings, graphics_module.bookings_num, sizeof(struct gbooking), graphics_module_cmp_bookings);
+
+    if (graphics_module.bookings[0].client == prev_active.client) {
+        return;
+    }
+    if (prev_active.client) {
+        prev_active.on_revoke();
+    }
+    graphics_module.bookings[0].on_available();
+}
+
+void graphics_module_release(const void *client) {
+    uint32_t idx = graphics_module.bookings_num;
+    for (uint32_t i = 0; i < graphics_module.bookings_num; i++) {
+        if (graphics_module.bookings[i].client == client) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx == graphics_module.bookings_num) {
+        return;
+    }
+
+    const struct gbooking target = graphics_module.bookings[idx];
+
+    for (uint32_t i = idx; i + 1 < graphics_module.bookings_num; i++) {
+        graphics_module.bookings[i] = graphics_module.bookings[i + 1];
+    }
+    graphics_module.bookings_num--;
+
+    if (idx != 0) {
+        return;
+    }
+
+    target.on_revoke();
+
+    if (graphics_module.bookings_num > 0) {
+        graphics_module.bookings[0].on_available();
     }
 }

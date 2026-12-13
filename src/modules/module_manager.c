@@ -15,6 +15,7 @@
 #include "user/keyboard_module/keyboard_module.h"
 #include "user/random_module/random_module.h"
 #include "user/console_tab_switcher_module/console_tab_switcher_module.h"
+#include "user/gui_module/gui_module.h"
 #include "user/hgraphics_module/hgraphics_module.h"
 #include "user/memory_module/memory_module.h"
 #include "user/pic_module/pic_module.h"
@@ -115,6 +116,7 @@ static void module_manager_register_core() {
     module_manager_reg_core(&panic_module, &panic_module_vtable);
 }
 static void module_manager_register_user() {
+    module_manager_reg_user(&gui_module, &gui_module_vtable);
     module_manager_reg_user(&memory_module, &memory_module_vtable);
     module_manager_reg_user(&pic_module, &pic_module_vtable);
     module_manager_reg_user(&keyboard_module, &keyboard_module_vtable);
