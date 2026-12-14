@@ -75,7 +75,7 @@ static void memory_module_parse_memory_map() {
             continue;
         }
         if (memory_module.uregions_num >= USABLE_REGIONS_MAX_NUM) {
-            LOG(ERROR, "Memory usable regions array overflow. Region %llu with %llu pages will be skipped", descriptor.PhysicalStart, descriptor.NumberOfPages);
+            LOG(WARN, "Memory usable regions array overflow. Region %llu with %llu pages will be skipped", descriptor.PhysicalStart, descriptor.NumberOfPages);
             continue;
         }
         if (!mpages_table_try_create(&memory_module.uregions[memory_module.uregions_num], (void*)descriptor.PhysicalStart, descriptor.NumberOfPages)) {
