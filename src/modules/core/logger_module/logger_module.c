@@ -31,8 +31,7 @@ void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
     switch (level) {
         case INFO:    name = "INFO";    color = color_gray8;    break;
         case WARN:    name = "WARN";    color = color_yellow8;  break;
-        case ERROR:   name = "ERROR";   color = color_red8;     break;
-        default:      name = "UNKNOWN"; color = color_magenta8; break;
+        default:      name = "UNKNOWN"; color = color_yellow8; break;
     }
 
     const uint16_t name_len = (uint16_t)strlen(name);
