@@ -148,7 +148,7 @@ static void gui_module_draw_smile_face(uint32_t *fb, const uint32_t width, const
 
 
 static void gui_module_draw_screen() {
-    graphics_module_clear_screen(color_black32);
-    gui_module_draw_smile_face(graphics_module_get_buffer(), graphics_module_fb_width(), graphics_module_fb_height(), graphics_module_fb_pitch());
-    graphics_module_present();
+    graphics_module_clear_screen(&gui_module, color_black32);
+    gui_module_draw_smile_face(graphics_module_get_current_buffer(&gui_module), graphics_module_fb_width(), graphics_module_fb_height(), graphics_module_fb_pitch());
+    graphics_module_present(&gui_module);
 }

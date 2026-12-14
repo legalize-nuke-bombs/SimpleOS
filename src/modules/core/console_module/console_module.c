@@ -68,7 +68,7 @@ void console_module_flush(const uint16_t tab) {
     if (!console_module_real_tab(tab) || console_module.current_tab != tab || !console_module.graphics_available) {
         return;
     }
-    console_tab_present(&console_module.tabs[tab], console_module.bg_color);
+    console_tab_present(&console_module.tabs[tab], &console_module, console_module.bg_color);
 }
 
 void console_module_put_char(const uint16_t tab, const char c, const uint8_t color) {
