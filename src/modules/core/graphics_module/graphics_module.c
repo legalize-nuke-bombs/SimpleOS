@@ -8,8 +8,11 @@
 #include "../../../lib/memory.h"
 #include "../logger_module/logger_module.h"
 #include "gbooking.h"
+#include "../panic_module/panic_module.h"
 
 
+
+// GBooking is not real protection, but convenient resource sharing system among kernel ring0 modules
 #define MAX_GBOOKINGS_NUM 8
 
 
@@ -65,21 +68,40 @@ static void graphics_module_on_destroy() {
 
 
 
-void graphics_module_clear_screen(const uint32_t color) {
-    if (!graphics_module.fb) {
+
+static bool graphics_module_validate_client(const void *client) {
+    if (client == NULL) {
+        PANIC(graphics_module_vtable.base.name, "Bad buffer access: passed client is NULL"); return false;
+    }
+    if (graphics_module.bookings_num == 0) {
+        PANIC(graphics_module_vtable.base.name, "Bad buffer access: no bookings"); return false;
+    }
+    if (graphics_module.bookings[0].client != client) {
+        PANIC(graphics_module_vtable.base.name, "Bad buffer access: passed client does not have active booking"); return false;
+    }
+    return true;
+}
+
+
+
+void graphics_module_clear_screen(const void *client, const uint32_t color) {
+    if (!graphics_module_validate_client(client) || !graphics_module.fb) {
         return;
     }
-    memset32(graphics_module_get_buffer(), color, graphics_module.fb_len);
+    memset32(graphics_module_get_current_buffer(client), color, graphics_module.fb_len);
 }
-void graphics_module_present() {
-    if (!graphics_module.fb || !graphics_module.bb) {
+void graphics_module_present(const void *client) {
+    if (!graphics_module_validate_client(client) || !graphics_module.fb || !graphics_module.bb) {
         return;
     }
     memcpy(graphics_module.fb, graphics_module.bb, graphics_module.fb_size);
 }
 
 
-uint32_t* graphics_module_get_buffer() {
+uint32_t* graphics_module_get_current_buffer(const void *client) {
+    if (!graphics_module_validate_client(client) || !graphics_module.fb) {
+        return NULL;
+    }
     return graphics_module.bb ? graphics_module.bb : graphics_module.fb;
 }
 uint32_t graphics_module_fb_width() {

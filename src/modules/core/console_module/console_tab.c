@@ -50,12 +50,7 @@ static void console_tab_newline(struct console_tab *this) {
     this->cursor_x = 0;
 }
 
-static void console_tab_draw_debug_char(const uint32_t x, const uint32_t y, const char c, const uint32_t color) {
-    uint32_t *buffer = graphics_module_get_buffer();
-    const uint32_t fb_width = graphics_module_fb_width();
-    const uint32_t fb_height = graphics_module_fb_height();
-    const uint32_t fb_pitch = graphics_module_fb_pitch();
-
+static void console_tab_draw_debug_char(uint32_t *buffer, const uint32_t fb_width, const uint32_t fb_height, const uint32_t fb_pitch, const uint32_t x, const uint32_t y, const char c, const uint32_t color) {
     if (!buffer || c < 32 || c > 126) {
         return;
     }
@@ -78,7 +73,12 @@ static void console_tab_draw_debug_char(const uint32_t x, const uint32_t y, cons
     }
 }
 
-void console_tab_present(const struct console_tab *this, const uint32_t bg_color) {
+void console_tab_present(const struct console_tab *this, const void *client, const uint32_t bg_color) {
+    uint32_t *buffer = graphics_module_get_current_buffer(client);
+    const uint32_t fb_width = graphics_module_fb_width();
+    const uint32_t fb_height = graphics_module_fb_height();
+    const uint32_t fb_pitch = graphics_module_fb_pitch();
+
     const uint32_t visible_limit = console_tab_max_visible_lines();
     const uint32_t tail = console_tab_tail(this);
     uint32_t first_visible = tail;
@@ -94,7 +94,7 @@ void console_tab_present(const struct console_tab *this, const uint32_t bg_color
         }
     }
 
-    graphics_module_clear_screen(bg_color);
+    graphics_module_clear_screen(client, bg_color);
     uint32_t draw_y = CONSOLE_TAB_PADDING_Y;
     uint32_t line_start = first_visible;
 
@@ -106,7 +106,7 @@ void console_tab_present(const struct console_tab *this, const uint32_t bg_color
         uint32_t draw_x = CONSOLE_TAB_PADDING_X;
         for (uint32_t j = line_start; j < i; j++) {
             const struct console_char ch = this->buffer[j % CONSOLE_TAB_BUFFER_SIZE];
-            console_tab_draw_debug_char(draw_x, draw_y, ch.c, color32_from_color8(ch.color));
+            console_tab_draw_debug_char(buffer, fb_width, fb_height, fb_pitch, draw_x, draw_y, ch.c, color32_from_color8(ch.color));
             draw_x += DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_X_SPACE;
         }
 
@@ -114,7 +114,7 @@ void console_tab_present(const struct console_tab *this, const uint32_t bg_color
         line_start = i + 1;
     }
 
-    graphics_module_present();
+    graphics_module_present(client);
 }
 
 void console_tab_clear(struct console_tab *this) {

@@ -16,10 +16,10 @@
 extern const struct core_module_vtable graphics_module_vtable;
 extern struct graphics_module graphics_module;
 
-void graphics_module_clear_screen(uint32_t color);;
-void graphics_module_present();
+void graphics_module_clear_screen(const void *client, uint32_t color);
+void graphics_module_present(const void *client);
 
-uint32_t* graphics_module_get_buffer();
+uint32_t* graphics_module_get_current_buffer(const void *client);
 uint32_t graphics_module_fb_width();
 uint32_t graphics_module_fb_height();
 uint32_t graphics_module_fb_pitch();
