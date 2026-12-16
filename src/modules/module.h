@@ -13,6 +13,8 @@ struct module_vtable {
     uint32_t deps_count;
     void (*on_create)();
     void (*on_destroy)();
+    void (*on_start)();
+    void (*on_stop)();
 };
 
 #define MODULE_DEPS(...) \
@@ -25,6 +27,9 @@ struct module {
 
 void module_create(struct module *this, const struct module_vtable *vtable);
 void module_destroy(const struct module *this);
+
+void module_start(const struct module *this);
+void module_stop(const struct module *this);
 
 const char* module_get_name(const struct module *this);
 
