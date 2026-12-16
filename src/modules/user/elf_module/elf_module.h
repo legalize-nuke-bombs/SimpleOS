@@ -6,7 +6,7 @@
 #define SIMPLEOS_ELF_MODULE_H
 
 #include "../../user_module.h"
-#include "elf_status.h"
+#include "libelf/elf.h"
 
 extern const struct user_module_vtable elf_module_vtable;
 extern struct elf_module elf_module;
