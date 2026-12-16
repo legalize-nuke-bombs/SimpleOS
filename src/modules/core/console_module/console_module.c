@@ -122,7 +122,7 @@ static bool API console_module_api_print(const uint64_t pid, const uint64_t tab,
     return true;
 }
 static bool API console_module_api_flush(const uint64_t pid, const uint64_t tab) {
-    if (!console_module_real_tab(tab) || console_tab_has_access(&console_module.tabs[tab], pid)) {
+    if (!console_module_real_tab(tab) || !console_tab_has_access(&console_module.tabs[tab], pid)) {
         return false;
     }
     console_module_flush(tab);
