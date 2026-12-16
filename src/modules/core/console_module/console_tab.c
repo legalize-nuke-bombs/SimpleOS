@@ -7,6 +7,7 @@
 #include "debug_font.h"
 #include "../../../lib/colors.h"
 #include "../../../lib/limits.h"
+#include "../../../lib/memory.h"
 
 
 static uint32_t console_tab_tail(const struct console_tab *this) {
@@ -73,8 +74,8 @@ static void console_tab_draw_debug_char(uint32_t *buffer, const uint32_t fb_widt
     }
 }
 
-void console_tab_present(const struct console_tab *this, const void *client, const uint32_t bg_color) {
-    uint32_t *buffer = graphics_module_get_current_buffer(client);
+void console_tab_present(const struct console_tab *this, const uint32_t bg_color) {
+    uint32_t *buffer = graphics_module_direct_fb();
     const uint32_t fb_width = graphics_module_fb_width();
     const uint32_t fb_height = graphics_module_fb_height();
     const uint32_t fb_pitch = graphics_module_fb_pitch();
@@ -94,7 +95,9 @@ void console_tab_present(const struct console_tab *this, const void *client, con
         }
     }
 
-    graphics_module_clear_screen(client, bg_color);
+    if (buffer) {
+        memset32(buffer, bg_color, graphics_module_fb_len());
+    }
     uint32_t draw_y = CONSOLE_TAB_PADDING_Y;
     uint32_t line_start = first_visible;
 
@@ -113,8 +116,6 @@ void console_tab_present(const struct console_tab *this, const void *client, con
         draw_y += DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_Y_SPACE;
         line_start = i + 1;
     }
-
-    graphics_module_present(client);
 }
 
 void console_tab_clear(struct console_tab *this) {

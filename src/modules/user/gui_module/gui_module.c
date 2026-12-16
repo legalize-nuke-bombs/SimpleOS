@@ -4,9 +4,11 @@
 
 #include "gui_module.h"
 #include "../../core/graphics_module/graphics_module.h"
-#include "../../user/hgraphics_module/hgraphics_module.h"
+#include "../memory_module/memory_module.h"
+#include "../memory_module/mpage.h"
 #include "../../../lib/colors.h"
 #include "../../../lib/math.h"
+#include "../../../lib/memory.h"
 
 
 static void gui_module_on_create();
@@ -15,10 +17,12 @@ const struct user_module_vtable gui_module_vtable = {
     .base.name = "gui",
     .base.on_create = gui_module_on_create,
     .base.on_destroy = gui_module_on_destroy,
-    MODULE_DEPS(&hgraphics_module)
+    MODULE_DEPS(&memory_module)
 };
 struct gui_module {
     struct user_module base;
+    uint32_t *bb;
+    uint64_t bb_paged_size;
     bool graphics_available;
 } gui_module;
 
@@ -34,10 +38,18 @@ static void gui_module_on_graphics_revoke() {
 }
 
 static void gui_module_on_create() {
-    graphics_module_reserve(&gui_module, gpriority_gui, gui_module_on_graphics_available, gui_module_on_graphics_revoke);
+    const uint64_t bb_size = graphics_module_fb_size();
+    gui_module.bb_paged_size = bb_size / MPAGE_SIZE + (bb_size % MPAGE_SIZE > 0);
+    gui_module.bb = memory_module_reserve_pages(gui_module.bb_paged_size);
+    if (gui_module.bb) {
+        graphics_module_reserve(&gui_module, gpriority_gui, gui_module_on_graphics_available, gui_module_on_graphics_revoke);
+    }
 }
 static void gui_module_on_destroy() {
-    graphics_module_release(&gui_module);
+    if (gui_module.bb) {
+        graphics_module_release(&gui_module);
+        memory_module_free_pages(gui_module.bb, gui_module.bb_paged_size);
+    }
 }
 
 
@@ -148,7 +160,11 @@ static void gui_module_draw_smile_face(uint32_t *fb, const uint32_t width, const
 
 
 static void gui_module_draw_screen() {
-    graphics_module_clear_screen(&gui_module, color_black32);
-    gui_module_draw_smile_face(graphics_module_get_current_buffer(&gui_module), graphics_module_fb_width(), graphics_module_fb_height(), graphics_module_fb_pitch());
-    graphics_module_present(&gui_module);
+    if (!gui_module.graphics_available || !gui_module.bb) {
+        return;
+    }
+
+    memset32(gui_module.bb, color_black32, graphics_module_fb_len());
+    gui_module_draw_smile_face(gui_module.bb, graphics_module_fb_width(), graphics_module_fb_height(), graphics_module_fb_pitch());
+    graphics_module_put_pixels(gui_module.bb);
 }

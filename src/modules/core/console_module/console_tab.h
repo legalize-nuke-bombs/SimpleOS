@@ -23,7 +23,7 @@ struct console_tab {
 };
 
 
-void console_tab_present(const struct console_tab *this, const void *client, uint32_t bg_color);
+void console_tab_present(const struct console_tab *this, uint32_t bg_color);
 
 void console_tab_clear(struct console_tab *this);
 

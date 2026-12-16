@@ -20,7 +20,6 @@
 #include "user/console_tab_switcher_module/console_tab_switcher_module.h"
 #include "user/elf_module/elf_module.h"
 #include "user/gui_module/gui_module.h"
-#include "user/hgraphics_module/hgraphics_module.h"
 #include "user/memory_module/memory_module.h"
 #include "user/pic_module/pic_module.h"
 #include "user/power_module/power_module.h"
@@ -131,7 +130,6 @@ static void module_manager_register_user() {
     module_manager_reg_user(&power_module, &power_module_vtable);
     module_manager_reg_user(&random_module, &random_module_vtable);
     module_manager_reg_user(&filesystem_module, &filesystem_module_vtable);
-    module_manager_reg_user(&hgraphics_module, &hgraphics_module_vtable);
     module_manager_reg_user(&elf_module, &elf_module_vtable);
     module_manager_reg_user(&usermode_helper_module, &usermode_helper_module_vtable);
 }
