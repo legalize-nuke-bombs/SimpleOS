@@ -108,7 +108,8 @@ target_compile_options(SimpleOS PRIVATE
 target_link_options(SimpleOS PRIVATE
     -nostdlib
     -Wl,--entry,efi_main
-    -Wl,--subsystem,10
+    $<$<C_COMPILER_ID:GNU>:-Wl,--subsystem,10>
+    $<$<C_COMPILER_ID:Clang>:-Wl,--subsystem,efi_application>
     $<$<CONFIG:Release>:-O2>
 )
 add_definitions(-DPRINTF_DISABLE_SUPPORT_FLOAT -DPRINTF_DISABLE_SUPPORT_EXPONENTIAL -DPRINTF_DISABLE_SUPPORT_PUTCHAR)

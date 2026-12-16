@@ -29,7 +29,7 @@ struct idt_descriptor {
 
 // Each vector needs a distinct raw entry so its number can be passed to the common dispatcher.
 // ERROR_CODE marks exceptions for which the CPU pushes an error code onto the stack.
-// GCC needs the matching function signature to remove that code before the final iretq.
+// The compiler needs the matching function signature to remove that code before the final iretq.
 #define INTERRUPTION_VECTORS(NO_ERROR_CODE, ERROR_CODE) \
     NO_ERROR_CODE(0) \
     NO_ERROR_CODE(1) \
@@ -327,8 +327,8 @@ static void interruption_handler_handle(const enum interruption_code code, const
     custom_handler(&args);
 }
 
-// interrupt makes GCC preserve the machine state and finish with iretq instead of a normal ret.
-// sysv_abi is required here for GCC's interrupt support; calls back into Microsoft-ABI code are generated accordingly.
+// interrupt makes the compiler preserve the machine state and finish with iretq instead of a normal ret.
+// sysv_abi gives raw CPU entries a uniform ABI; calls back into Microsoft-ABI code are generated accordingly.
 #define INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE(code) \
     static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_##code(void *frame) { \
         (void)frame; \
