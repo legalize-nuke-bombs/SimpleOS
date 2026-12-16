@@ -7,6 +7,7 @@
 #include "user_init_loader.h"
 #include "../../../lib/monocypher/monocypher.h"
 #include "../../core/logger_module/logger_module.h"
+#include "modules/user/elf_module/elf_module.h"
 
 
 static void usermode_helper_module_on_start();
@@ -14,7 +15,8 @@ static void usermode_helper_module_on_stop();
 const struct user_module_vtable usermode_helper_module_vtable = {
     .base.name = "usermode_helper",
     .base.on_start = usermode_helper_module_on_start,
-    .base.on_stop = usermode_helper_module_on_stop
+    .base.on_stop = usermode_helper_module_on_stop,
+    MODULE_DEPS(&elf_module)
 };
 struct usermode_helper_module {
     struct user_module base;
