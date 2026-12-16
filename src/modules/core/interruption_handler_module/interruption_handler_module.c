@@ -293,7 +293,7 @@ static void interruption_handler_module_on_create();
 static void interruption_handler_module_on_destroy();
 static void interruption_handler_module_on_start();
 static void interruption_handler_module_on_stop();
-static void interruption_handler_handle(enum interruption_code code, bool has_error_code, uint64_t error_code);
+static void interruption_handler_handle(enum interruption_code code, bool has_error_code, uint64_t error_code, const void *frame);
 
 const struct core_module_vtable interruption_handler_module_vtable = {
     .base.name = "interruption_handler",
@@ -312,11 +312,34 @@ struct interruption_handler_module {
 
 
 // Common dispatch reached by every generated raw entry.
-static void interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code) {
+static void interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code, const void *frame) {
     interruption_handler_module.calls_count[code]++;
     void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
     if (custom_handler == NULL) {
-        PANIC(interruption_handler_module_vtable.base.name, interruption_code_names[code]);
+        const uint64_t *values = frame;
+        // Ring0 exceptions leave RSP immediately after RFLAGS. A privilege change also saves RSP and SS there.
+        const uint64_t rsp = (values[1] & 3) == 0 ? (uint64_t)(values + 3) : values[3];
+
+        char error_details[64] = "";
+        if (has_error_code) {
+            snprintf(error_details, sizeof(error_details), "\nError code: %p", (void*)error_code);
+        }
+
+        char cr2_details[64] = "";
+        if (code == interruption_code_page_fault) {
+            uint64_t cr2;
+            __asm__ volatile("mov %%cr2, %0" : "=r"(cr2));
+            snprintf(cr2_details, sizeof(cr2_details), "\nCR2: %p", (void*)cr2);
+        }
+
+        char details[512];
+        snprintf(details, sizeof(details),
+            "%s\nRIP: %p\nCS: %p\nRFLAGS: %p\nRSP: %p%s%s",
+            interruption_code_names[code],
+            (void*)values[0], (void*)values[1], (void*)values[2], (void*)rsp,
+            error_details, cr2_details
+        );
+        PANIC(interruption_handler_module_vtable.base.name, details);
         return;
     }
     const struct interruption_handler_args args = {
@@ -331,15 +354,13 @@ static void interruption_handler_handle(const enum interruption_code code, const
 // sysv_abi gives raw CPU entries a uniform ABI; calls back into Microsoft-ABI code are generated accordingly.
 #define INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE(code) \
     static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_##code(void *frame) { \
-        (void)frame; \
-        interruption_handler_handle(code, false, 0); \
+        interruption_handler_handle(code, false, 0, frame); \
     }
 
 // With this signature GCC also removes the hardware error code from the stack before iretq.
 #define INTERRUPTION_HANDLER_DEFINE_ERROR_CODE(code) \
     static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_##code(void *frame, unsigned long long error_code) { \
-        (void)frame; \
-        interruption_handler_handle(code, true, error_code); \
+        interruption_handler_handle(code, true, error_code, frame); \
     }
 
 INTERRUPTION_VECTORS(INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE, INTERRUPTION_HANDLER_DEFINE_ERROR_CODE)
