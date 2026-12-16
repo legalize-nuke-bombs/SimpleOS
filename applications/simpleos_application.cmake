@@ -4,7 +4,7 @@ function(simpleos_add_application name)
     target_compile_options(${name} PRIVATE
         --target=x86_64-unknown-elf
         -ffreestanding
-        -fno-pie
+        -fPIE
         -fno-stack-protector
         -mno-stack-arg-probe
         -fno-stack-check
@@ -16,6 +16,7 @@ function(simpleos_add_application name)
     target_link_options(${name} PRIVATE
         --target=x86_64-unknown-elf
         -static
+        -Wl,-pie
         -nostdlib
         -Wl,--entry,_start
     )
