@@ -2,34 +2,24 @@
   "version": 6,
   "configurePresets": [
     {
-      "name": "clang-debug",
-      "displayName": "Clang Debug",
+      "name": "debug",
+      "displayName": "Debug",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/cmake-build-clang-debug",
+      "binaryDir": "${sourceDir}/cmake-build-debug",
       "toolchainFile": "${sourceDir}/cmake/toolchains/llvm-uefi.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
     },
     {
-      "name": "clang-release",
-      "displayName": "Clang Release",
+      "name": "release",
+      "displayName": "Release",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/cmake-build-clang-release",
+      "binaryDir": "${sourceDir}/cmake-build-release",
       "toolchainFile": "${sourceDir}/cmake/toolchains/llvm-uefi.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
-    }
-  ],
-  "buildPresets": [
-    {
-      "name": "clang-debug",
-      "configurePreset": "clang-debug"
-    },
-    {
-      "name": "clang-release",
-      "configurePreset": "clang-release"
     }
   ]
 }
