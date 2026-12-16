@@ -299,8 +299,8 @@ const struct core_module_vtable interruption_handler_module_vtable = {
     .base.name = "interruption_handler",
     .base.on_create = interruption_handler_module_on_create,
     .base.on_destroy = interruption_handler_module_on_destroy,
-    .on_start = interruption_handler_module_on_start,
-    .on_stop = interruption_handler_module_on_stop,
+    .base.on_start = interruption_handler_module_on_start,
+    .base.on_stop = interruption_handler_module_on_stop,
     MODULE_DEPS(&panic_module)
 };
 struct interruption_handler_module {
