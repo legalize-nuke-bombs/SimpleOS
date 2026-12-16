@@ -164,29 +164,29 @@ void console_tab_vprintf(struct console_tab *this, const uint32_t color, const c
 
 
 
-bool console_tab_try_book(struct console_tab *this, const uint64_t client) {
-    if (client == 0) {
+bool console_tab_try_book(struct console_tab *this, const uint64_t owner_pid) {
+    if (owner_pid == 0) {
         return false;
     }
-    if (this->client == 0) {
-        this->client = client;
+    if (this->owner_pid == 0) {
+        this->owner_pid = owner_pid;
         return true;
     }
-    return (this->client == client);
+    return this->owner_pid == owner_pid;
 }
-bool console_tab_try_release(struct console_tab *this, const uint64_t client) {
-    if (client == 0) {
+bool console_tab_try_release(struct console_tab *this, const uint64_t owner_pid) {
+    if (owner_pid == 0) {
         return false;
     }
-    if (this->client == client) {
-        this->client = 0;
+    if (this->owner_pid == owner_pid) {
+        this->owner_pid = 0;
         return true;
     }
     return false;
 }
-bool console_tab_has_access(const struct console_tab *this, const uint64_t client) {
-    if (client == 0) {
+bool console_tab_has_access(const struct console_tab *this, const uint64_t owner_pid) {
+    if (owner_pid == 0) {
         return false;
     }
-    return (this->client == client);
+    return this->owner_pid == owner_pid;
 }

@@ -11,15 +11,14 @@
 #include "core/api_module/api_module.h"
 #include "core/interruption_handler_module/interruption_handler_module.h"
 #include "core/graphics_module/graphics_module.h"
-#include "core/console_module/console_module.h"
+#include "core/display_module/display_module.h"
 #include "core/logger_module/logger_module.h"
 #include "core/panic_module/panic_module.h"
 #include "user/filesystem_module/filesystem_module.h"
 #include "user/keyboard_module/keyboard_module.h"
 #include "user/random_module/random_module.h"
-#include "user/console_tab_switcher_module/console_tab_switcher_module.h"
+#include "user/display_tab_switcher_module/display_tab_switcher_module.h"
 #include "user/elf_module/elf_module.h"
-#include "user/gui_module/gui_module.h"
 #include "user/memory_module/memory_module.h"
 #include "user/pic_module/pic_module.h"
 #include "user/power_module/power_module.h"
@@ -115,18 +114,17 @@ static void module_manager_register_core() {
     module_manager_reg_core(&api_module, &api_module_vtable);
     module_manager_reg_core(&interruption_handler_module, &interruption_handler_module_vtable);
     module_manager_reg_core(&graphics_module, &graphics_module_vtable);
-    module_manager_reg_core(&console_module, &console_module_vtable);
+    module_manager_reg_core(&display_module, &display_module_vtable);
     module_manager_reg_core(&logger_module, &logger_module_vtable);
     module_manager_reg_core(&panic_module, &panic_module_vtable);
 }
 static void module_manager_register_user() {
     LOG(INFO, "Module manager is registering user modules...");
-    module_manager_reg_user(&gui_module, &gui_module_vtable);
     module_manager_reg_user(&memory_module, &memory_module_vtable);
     module_manager_reg_user(&pic_module, &pic_module_vtable);
     module_manager_reg_user(&keyboard_module, &keyboard_module_vtable);
     module_manager_reg_user(&timer_module, &timer_module_vtable);
-    module_manager_reg_user(&console_tab_switcher_module, &console_tab_switcher_module_vtable);
+    module_manager_reg_user(&display_tab_switcher_module, &display_tab_switcher_module_vtable);
     module_manager_reg_user(&power_module, &power_module_vtable);
     module_manager_reg_user(&random_module, &random_module_vtable);
     module_manager_reg_user(&filesystem_module, &filesystem_module_vtable);

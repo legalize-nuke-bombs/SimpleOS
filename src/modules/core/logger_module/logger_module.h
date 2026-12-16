@@ -9,6 +9,8 @@
 #include "logger_level.h"
 #include "../../../lib/types.h"
 
+#define LOGGER_MODULE_DEFAULT_TAB 1
+
 extern const struct core_module_vtable logger_module_vtable;
 extern struct logger_module logger_module;
 

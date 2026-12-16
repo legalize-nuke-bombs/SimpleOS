@@ -12,6 +12,7 @@
 #include "../../../lib/algorithms.h"
 #include "mpages_table.h"
 #include "../../../lib/string.h"
+#include "modules/core/api_module/api_module.h"
 
 
 #define USABLE_REGIONS_MAX_NUM (1024)
@@ -35,11 +36,27 @@ struct memory_module {
 } memory_module;
 
 
+static void* API memory_module_api_reserve_pages(const uint64_t pages_num) {
+    return memory_module_reserve_pages(pages_num);
+}
+static bool API memory_module_api_free_pages(void *ptr, const uint64_t pages_num) {
+    return memory_module_free_pages(ptr, pages_num);
+}
+
+
 static void memory_module_parse_memory_map();
 static void memory_module_on_create() {
     memory_module_parse_memory_map();
+
+    api *api = api_module_get_api();
+    api->memory_reserve_pages = memory_module_api_reserve_pages;
+    api->memory_free_pages = memory_module_api_free_pages;
 }
 static void memory_module_on_destroy() {
+    api *api = api_module_get_api();
+    api->memory_reserve_pages = NULL;
+    api->memory_free_pages = NULL;
+
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
         mpages_table_destroy(&memory_module.uregions[i]);
     }
