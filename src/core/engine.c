@@ -49,7 +49,6 @@ void engine_start() {
     }
     engine.running = true;
     module_manager_start();
-    LOG(INFO, "Engine is ready");
     while (engine.running) {
         cpu_hlt();
     }
