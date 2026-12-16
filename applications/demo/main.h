@@ -1,0 +1,12 @@
+//
+// Created by nikita on 16.12.2026.
+//
+
+#ifndef SIMPLEOS_DEMO_MAIN_H
+#define SIMPLEOS_DEMO_MAIN_H
+
+#include "../../src/kernel.h"
+
+int main(const api *api);
+
+#endif //SIMPLEOS_DEMO_MAIN_H
