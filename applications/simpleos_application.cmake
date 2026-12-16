@@ -1,0 +1,26 @@
+function(simpleos_add_application name)
+    add_executable(${name} ${ARGN})
+
+    target_compile_options(${name} PRIVATE
+        --target=x86_64-unknown-elf
+        -ffreestanding
+        -fno-pie
+        -fno-stack-protector
+        -mno-stack-arg-probe
+        -fno-stack-check
+        -mno-red-zone
+        -mgeneral-regs-only
+        -Wall
+        -Wextra
+    )
+    target_link_options(${name} PRIVATE
+        --target=x86_64-unknown-elf
+        -static
+        -nostdlib
+        -Wl,--entry,_start
+    )
+    set_target_properties(${name} PROPERTIES
+        PREFIX ""
+        SUFFIX ".elf"
+    )
+endfunction()
