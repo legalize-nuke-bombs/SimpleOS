@@ -29,7 +29,8 @@ uint16_t console_module_get_tab();
 void console_module_clear(uint16_t tab);
 void console_module_flush(uint16_t tab);
 
-void console_module_put_char(uint16_t tab, char c, uint8_t color);
-void console_module_vprintf(uint16_t tab, uint8_t color, const char *fmt, va_list args);
+void console_module_put_char(uint16_t tab, char c, uint32_t color);
+void console_module_print(uint16_t tab, uint32_t color, const char *message);
+void console_module_vprintf(uint16_t tab, uint32_t color, const char *fmt, va_list args);
 
 #endif //SIMPLEOS_CONSOLE_MODULE_H

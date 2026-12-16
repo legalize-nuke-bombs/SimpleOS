@@ -123,7 +123,7 @@ void console_tab_clear(struct console_tab *this) {
     this->cursor_x = 0;
 }
 
-void console_tab_put_char(struct console_tab *this, const char c, const uint8_t color) {
+void console_tab_put_char(struct console_tab *this, const char c, const uint32_t color) {
     const uint32_t max_len = console_tab_max_visible_line_length();
 
     if (c == '\n') {
@@ -154,8 +154,38 @@ static void console_tab_handle_fmt_put_char(const char c, void *context) {
     const struct console_tab_fmt_put_char_context *cnt = context;
     console_tab_put_char(cnt->tab, c, cnt->color);
 }
-void console_tab_vprintf(struct console_tab *this, const uint8_t color, const char *fmt, const va_list args) {
+void console_tab_vprintf(struct console_tab *this, const uint32_t color, const char *fmt, const va_list args) {
     if (fmt == NULL) return;
     struct console_tab_fmt_put_char_context ctx = { .tab = this, .color = color };
     vfctprintf(console_tab_handle_fmt_put_char, &ctx, fmt, args);
+}
+
+
+
+
+bool console_tab_try_book(struct console_tab *this, const uint64_t client) {
+    if (client == 0) {
+        return false;
+    }
+    if (this->client == 0) {
+        this->client = client;
+        return true;
+    }
+    return (this->client == client);
+}
+bool console_tab_try_release(struct console_tab *this, const uint64_t client) {
+    if (client == 0) {
+        return false;
+    }
+    if (this->client == client) {
+        this->client = 0;
+        return true;
+    }
+    return false;
+}
+bool console_tab_has_access(const struct console_tab *this, const uint64_t client) {
+    if (client == 0) {
+        return false;
+    }
+    return (this->client == client);
 }
