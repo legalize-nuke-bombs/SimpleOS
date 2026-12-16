@@ -8,7 +8,6 @@
 #include "../../../lib/memory.h"
 #include "../logger_module/logger_module.h"
 #include "gbooking.h"
-#include "../panic_module/panic_module.h"
 
 
 
@@ -33,8 +32,6 @@ struct graphics_module {
     uint32_t fb_pitch;
     uint64_t fb_len;
     uint64_t fb_size;
-
-    uint32_t *bb;
 
     struct gbooking bookings[MAX_GBOOKINGS_NUM];
     uint32_t bookings_num;
@@ -69,40 +66,15 @@ static void graphics_module_on_destroy() {
 
 
 
-static bool graphics_module_validate_client(const void *client) {
-    if (client == NULL) {
-        PANIC(graphics_module_vtable.base.name, "Bad buffer access: passed client is NULL"); return false;
-    }
-    if (graphics_module.bookings_num == 0) {
-        PANIC(graphics_module_vtable.base.name, "Bad buffer access: no bookings"); return false;
-    }
-    if (graphics_module.bookings[0].client != client) {
-        PANIC(graphics_module_vtable.base.name, "Bad buffer access: passed client does not have active booking"); return false;
-    }
-    return true;
+uint32_t* graphics_module_direct_fb() {
+    return graphics_module.fb;
 }
 
-
-
-void graphics_module_clear_screen(const void *client, const uint32_t color) {
-    if (!graphics_module_validate_client(client) || !graphics_module.fb) {
+void graphics_module_put_pixels(const uint32_t *bb) {
+    if (!graphics_module.fb || !bb) {
         return;
     }
-    memset32(graphics_module_get_current_buffer(client), color, graphics_module.fb_len);
-}
-void graphics_module_present(const void *client) {
-    if (!graphics_module_validate_client(client) || !graphics_module.fb || !graphics_module.bb) {
-        return;
-    }
-    memcpy(graphics_module.fb, graphics_module.bb, graphics_module.fb_size);
-}
-
-
-uint32_t* graphics_module_get_current_buffer(const void *client) {
-    if (!graphics_module_validate_client(client) || !graphics_module.fb) {
-        return NULL;
-    }
-    return graphics_module.bb ? graphics_module.bb : graphics_module.fb;
+    memcpy(graphics_module.fb, bb, graphics_module.fb_size);
 }
 uint32_t graphics_module_fb_width() {
     return graphics_module.fb_width;
@@ -119,16 +91,6 @@ uint64_t graphics_module_fb_len() {
 uint64_t graphics_module_fb_size() {
     return graphics_module.fb_size;
 }
-
-void graphics_module_setup_bb(uint32_t *bb) {
-    graphics_module.bb = bb;
-}
-void graphics_module_drop_bb(const uint32_t *bb) {
-    if (graphics_module.bb == bb) {
-        graphics_module.bb = NULL;
-    }
-}
-
 
 void graphics_module_reserve(const void *client, const enum gpriority priority, void (*on_available)(), void (*on_revoke)()) {
     if (!client || graphics_module.bookings_num >= MAX_GBOOKINGS_NUM) {
