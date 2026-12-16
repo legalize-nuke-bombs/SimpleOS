@@ -20,14 +20,13 @@ static struct engine {
 } engine;
 
 
-static void engine_set_interruptions(bool value);
 static bool engine_exit_boot_services();
 static void engine_power_off_system();
 
 
 void engine_create(struct engine_boot_context *context) {
     LOG(INFO, "SimpleOS %s engine is creating...", VERSION_STR);
-    engine_set_interruptions(false);
+    cpu_cli();
     engine.boot_context = context;
     module_manager_create();
 }
@@ -50,7 +49,6 @@ void engine_start() {
     }
     engine.running = true;
     module_manager_start();
-    engine_set_interruptions(true);
     LOG(INFO, "Engine is ready");
     while (engine.running) {
         cpu_hlt();
@@ -58,7 +56,6 @@ void engine_start() {
 }
 void engine_stop() {
     LOG(INFO, "Engine is stopping...");
-    engine_set_interruptions(false);
     module_manager_stop();
 }
 
@@ -78,25 +75,6 @@ void engine_mark_stop() {
     engine.running = false;
 }
 
-
-
-
-static void engine_enable_interruptions() {
-    LOG(INFO, "Engine is enabling interruptions...");
-    cpu_sti();
-}
-static void engine_disable_interruptions() {
-    LOG(INFO, "Engine is disabling interruptions...");
-    cpu_cli();
-}
-static void engine_set_interruptions(const bool value) {
-    if (value) {
-        engine_enable_interruptions();
-    }
-    else {
-        engine_disable_interruptions();
-    }
-}
 
 
 

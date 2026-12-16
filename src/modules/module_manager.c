@@ -77,11 +77,15 @@ void module_manager_start() {
     module_manager_register_user();
     module_manager_resolve_dependencies((struct module**)module_manager.user_modules, module_manager.user_modules_count, MAX_USER_MODULES_NUM);
     module_manager_create_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
+
+    cpu_sti();
     module_manager_start_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
 }
 void module_manager_stop() {
     LOG(INFO, "Module manager is stopping...");
     module_manager_stop_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
+    cpu_cli();
+
     module_manager_destroy_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
     module_manager_stop_modules((struct module**)module_manager.core_modules, module_manager.core_modules_count);
 }

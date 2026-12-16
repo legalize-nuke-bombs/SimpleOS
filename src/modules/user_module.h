@@ -7,7 +7,7 @@
 
 #include "module.h"
 
-// User modules are created after core modules start and started after all user modules are created
+// User modules are created after core modules start and started after system is ready
 
 struct user_module_vtable {
     struct module_vtable base;
