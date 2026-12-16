@@ -85,6 +85,10 @@ add_executable(SimpleOS
         modules/core_module.c
         modules/user_module.h
         modules/user_module.c
+        modules/user/usermode_helper_module/usermode_helper_module.h
+        modules/user/usermode_helper_module/usermode_helper_module.c
+        modules/user/usermode_helper_module/user_init_loader.h
+        modules/user/usermode_helper_module/user_init_loader.c
 )
 
 target_compile_definitions(SimpleOS PRIVATE

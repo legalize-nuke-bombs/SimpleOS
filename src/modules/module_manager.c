@@ -23,6 +23,7 @@
 #include "user/pic_module/pic_module.h"
 #include "user/power_module/power_module.h"
 #include "user/timer_module/timer_module.h"
+#include "user/usermode_helper_module/usermode_helper_module.h"
 
 
 #define MAX_CORE_MODULES_NUM 16
@@ -124,6 +125,7 @@ static void module_manager_register_user() {
     module_manager_reg_user(&random_module, &random_module_vtable);
     module_manager_reg_user(&filesystem_module, &filesystem_module_vtable);
     module_manager_reg_user(&hgraphics_module, &hgraphics_module_vtable);
+    module_manager_reg_user(&usermode_helper_module, &usermode_helper_module_vtable);
 }
 
 
