@@ -8,7 +8,9 @@
 enum elf_status {
     elf_status_ok,
     elf_status_new_file_error,
-    elf_status_load_file_error,
+    elf_status_unsupported_image,
+    elf_status_invalid_image,
+    elf_status_memory_error,
 };
 
 #endif //SIMPLEOS_ELF_STATUS_H

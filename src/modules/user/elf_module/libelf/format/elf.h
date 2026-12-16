@@ -370,6 +370,9 @@ typedef struct {
 #define    ELF64_R_TYPE(info)   ((info) & 0xFFFFFFFF)
 #define    ELF64_R_INFO(s,t)    (((s) << 32) + (__uint32_t)(t))
 
+#define R_X86_64_NONE       0
+#define R_X86_64_RELATIVE   8
+
 #if defined(__mips64__) && defined(__MIPSEL__)
 /*
  * The 64-bit MIPS ELF ABI uses a slightly different relocation format
