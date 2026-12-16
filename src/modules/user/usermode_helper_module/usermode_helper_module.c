@@ -36,6 +36,8 @@ static void usermode_helper_module_on_start() {
     buffer[sizeof(hash) * 2] = '\0';
 
     LOG(INFO, "Usermode helper module found script size %llu blake2b%llu %s", script.size, sizeof(hash) * 8, buffer);
+
+    LOG(INFO, "Elf execution result: %llu", elf_module_execute(script.data, script.size));
 }
 static void usermode_helper_module_on_stop() {
 
