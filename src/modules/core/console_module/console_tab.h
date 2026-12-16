@@ -18,6 +18,8 @@ struct console_tab {
     uint32_t length;
     uint32_t line_start;
     uint32_t cursor_x;
+
+    uint64_t client;
 };
 
 
@@ -25,9 +27,13 @@ void console_tab_present(const struct console_tab *this, const void *client, uin
 
 void console_tab_clear(struct console_tab *this);
 
-void console_tab_put_char(struct console_tab *this, char c, uint8_t color);
+void console_tab_put_char(struct console_tab *this, char c, uint32_t color);
 
-void console_tab_vprintf(struct console_tab *this, uint8_t color, const char *fmt, va_list args);
+void console_tab_vprintf(struct console_tab *this, uint32_t color, const char *fmt, va_list args);
+
+bool console_tab_try_book(struct console_tab *this, uint64_t client);
+bool console_tab_try_release(struct console_tab *this, uint64_t client);
+bool console_tab_has_access(const struct console_tab *this, uint64_t client);
 
 
 #endif //SIMPLEOS_CONSOLE_TAB_H

@@ -1,1 +1,0 @@
-simpleos_add_application(api start.c)

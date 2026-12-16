@@ -6,7 +6,7 @@
 
 
 static const uint8_t script[] = {
-#embed "../../../../cmake-build-release/applications/api/api.elf"
+#embed "../../../../cmake-build-release/applications/hello_world/hello_world.elf"
 };
 static const uint64_t script_size = sizeof(script);
 

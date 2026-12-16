@@ -6,4 +6,4 @@ include(simpleos_application.cmake)
 
 add_subdirectory(div0)
 add_subdirectory(inf)
-add_subdirectory(api)
+add_subdirectory(hello_world)

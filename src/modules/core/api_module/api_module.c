@@ -12,8 +12,7 @@ static void api_module_on_destroy();
 const struct core_module_vtable api_module_vtable = {
     .base.name = "api",
     .base.on_create = api_module_on_create,
-    .base.on_destroy = api_module_on_destroy,
-    MODULE_DEPS(&panic_module)
+    .base.on_destroy = api_module_on_destroy
 };
 struct api_module {
     struct core_module base;
@@ -22,7 +21,7 @@ struct api_module {
 
 
 
-static void api_module_handle_function_not_defined() {
+static void __attribute__((sysv_abi)) api_module_handle_function_not_defined() {
     PANIC(api_module_vtable.base.name, "Function not defined");
 }
 
