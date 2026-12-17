@@ -5,6 +5,7 @@
 #include "display_module.h"
 #include "../graphics_module/graphics_module.h"
 #include "console_tab.h"
+#include "lib/cpu.h"
 #include "modules/core/api_module/api_module.h"
 
 
@@ -78,30 +79,45 @@ void display_module_vprintf(const uint16_t tab, const uint32_t color, const char
 }
 
 
+// TODO Current race fix is bad and temporary
 static bool API display_module_api_book_tab(const uint64_t pid, const uint64_t tab) {
+    cpu_cli();
     if (!display_module_valid_tab(tab)) {
+        cpu_sti();
         return false;
     }
-    return console_tab_try_book(&display_module.tabs[tab], pid);
+    const bool result = console_tab_try_book(&display_module.tabs[tab], pid);
+    cpu_sti();
+    return result;
 }
 static bool API display_module_api_release_tab(const uint64_t pid, const uint64_t tab) {
+    cpu_cli();
     if (!display_module_valid_tab(tab)) {
+        cpu_sti();
         return false;
     }
-    return console_tab_try_release(&display_module.tabs[tab], pid);
+    const bool result = console_tab_try_release(&display_module.tabs[tab], pid);
+    cpu_sti();
+    return result;
 }
 static bool API display_module_api_console_print(const uint64_t pid, const uint64_t tab, const char *message, const uint32_t color) {
+    cpu_cli();
     if (!display_module_valid_tab(tab) || !console_tab_has_access(&display_module.tabs[tab], pid)) {
+        cpu_sti();
         return false;
     }
     display_module_print(tab, color, message);
+    cpu_sti();
     return true;
 }
 static bool API display_module_api_console_flush(const uint64_t pid, const uint64_t tab) {
+    cpu_cli();
     if (!display_module_valid_tab(tab) || !console_tab_has_access(&display_module.tabs[tab], pid)) {
+        cpu_sti();
         return false;
     }
     display_module_flush(tab);
+    cpu_sti();
     return true;
 }
 
@@ -118,11 +134,14 @@ static uint64_t API display_module_api_graphics_size() {
     return graphics_module_fb_size();
 }
 static bool API display_module_api_graphics_put_pixels(const uint64_t pid, const uint64_t tab, const uint32_t *bb) {
+    cpu_cli();
     if (bb == NULL || !display_module_valid_tab(tab) || display_module.current_tab != tab ||
         !console_tab_has_access(&display_module.tabs[tab], pid)) {
+        cpu_sti();
         return false;
     }
     graphics_module_put_pixels(bb);
+    cpu_sti();
     return true;
 }
 
