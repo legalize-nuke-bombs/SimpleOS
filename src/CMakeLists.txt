@@ -18,6 +18,7 @@ target_compile_definitions(SimpleOS PRIVATE
     PRINTF_DISABLE_SUPPORT_FLOAT
     PRINTF_DISABLE_SUPPORT_EXPONENTIAL
     PRINTF_DISABLE_SUPPORT_PUTCHAR
+    TLSF_USED_SIZE_SUPPORT=1
 )
 target_include_directories(SimpleOS SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")
 target_compile_options(SimpleOS PRIVATE

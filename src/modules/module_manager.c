@@ -20,6 +20,7 @@
 #include "user/display_tab_switcher_module/display_tab_switcher_module.h"
 #include "user/scheduler_module/scheduler_module.h"
 #include "user/memory_module/memory_module.h"
+#include "user/heap_module/heap_module.h"
 #include "user/pic_module/pic_module.h"
 #include "user/power_module/power_module.h"
 #include "user/timer_module/timer_module.h"
@@ -115,6 +116,7 @@ static void module_manager_register_core() {
 static void module_manager_register_user() {
     LOG(INFO, "Module manager is registering user modules...");
     module_manager_reg_user(&memory_module, &memory_module_vtable);
+    module_manager_reg_user(&heap_module, &heap_module_vtable);
     module_manager_reg_user(&pic_module, &pic_module_vtable);
     module_manager_reg_user(&keyboard_module, &keyboard_module_vtable);
     module_manager_reg_user(&timer_module, &timer_module_vtable);
