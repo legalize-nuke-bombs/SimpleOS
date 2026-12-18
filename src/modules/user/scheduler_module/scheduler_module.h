@@ -7,10 +7,11 @@
 
 #include "../../user_module.h"
 #include "../../core/api_module/api.h"
+#include "../../../lib/elf/elf.h"
 
 extern const struct user_module_vtable scheduler_module_vtable;
 extern struct scheduler_module scheduler_module;
 
-bool scheduler_module_register_task(void *entry, void *image, uint64_t image_pages, const api *api);
+bool scheduler_module_register_task(const struct elf_image *image, const api *api);
 
 #endif //SIMPLEOS_SCHEDULER_MODULE_H

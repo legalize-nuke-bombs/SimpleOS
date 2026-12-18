@@ -1,8 +1,7 @@
 #include "elf.h"
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <string.h>
+#include "../memory.h"
+#include "../string.h"
 
 
 #define EI_CLASS 4
@@ -305,7 +304,10 @@ static enum elf_status elf_image_apply_relocations(const struct elf_image *image
 }
 
 
-enum elf_status elf_image_open(struct elf_image *image, const void *data, const uint64_t size, const uint64_t alignment) {
+static enum elf_status elf_image_parse(struct elf_image *image, const void *data, const uint64_t size, const uint64_t alignment) {
+    if (image == NULL) {
+        return elf_status_invalid_image;
+    }
     *image = (struct elf_image){
         .data = data,
         .size = size
@@ -346,20 +348,48 @@ enum elf_status elf_image_open(struct elf_image *image, const void *data, const 
     return elf_image_measure(image, alignment);
 }
 
-enum elf_status elf_image_load(struct elf_image *image, void *memory) {
-    if (memory == NULL) {
+
+enum elf_status elf_image_create(struct elf_image *image, const void *data, const uint64_t size, const uint64_t alignment, const struct elf_allocator allocator) {
+    enum elf_status status = elf_image_parse(image, data, size, alignment);
+    if (status != elf_status_ok) {
+        return status;
+    }
+    if (allocator.allocate == NULL || allocator.free == NULL) {
         return elf_status_memory_error;
     }
 
-    image->memory = memory;
+    image->allocator = allocator;
+    const uint64_t memory_size = image->max_vaddr - image->min_vaddr;
+    image->memory = image->allocator.allocate(memory_size);
+    if (image->memory == NULL) {
+        return elf_status_memory_error;
+    }
+
     elf_image_copy_segments(image);
-    return elf_image_apply_relocations(image);
+    status = elf_image_apply_relocations(image);
+    if (status != elf_status_ok) {
+        image->allocator.free(image->memory, memory_size);
+        image->memory = NULL;
+        return status;
+    }
+    return elf_status_ok;
 }
 
-uint64_t elf_image_memory_size(const struct elf_image *image) {
-    return image->max_vaddr - image->min_vaddr;
+void elf_image_run(const struct elf_image *image, const void *args) {
+    typedef void (*elf_entry)(const void *args) __attribute__((sysv_abi));
+    const elf_entry entry = (elf_entry)(image->memory + (image->entry - image->min_vaddr));
+    entry(args);
 }
 
-void* elf_image_entry_point(const struct elf_image *image) {
-    return image->memory + (image->entry - image->min_vaddr);
+bool elf_image_destroy(struct elf_image *image) {
+    if (image == NULL || image->memory == NULL || image->allocator.free == NULL) {
+        return false;
+    }
+
+    const uint64_t memory_size = image->max_vaddr - image->min_vaddr;
+    if (!image->allocator.free(image->memory, memory_size)) {
+        return false;
+    }
+    *image = (struct elf_image){0};
+    return true;
 }

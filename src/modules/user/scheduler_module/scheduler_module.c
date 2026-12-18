@@ -20,14 +20,10 @@ enum task_state {
     task_state_running,
 };
 
-typedef void (*task_entry_t)(const struct task_start_args *args) __attribute__((sysv_abi));
-
 struct task {
     enum task_state state;
     uint64_t pid;
-    task_entry_t entry;
-    void *image;
-    uint64_t image_pages;
+    struct elf_image image;
     struct task_start_args start_args;
 };
 
@@ -66,7 +62,7 @@ static void scheduler_module_on_destroy() {
 
 
 static void scheduler_module_release_task(struct task *task) {
-    if (!memory_module_free_pages(task->image, task->image_pages)) {
+    if (!elf_image_destroy(&task->image)) {
         PANIC(scheduler_module_vtable.base.name, "Unable to release task image");
         return;
     }
@@ -82,8 +78,8 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
         }
 
         task->state = task_state_running;
-        LOG(INFO, "Scheduler module starting task: pid=%llu entry=%p", task->pid, task->entry);
-        task->entry(&task->start_args);
+        LOG(INFO, "Scheduler module starting task: pid=%llu", task->pid);
+        elf_image_run(&task->image, &task->start_args);
 
         const uint64_t pid = task->pid;
         scheduler_module_release_task(task);
@@ -93,8 +89,8 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
 }
 
 
-bool scheduler_module_register_task(void *entry, void *image, const uint64_t image_pages, const api *api) {
-    if (entry == NULL || image == NULL || image_pages == 0 || api == NULL) {
+bool scheduler_module_register_task(const struct elf_image *image, const api *api) {
+    if (image == NULL || image->memory == NULL || api == NULL) {
         return false;
     }
 
@@ -108,16 +104,14 @@ bool scheduler_module_register_task(void *entry, void *image, const uint64_t ima
         *task = (struct task){
             .state = task_state_ready,
             .pid = pid,
-            .entry = (task_entry_t)entry,
-            .image = image,
-            .image_pages = image_pages,
+            .image = *image,
             .start_args = {
                 .api = api,
                 .pid = pid,
             },
         };
         scheduler_module.tasks_counter++;
-        LOG(INFO, "Scheduler module registered task: pid=%llu pages=%llu", pid, image_pages);
+        LOG(INFO, "Scheduler module registered task: pid=%llu", pid);
         return true;
     }
     return false;

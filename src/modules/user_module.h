@@ -7,7 +7,7 @@
 
 #include "module.h"
 
-// User modules are created after core modules start and started before interrupts are enabled
+// User modules are created after core modules start, while interrupts are still disabled
 
 struct user_module_vtable {
     struct module_vtable base;
