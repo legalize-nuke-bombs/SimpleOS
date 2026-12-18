@@ -29,25 +29,26 @@ struct usermode_helper_module {
 
 
 static void usermode_helper_module_on_start() {
+    LOG(INFO, "Usermode helper is trying to execute %s...", USERMODE_HELPER_INIT_FILE);
+
     uint64_t data_size;
     if (!filesystem_module_get_file_size(USERMODE_HELPER_INIT_FILE, &data_size)) {
-        LOG(WARN, "Usermode helper failed to get init file size");
+        LOG(WARN, "Usermode helper failed to get %s size", USERMODE_HELPER_INIT_FILE);
         return;
     }
     const uint64_t data_paged_size = data_size / MPAGE_SIZE + (data_size % MPAGE_SIZE > 0);
     uint8_t *data = memory_module_reserve_pages(data_paged_size);
     if (data == NULL) {
-        LOG(WARN, "Usermode helper failed to reserve memory for init file");
+        LOG(WARN, "Usermode helper failed to reserve memory for %s", USERMODE_HELPER_INIT_FILE);
         return;
     }
     if (!filesystem_module_read_file(USERMODE_HELPER_INIT_FILE, data, data_size)) {
-        LOG(WARN, "Usermode helper failed to read init file");
+        LOG(WARN, "Usermode helper failed to read init %s", USERMODE_HELPER_INIT_FILE);
         memory_module_free_pages(data, data_paged_size);
         return;
     }
 
-    LOG(INFO, "Usermode helper is executing user file...");
-    LOG(INFO, "Elf execution result: %llu", elf_module_execute(data, data_size));
+    LOG(INFO, "%s execution result: %llu", USERMODE_HELPER_INIT_FILE, elf_module_execute(data, data_size));
     memory_module_free_pages(data, data_paged_size);
 }
 static void usermode_helper_module_on_stop() {
