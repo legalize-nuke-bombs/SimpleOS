@@ -6,6 +6,7 @@
 #define SIMPLEOS_STRING_H
 
 #include "types.h"
+
 #include "string/printf/printf.h"
 
 uint64_t strlen(const char* input);
