@@ -8,11 +8,11 @@
 #include "../../module.h"
 #include "../../../lib/cpu.h"
 
-#define PANIC(place, details) { cpu_cli(); panic_module_panic(place, details); }
+#define PANIC(place, fmt, ...) { cpu_cli(); panic_module_panic((place), (fmt), ##__VA_ARGS__); }
 
 extern const struct core_module_vtable panic_module_vtable;
 extern struct panic_module panic_module;
 
-void panic_module_panic(const char* place, const char* details);
+void panic_module_panic(const char *place, const char *fmt, ...) __attribute__((format(__printf__, 2, 3)));
 
 #endif //SIMPLEOS_PANIC_MODULE_H

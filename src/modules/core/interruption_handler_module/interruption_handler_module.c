@@ -330,14 +330,12 @@ static void interruption_handler_handle(const enum interruption_code code, const
             snprintf(cr2_details, sizeof(cr2_details), "\nCR2: %p", (void*)cr2);
         }
 
-        char details[512];
-        snprintf(details, sizeof(details),
+        PANIC(interruption_handler_module_vtable.base.name,
             "%s\nRIP: %p\nCS: %p\nRFLAGS: %p\nRSP: %p%s%s",
             interruption_code_names[code],
             (void*)values[0], (void*)values[1], (void*)values[2], (void*)rsp,
             error_details, cr2_details
         );
-        PANIC(interruption_handler_module_vtable.base.name, details);
         return;
     }
     const struct interruption_handler_args args = {
