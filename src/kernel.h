@@ -7,4 +7,9 @@
 
 #include "modules/core/api_module/api.h"
 
+struct task_start_args {
+    const api *api;
+    uint64_t pid;
+};
+
 #endif //SIMPLEOS_KERNEL_H

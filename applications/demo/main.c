@@ -8,7 +8,6 @@
 #define COLOR_BLACK 0x00000000
 #define COLOR_WHITE 0xFFFFFFFF
 
-static const uint64_t PID = 228;
 static const uint64_t TEXT_TAB = 2;
 static const uint64_t GRAPHICS_TAB = 0;
 
@@ -131,15 +130,15 @@ static void draw_smile_face(uint32_t *bb, const uint32_t width, const uint32_t h
 }
 
 
-int main(const api *api) {
-    if (!api->display_book_tab(PID, TEXT_TAB)) {
+int main(const api *api, const uint64_t pid) {
+    if (!api->display_book_tab(pid, TEXT_TAB)) {
         return 1;
     }
-    api->console_print(PID, TEXT_TAB, "Hello world\n", (uint32_t)-1);
-    api->console_flush(PID, TEXT_TAB);
-    api->display_release_tab(PID, TEXT_TAB);
+    api->console_print(pid, TEXT_TAB, "Hello world\n", (uint32_t)-1);
+    api->console_flush(pid, TEXT_TAB);
+    api->display_release_tab(pid, TEXT_TAB);
 
-    if (!api->display_book_tab(PID, GRAPHICS_TAB)) {
+    if (!api->display_book_tab(pid, GRAPHICS_TAB)) {
         return 1;
     }
 
@@ -150,7 +149,7 @@ int main(const api *api) {
     const uint64_t pages_num = bb_size / PAGE_SIZE + (bb_size % PAGE_SIZE != 0);
     uint32_t *bb = api->memory_reserve_pages(pages_num);
     if (bb == 0) {
-        api->display_release_tab(PID, GRAPHICS_TAB);
+        api->display_release_tab(pid, GRAPHICS_TAB);
         return 1;
     }
 
@@ -160,6 +159,6 @@ int main(const api *api) {
     draw_smile_face(bb, width, height, pitch);
 
     for (;;) {
-        api->graphics_put_pixels(PID, GRAPHICS_TAB, bb);
+        api->graphics_put_pixels(pid, GRAPHICS_TAB, bb);
     }
 }

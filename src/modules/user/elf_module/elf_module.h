@@ -11,6 +11,13 @@
 extern const struct user_module_vtable elf_module_vtable;
 extern struct elf_module elf_module;
 
-enum elf_status elf_module_execute(const uint8_t *script, uint64_t script_size);
+struct elf_loaded_image {
+    void *entry;
+    void *memory;
+    uint64_t pages_num;
+};
+
+enum elf_status elf_module_load(const uint8_t *script, uint64_t script_size, struct elf_loaded_image *loaded);
+bool elf_module_unload(const struct elf_loaded_image *loaded);
 
 #endif //SIMPLEOS_ELF_MODULE_H

@@ -7,7 +7,6 @@
 #include "../memory_module/memory_module.h"
 #include "../memory_module/mpage.h"
 #include "../../core/logger_module/logger_module.h"
-#include "../../core/api_module/api_module.h"
 
 
 static void elf_module_on_create();
@@ -31,9 +30,12 @@ static void elf_module_on_destroy() {
 }
 
 
-typedef void (*elf_entry_point_t)(api *api) __attribute__((sysv_abi));
+enum elf_status elf_module_load(const uint8_t *script, const uint64_t script_size, struct elf_loaded_image *loaded) {
+    if (loaded == NULL) {
+        return elf_status_invalid_image;
+    }
+    *loaded = (struct elf_loaded_image){0};
 
-enum elf_status elf_module_execute(const uint8_t *script, const uint64_t script_size) {
     struct elf_image image;
     enum elf_status status = elf_image_open(&image, script, script_size, MPAGE_SIZE);
     if (status != elf_status_ok) {
@@ -53,14 +55,18 @@ enum elf_status elf_module_execute(const uint8_t *script, const uint64_t script_
         return status;
     }
 
-    void *entry_address = elf_image_entry_point(&image);
-    const elf_entry_point_t entry_point = (elf_entry_point_t)entry_address;
-    LOG(INFO, "Elf module executing image: base=%p entry=%p pages=%llu", memory, entry_address, pages_num);
-
-    entry_point(api_module_get_api());
-
-    if (!memory_module_free_pages(memory, pages_num)) {
-        return elf_status_memory_error;
-    }
+    *loaded = (struct elf_loaded_image){
+        .entry = elf_image_entry_point(&image),
+        .memory = memory,
+        .pages_num = pages_num,
+    };
+    LOG(INFO, "Elf module loaded image: base=%p entry=%p pages=%llu", memory, loaded->entry, pages_num);
     return elf_status_ok;
+}
+
+bool elf_module_unload(const struct elf_loaded_image *loaded) {
+    if (loaded == NULL) {
+        return false;
+    }
+    return memory_module_free_pages(loaded->memory, loaded->pages_num);
 }

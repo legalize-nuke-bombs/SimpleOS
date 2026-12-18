@@ -19,6 +19,7 @@
 #include "user/random_module/random_module.h"
 #include "user/display_tab_switcher_module/display_tab_switcher_module.h"
 #include "user/elf_module/elf_module.h"
+#include "user/scheduler_module/scheduler_module.h"
 #include "user/memory_module/memory_module.h"
 #include "user/pic_module/pic_module.h"
 #include "user/power_module/power_module.h"
@@ -78,13 +79,11 @@ void module_manager_start() {
     module_manager_resolve_dependencies((struct module**)module_manager.user_modules, module_manager.user_modules_count, MAX_USER_MODULES_NUM);
     module_manager_create_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
 
-    cpu_sti();
     module_manager_start_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
 }
 void module_manager_stop() {
     LOG(INFO, "Module manager is stopping...");
     module_manager_stop_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
-    cpu_cli();
 
     module_manager_destroy_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
     module_manager_stop_modules((struct module**)module_manager.core_modules, module_manager.core_modules_count);
@@ -129,6 +128,7 @@ static void module_manager_register_user() {
     module_manager_reg_user(&random_module, &random_module_vtable);
     module_manager_reg_user(&filesystem_module, &filesystem_module_vtable);
     module_manager_reg_user(&elf_module, &elf_module_vtable);
+    module_manager_reg_user(&scheduler_module, &scheduler_module_vtable);
     module_manager_reg_user(&usermode_helper_module, &usermode_helper_module_vtable);
 }
 
