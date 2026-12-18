@@ -12,6 +12,6 @@
 extern const struct user_module_vtable scheduler_module_vtable;
 extern struct scheduler_module scheduler_module;
 
-bool scheduler_module_register_task(const struct elf_image *image, const api *api);
+bool scheduler_module_register_task(const struct elf_image *image);
 
 #endif //SIMPLEOS_SCHEDULER_MODULE_H

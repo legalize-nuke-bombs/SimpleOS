@@ -9,6 +9,7 @@
 #include "../memory_module/memory_module.h"
 #include "../../core/logger_module/logger_module.h"
 #include "../../core/panic_module/panic_module.h"
+#include "modules/core/api_module/api_module.h"
 
 
 #define SCHEDULER_MODULE_TASKS_NUM 16
@@ -89,8 +90,8 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
 }
 
 
-bool scheduler_module_register_task(const struct elf_image *image, const api *api) {
-    if (image == NULL || image->memory == NULL || api == NULL) {
+bool scheduler_module_register_task(const struct elf_image *image) {
+    if (image == NULL || image->memory == NULL) {
         return false;
     }
 
@@ -106,7 +107,7 @@ bool scheduler_module_register_task(const struct elf_image *image, const api *ap
             .pid = pid,
             .image = *image,
             .start_args = {
-                .api = api,
+                .api = api_module_get_api(),
                 .pid = pid,
             },
         };

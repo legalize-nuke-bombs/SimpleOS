@@ -58,7 +58,6 @@ static void usermode_helper_module_on_create() {
 
     LOG(INFO, "Usermode helper module found script size %llu blake2b%llu %s", script.size, sizeof(hash) * 8, buffer);
 
-    const api *api = api_module_get_api();
     const struct elf_allocator allocator = {
         .allocate = usermode_helper_module_allocate,
         .free = usermode_helper_module_free,
@@ -71,7 +70,7 @@ static void usermode_helper_module_on_create() {
             continue;
         }
 
-        if (!scheduler_module_register_task(&image, api)) {
+        if (!scheduler_module_register_task(&image)) {
             LOG(WARN, "Usermode helper module unable to register init task %llu", i);
             if (!elf_image_destroy(&image)) {
                 LOG(WARN, "Usermode helper module unable to release init task image %llu", i);
