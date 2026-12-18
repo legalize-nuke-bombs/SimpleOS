@@ -1,0 +1,13 @@
+#ifndef SIMPLEOS_HEAP_MODULE_H
+#define SIMPLEOS_HEAP_MODULE_H
+
+#include "../../user_module.h"
+#include "../../../lib/types.h"
+
+extern const struct user_module_vtable heap_module_vtable;
+extern struct heap_module heap_module;
+
+void *heap_module_allocate(uint64_t size);
+void heap_module_free(void *pointer);
+
+#endif // SIMPLEOS_HEAP_MODULE_H
