@@ -66,6 +66,7 @@
       <w>sysflush</w>
       <w>sysinfo</w>
       <w>sysprint</w>
+      <w>tlsf</w>
       <w>upages</w>
       <w>uregions</w>
       <w>vmcmd</w>

@@ -10,14 +10,12 @@
 #include "../timer_module/timer_module.h"
 #include "../../../lib/math.h"
 #include "../../core/logger_module/logger_module.h"
-#include "../memory_module/memory_module.h"
-#include "../memory_module/mpage.h"
 #include "../../core/panic_module/panic_module.h"
+#include "modules/user/heap_module/heap_module.h"
 
 
 #define MAX_CPU_RD_ITERATIONS 1024
 #define MEMORY_NOISE_SIZE (64 * 1024)
-#define MEMORY_NOISE_PAGES_NUMBER (MEMORY_NOISE_SIZE / MPAGE_SIZE)
 
 #define RESEED_INTERVAL (60 * (uint64_t)MATH_1B)
 #define RESEED_PREPARE_INTERVAL MATH_1B
@@ -30,7 +28,7 @@ const struct user_module_vtable random_module_vtable = {
     .base.name = "random",
     .base.on_create = random_module_on_create,
     .base.on_destroy = random_module_on_destroy,
-    MODULE_DEPS(&timer_module, &memory_module)
+    MODULE_DEPS(&timer_module, &heap_module)
 };
 struct random_module {
     struct user_module base;
@@ -145,12 +143,14 @@ static bool random_module_rdrand64(uint64_t *output) {
 }
 
 static bool random_module_memory_noise256(uint8_t *output) {
-    const void *ptr = memory_module_empty_pages(MEMORY_NOISE_PAGES_NUMBER);
+    void *ptr = MALLOC(MEMORY_NOISE_SIZE);
     if (ptr == NULL) {
+        LOG(WARN, "Random module failed to allocate memory for evaluating memory noise");
         memset(output, 0, sizeof(uint256_t));
         return false;
     }
-    crypto_blake2b(output, sizeof(uint256_t), ptr, MEMORY_NOISE_PAGES_NUMBER * MPAGE_SIZE);
+    crypto_blake2b(output, sizeof(uint256_t), ptr, MEMORY_NOISE_SIZE);
+    FREE(ptr);
     return true;
 }
 

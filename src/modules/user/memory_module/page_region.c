@@ -62,6 +62,10 @@ bool page_region_free_pages(const page_region *this, void *buffer, const uint64_
     return buddy_safe_free(this->buddy, buffer, size) == BUDDY_SAFE_FREE_SUCCESS;
 }
 
+uint64_t page_region_allocated_size(const page_region *this, void *buffer) {
+    return buddy_alloc_size(this->buddy, buffer);
+}
+
 
 uint64_t page_region_begin(const page_region *this) {
     return (uint64_t)this->buffer;
