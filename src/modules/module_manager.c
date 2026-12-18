@@ -14,7 +14,7 @@
 #include "core/display_module/display_module.h"
 #include "core/logger_module/logger_module.h"
 #include "core/panic_module/panic_module.h"
-#include "user/filesystem_module/filesystem_module.h"
+#include "user/disk_module/disk_module.h"
 #include "user/keyboard_module/keyboard_module.h"
 #include "user/random_module/random_module.h"
 #include "user/display_tab_switcher_module/display_tab_switcher_module.h"
@@ -121,7 +121,7 @@ static void module_manager_register_user() {
     module_manager_reg_user(&display_tab_switcher_module, &display_tab_switcher_module_vtable);
     module_manager_reg_user(&power_module, &power_module_vtable);
     module_manager_reg_user(&random_module, &random_module_vtable);
-    module_manager_reg_user(&filesystem_module, &filesystem_module_vtable);
+    module_manager_reg_user(&disk_module, &disk_module_vtable);
     module_manager_reg_user(&scheduler_module, &scheduler_module_vtable);
     module_manager_reg_user(&usermode_helper_module, &usermode_helper_module_vtable);
 }
