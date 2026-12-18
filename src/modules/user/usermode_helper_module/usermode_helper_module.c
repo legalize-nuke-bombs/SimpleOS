@@ -4,10 +4,15 @@
 
 #include "usermode_helper_module.h"
 #include "../../../lib/string.h"
-#include "user_init_loader.h"
-#include "../../../lib/monocypher/monocypher.h"
 #include "../../core/logger_module/logger_module.h"
 #include "modules/user/elf_module/elf_module.h"
+#include "modules/user/filesystem_module/filesystem_module.h"
+#include "modules/user/memory_module/memory_module.h"
+#include "modules/user/memory_module/mpage.h"
+#include "modules/user/vfs_module/vfs_module.h"
+
+
+#define USERMODE_HELPER_INIT_FILE "V:/demo.elf"
 
 
 static void usermode_helper_module_on_start();
@@ -16,7 +21,7 @@ const struct user_module_vtable usermode_helper_module_vtable = {
     .base.name = "usermode_helper",
     .base.on_start = usermode_helper_module_on_start,
     .base.on_stop = usermode_helper_module_on_stop,
-    MODULE_DEPS(&elf_module)
+    MODULE_DEPS(&vfs_module, &memory_module, &elf_module)
 };
 struct usermode_helper_module {
     struct user_module base;
@@ -24,20 +29,26 @@ struct usermode_helper_module {
 
 
 static void usermode_helper_module_on_start() {
-    const struct user_init_script script = user_init_loader_load();
-
-    uint8_t hash[64];
-    crypto_blake2b(hash, sizeof(hash), script.data, script.size);
-
-    char buffer[256];
-    for (uint64_t i = 0; i < sizeof(hash); i++) {
-        snprintf(buffer + i * 2, 3, "%02x", hash[i]);
+    uint64_t data_size;
+    if (!filesystem_module_get_file_size(USERMODE_HELPER_INIT_FILE, &data_size)) {
+        LOG(WARN, "Usermode helper failed to get init file size");
+        return;
     }
-    buffer[sizeof(hash) * 2] = '\0';
+    const uint64_t data_paged_size = data_size / MPAGE_SIZE + (data_size % MPAGE_SIZE > 0);
+    uint8_t *data = memory_module_reserve_pages(data_paged_size);
+    if (data == NULL) {
+        LOG(WARN, "Usermode helper failed to reserve memory for init file");
+        return;
+    }
+    if (!filesystem_module_read_file(USERMODE_HELPER_INIT_FILE, data, data_size)) {
+        LOG(WARN, "Usermode helper failed to read init file");
+        memory_module_free_pages(data, data_paged_size);
+        return;
+    }
 
-    LOG(INFO, "Usermode helper module found script size %llu blake2b%llu %s", script.size, sizeof(hash) * 8, buffer);
-
-    LOG(INFO, "Elf execution result: %llu", elf_module_execute(script.data, script.size));
+    LOG(INFO, "Usermode helper is executing user file...");
+    LOG(INFO, "Elf execution result: %llu", elf_module_execute(data, data_size));
+    memory_module_free_pages(data, data_paged_size);
 }
 static void usermode_helper_module_on_stop() {
 

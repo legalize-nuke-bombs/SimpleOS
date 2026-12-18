@@ -24,6 +24,7 @@
 #include "user/power_module/power_module.h"
 #include "user/timer_module/timer_module.h"
 #include "user/usermode_helper_module/usermode_helper_module.h"
+#include "user/vfs_module/vfs_module.h"
 
 
 #define MAX_CORE_MODULES_NUM 16
@@ -128,6 +129,7 @@ static void module_manager_register_user() {
     module_manager_reg_user(&power_module, &power_module_vtable);
     module_manager_reg_user(&random_module, &random_module_vtable);
     module_manager_reg_user(&filesystem_module, &filesystem_module_vtable);
+    module_manager_reg_user(&vfs_module, &vfs_module_vtable);
     module_manager_reg_user(&elf_module, &elf_module_vtable);
     module_manager_reg_user(&usermode_helper_module, &usermode_helper_module_vtable);
 }
