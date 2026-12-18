@@ -4,7 +4,6 @@
 
 #include "main.h"
 
-#define PAGE_SIZE 4096
 #define COLOR_BLACK 0x00000000
 #define COLOR_WHITE 0xFFFFFFFF
 
@@ -146,8 +145,7 @@ int main(const api *api, const uint64_t pid) {
     const uint32_t height = api->graphics_height();
     const uint32_t pitch = api->graphics_pitch();
     const uint64_t bb_size = api->graphics_size();
-    const uint64_t pages_num = bb_size / PAGE_SIZE + (bb_size % PAGE_SIZE != 0);
-    uint32_t *bb = api->memory_reserve_pages(pages_num);
+    uint32_t *bb = api->memory_allocate(bb_size);
     if (bb == 0) {
         api->display_release_tab(pid, GRAPHICS_TAB);
         return 1;

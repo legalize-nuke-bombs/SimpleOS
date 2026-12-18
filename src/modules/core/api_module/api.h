@@ -15,9 +15,8 @@ typedef struct {
     bool (*console_print)(uint64_t pid, uint64_t tab, const char *message, uint32_t color) API;
     bool (*console_flush)(uint64_t pid, uint64_t tab) API;
 
-    // Temporary raw page allocator for ring0 applications.
-    void* (*memory_reserve_pages)(uint64_t pages_num) API;
-    bool (*memory_free_pages)(void *ptr, uint64_t pages_num) API;
+    void* (*memory_allocate)(uint64_t size) API;
+    void (*memory_free)(void *ptr) API;
 
     uint32_t (*graphics_width)() API;
     uint32_t (*graphics_height)() API;

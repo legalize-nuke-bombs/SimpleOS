@@ -46,14 +46,6 @@ void* page_region_reserve_pages(const page_region *this, const uint64_t pages_nu
     return buddy_malloc(this->buddy, size);
 }
 
-const void* page_region_empty_pages(const page_region *this, const uint64_t pages_num) {
-    void *buffer = page_region_reserve_pages(this, pages_num);
-    if (buffer != NULL) {
-        buddy_free(this->buddy, buffer);
-    }
-    return buffer;
-}
-
 bool page_region_free_pages(const page_region *this, void *buffer, const uint64_t pages_num) {
     uint64_t size;
     if (!page_region_request_size(pages_num, &size)) {

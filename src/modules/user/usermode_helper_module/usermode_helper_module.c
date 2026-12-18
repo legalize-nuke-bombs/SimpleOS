@@ -10,7 +10,7 @@
 #include "../../core/api_module/api_module.h"
 #include "modules/user/scheduler_module/scheduler_module.h"
 #include "../../../lib/elf/elf.h"
-#include "../memory_module/memory_module.h"
+#include "../heap_module/heap_module.h"
 #include "../memory_module/mpage.h"
 
 
@@ -23,7 +23,7 @@ static bool usermode_helper_module_free(void *memory, uint64_t size);
 const struct user_module_vtable usermode_helper_module_vtable = {
     .base.name = "usermode_helper",
     .base.on_create = usermode_helper_module_on_create,
-    MODULE_DEPS(&memory_module, &scheduler_module)
+    MODULE_DEPS(&heap_module, &scheduler_module)
 };
 struct usermode_helper_module {
     struct user_module base;
@@ -31,16 +31,12 @@ struct usermode_helper_module {
 
 
 static void *usermode_helper_module_allocate(const uint64_t size) {
-    if (size == 0 || size % MPAGE_SIZE != 0) {
-        return NULL;
-    }
-    return memory_module_reserve_pages(size / MPAGE_SIZE);
+    return MALLOC(size);
 }
 static bool usermode_helper_module_free(void *memory, const uint64_t size) {
-    if (memory == NULL || size == 0 || size % MPAGE_SIZE != 0) {
-        return false;
-    }
-    return memory_module_free_pages(memory, size / MPAGE_SIZE);
+    (void)size;
+    FREE(memory);
+    return true;
 }
 
 

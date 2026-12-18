@@ -19,7 +19,6 @@ typedef struct {
 bool page_region_try_create(page_region *this, void *buffer, uint64_t pages_num);
 
 void* page_region_reserve_pages(const page_region *this, uint64_t pages_num);
-const void* page_region_empty_pages(const page_region *this, uint64_t pages_num);
 bool page_region_free_pages(const page_region *this, void *buffer, uint64_t pages_num);
 uint64_t page_region_allocated_size(const page_region *this, void *buffer);
 
