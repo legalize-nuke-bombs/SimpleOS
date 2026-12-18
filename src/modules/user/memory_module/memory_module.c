@@ -130,20 +130,7 @@ void* memory_module_reserve_pages(const uint64_t pages_num) {
         const page_region *region = &memory_module.uregions[i];
         void *ptr = page_region_reserve_pages(region, pages_num);
         if (ptr) {
-            memory_module.allocated_pages += pages_num;
-            return ptr;
-        }
-    }
-    return NULL;
-}
-const void* memory_module_empty_pages(const uint64_t pages_num) {
-    if (memory_module.uregions_num == 0 || pages_num == 0) {
-        return NULL;
-    }
-    for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
-        const page_region *region = &memory_module.uregions[i];
-        const void *ptr = page_region_empty_pages(region, pages_num);
-        if (ptr) {
+            memory_module.allocated_pages += page_region_allocated_size(region, ptr) / MPAGE_SIZE;
             return ptr;
         }
     }
@@ -159,12 +146,35 @@ bool memory_module_free_pages(void *ptr, const uint64_t pages_num) {
         const uint64_t region_begin = page_region_begin(region);
         const uint64_t region_end = page_region_begin(region) + page_region_size(region);
         if (addr >= region_begin && addr < region_end) {
+            const uint64_t allocated_pages = page_region_allocated_size(region, ptr) / MPAGE_SIZE;
             if (page_region_free_pages(region, ptr, pages_num)) {
-                memory_module.released_pages += pages_num;
+                memory_module.released_pages += allocated_pages;
                 return true;
             }
             return false;
         }
+    }
+    return false;
+}
+
+bool memory_module_release(void *ptr) {
+    if (memory_module.uregions_num == 0 || ptr == NULL) {
+        return false;
+    }
+
+    for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
+        const page_region *region = &memory_module.uregions[i];
+        const uint64_t allocated_size = page_region_allocated_size(region, ptr);
+        if (!allocated_size) {
+            continue;
+        }
+
+        const uint64_t allocated_pages = allocated_size / MPAGE_SIZE;
+        if (!page_region_free_pages(region, ptr, allocated_pages)) {
+            return false;
+        }
+        memory_module.released_pages += allocated_pages;
+        return true;
     }
     return false;
 }
