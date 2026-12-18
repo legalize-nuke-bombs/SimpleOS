@@ -3,8 +3,7 @@
 //
 
 #include "disk_module.h"
-
-#include "modules/user/heap_module/heap_module.h"
+#include "modules/user/memory_module/memory_module.h"
 
 
 static void disk_module_on_create();
@@ -13,7 +12,7 @@ const struct user_module_vtable disk_module_vtable = {
     .base.name = "disk",
     .base.on_create = disk_module_on_create,
     .base.on_destroy = disk_module_on_destroy,
-    MODULE_DEPS(&heap_module)
+    MODULE_DEPS(&memory_module)
 };
 struct disk_module {
     struct user_module base;
