@@ -62,9 +62,9 @@ static void memory_module_on_destroy() {
         LOG(INFO, "Memory module stopped with no leaks detected (allocated %llu pages, released %llu pages)", memory_module.allocated_pages, memory_module.released_pages);
     }
     else {
-        char buffer[1024];
-        snprintf(buffer, sizeof(buffer), "Memory leak detected\nAllocated: %llu pages\nReleased: %llu pages", memory_module.allocated_pages, memory_module.released_pages);
-        PANIC(memory_module_vtable.base.name, buffer);
+        PANIC(memory_module_vtable.base.name,
+            "Memory leak detected\nAllocated: %llu pages\nReleased: %llu pages",
+            memory_module.allocated_pages, memory_module.released_pages);
     }
 }
 
