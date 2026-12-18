@@ -6,6 +6,7 @@
 #include "../memory_module/mpage.h"
 #include "tlsf_pool.h"
 #include "modules/core/api_module/api_module.h"
+#include "../../../lib/memory.h"
 
 
 #define HEAP_MODULE_POOL_SIZE (16 * MPAGE_SIZE)
@@ -27,10 +28,44 @@ struct heap_module {
 } heap_module;
 
 
+
+
+
+
+static void heap_module_track_pool(tlsf_pool *pool);
+static void heap_module_set_api(bool state);
+
+static void heap_module_on_create() {
+    tlsf_pool *pool = tlsf_pool_create(HEAP_MODULE_POOL_SIZE);
+    if (pool) {
+        heap_module_track_pool(pool);
+        heap_module.tlsf = tlsf_create_with_pool(tlsf_pool_memory(pool), tlsf_pool_memory_size(pool));
+    }
+    if (!heap_module.tlsf) {
+        PANIC(heap_module_vtable.base.name, "Unable to create the initial heap pool");
+    }
+    heap_module_set_api(true);
+}
+static void heap_module_on_destroy() {
+    heap_module_set_api(false);
+    tlsf_destroy(heap_module.tlsf);
+
+    tlsf_pool *pool = heap_module.pools;
+    while (pool) {
+        tlsf_pool *next = pool->next;
+        if (!tlsf_pool_destroy(pool)) {
+            PANIC(heap_module_vtable.base.name, "Unable to release heap pool at %p (%llu pages)", pool, pool->pages_num);
+        }
+        pool = next;
+    }
+
+    heap_module.tlsf = NULL;
+    heap_module.pools = NULL;
+}
+
+
 static bool heap_module_add_pool();
-
-
-void *heap_module_allocate(const uint64_t size) {
+void* heap_module_allocate(const uint64_t size) {
     if (size == 0) {
         return NULL;
     }
@@ -52,6 +87,14 @@ void *heap_module_allocate(const uint64_t size) {
         return NULL;
     }
     return pointer;
+}
+void* heap_module_allocate0(const uint64_t size) {
+    void *ptr = heap_module_allocate(size);
+    if (ptr == NULL) {
+        return NULL;
+    }
+    memset(ptr, 0, size);
+    return ptr;
 }
 void heap_module_free(void *pointer) {
     if (!pointer) {
@@ -79,46 +122,24 @@ static bool heap_module_add_pool() {
 }
 
 
-static void *API heap_module_api_allocate(uint64_t size);
-static void API heap_module_api_free(void *pointer);
-
-static void heap_module_on_create() {
-    tlsf_pool *pool = tlsf_pool_create(HEAP_MODULE_POOL_SIZE);
-    if (pool) {
-        heap_module_track_pool(pool);
-        heap_module.tlsf = tlsf_create_with_pool(tlsf_pool_memory(pool), tlsf_pool_memory_size(pool));
-    }
-    if (!heap_module.tlsf) {
-        PANIC(heap_module_vtable.base.name, "Unable to create the initial heap pool");
-    }
-
-    api *api = api_module_get_api();
-    api->memory_allocate = heap_module_api_allocate;
-    api->memory_free = heap_module_api_free;
-}
-static void heap_module_on_destroy() {
-    api *api = api_module_get_api();
-    api->memory_allocate = NULL;
-    api->memory_free = NULL;
-
-    tlsf_destroy(heap_module.tlsf);
-
-    tlsf_pool *pool = heap_module.pools;
-    while (pool) {
-        tlsf_pool *next = pool->next;
-        if (!tlsf_pool_destroy(pool)) {
-            PANIC(heap_module_vtable.base.name, "Unable to release heap pool at %p (%llu pages)", pool, pool->pages_num);
-        }
-        pool = next;
-    }
-    heap_module.tlsf = NULL;
-    heap_module.pools = NULL;
-}
 
 
-static void *API heap_module_api_allocate(const uint64_t size) {
+
+static void* API heap_module_api_allocate(const uint64_t size) {
     return heap_module_allocate(size);
 }
 static void API heap_module_api_free(void *pointer) {
     heap_module_free(pointer);
+}
+
+static void heap_module_set_api(const bool state) {
+    api *api = api_module_get_api();
+    if (state) {
+        api->memory_allocate = heap_module_api_allocate;
+        api->memory_free = heap_module_api_free;
+    }
+    else {
+        api->memory_allocate = NULL;
+        api->memory_free = NULL;
+    }
 }

@@ -19,7 +19,7 @@ typedef struct {
     const char *name;
     uint64_t size;
 
-    void (*on_create)(filesystem *this, filesystem_init_context *context);
+    bool (*on_create)(filesystem *this, filesystem_init_context *context);
     void (*on_destroy)(filesystem *this);
 
     file* (*file_open)(filesystem *this, const char *path, file_mode mode);
@@ -30,10 +30,10 @@ typedef struct {
 } filesystem_vtable;
 
 struct filesystem {
-    filesystem_vtable *vtable;
+    const filesystem_vtable *vtable;
 };
 
-filesystem* filesystem_create(filesystem_vtable *vtable, filesystem_init_context *context);
+filesystem* filesystem_create(const filesystem_vtable *vtable, filesystem_init_context *context);
 void filesystem_destroy(filesystem *this);
 
 const char* filesystem_get_name(const filesystem *this);
