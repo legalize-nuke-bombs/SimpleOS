@@ -78,10 +78,3 @@ uint64_t filesystem_file_read(filesystem *this, file *file, const uint64_t size,
     }
     return this->vtable->file_read ? this->vtable->file_read(this, file, size, buffer) : 0;
 }
-
-uint64_t filesystem_file_write(filesystem *this, file *file, const void *buffer, const uint64_t size) {
-    if (this == NULL || file == NULL || size == 0 || buffer == NULL) {
-        return false;
-    }
-    return this->vtable->file_write ? this->vtable->file_write(this, file, buffer, size) : false;
-}
