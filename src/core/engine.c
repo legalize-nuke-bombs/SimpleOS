@@ -49,12 +49,14 @@ void engine_start() {
     }
     engine.running = true;
     module_manager_start();
+    cpu_sti();
     while (engine.running) {
         cpu_hlt();
     }
 }
 void engine_stop() {
     LOG(INFO, "Engine is stopping...");
+    cpu_cli();
     module_manager_stop();
 }
 

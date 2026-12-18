@@ -4,6 +4,6 @@
 
 #include "main.h"
 
-void _start(const api *api) {
-    main(api);
+void _start(const struct task_start_args *args) {
+    main(args->api, args->pid);
 }

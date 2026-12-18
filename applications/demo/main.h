@@ -7,6 +7,6 @@
 
 #include "../../src/kernel.h"
 
-int main(const api *api);
+int main(const api *api, uint64_t pid);
 
 #endif //SIMPLEOS_DEMO_MAIN_H
