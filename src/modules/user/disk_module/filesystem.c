@@ -5,7 +5,7 @@
 #include "filesystem.h"
 
 
-filesystem* filesystem_create(filesystem_vtable *vtable) {
+filesystem* filesystem_create(filesystem_vtable *vtable, filesystem_init_context *context) {
     // TODO No allocator ):
     return NULL;
 }
