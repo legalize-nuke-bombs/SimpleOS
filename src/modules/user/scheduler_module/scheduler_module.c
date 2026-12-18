@@ -43,7 +43,7 @@ const struct user_module_vtable scheduler_module_vtable = {
 struct scheduler_module {
     struct user_module base;
     struct task tasks[SCHEDULER_MODULE_TASKS_NUM];
-    uint64_t pid_counter;
+    uint64_t tasks_counter;
 } scheduler_module;
 
 
@@ -52,7 +52,7 @@ static void scheduler_module_release_task(struct task *task);
 
 
 static void scheduler_module_on_create() {
-    scheduler_module.pid_counter = 1;
+    scheduler_module.tasks_counter = 0;
     timer_module_subscribe(&scheduler_module, scheduler_module_handle_tick);
 }
 static void scheduler_module_on_destroy() {
@@ -104,7 +104,7 @@ bool scheduler_module_register_task(void *entry, void *image, const uint64_t ima
             continue;
         }
 
-        const uint64_t pid = scheduler_module.pid_counter + 1;
+        const uint64_t pid = scheduler_module.tasks_counter + 1;
         *task = (struct task){
             .state = task_state_ready,
             .pid = pid,
@@ -116,7 +116,7 @@ bool scheduler_module_register_task(void *entry, void *image, const uint64_t ima
                 .pid = pid,
             },
         };
-        scheduler_module.pid_counter++;
+        scheduler_module.tasks_counter++;
         LOG(INFO, "Scheduler module registered task: pid=%llu pages=%llu", pid, image_pages);
         return true;
     }
