@@ -134,3 +134,28 @@ void *memcpy(void *dst, const void *src, const uint64_t len) {
     }
     return dst;
 }
+
+void *memmove(void *dst, const void *src, const uint64_t len) {
+    if (len == 0 || dst == src) {
+        return dst;
+    }
+
+    const uint64_t dst_address = (uint64_t)dst;
+    const uint64_t src_address = (uint64_t)src;
+    if (dst_address < src_address || dst_address - src_address >= len) {
+        return memcpy(dst, src, len);
+    }
+
+    uint8_t *backward_dst = (uint8_t *)dst + len - 1;
+    const uint8_t *backward_src = (const uint8_t *)src + len - 1;
+    uint64_t backward_len = len;
+    __asm__ __volatile__ (
+        "std\n\t"
+        "rep movsb\n\t"
+        "cld"
+        : "+D"(backward_dst), "+S"(backward_src), "+c"(backward_len)
+        :
+        : "memory"
+    );
+    return dst;
+}

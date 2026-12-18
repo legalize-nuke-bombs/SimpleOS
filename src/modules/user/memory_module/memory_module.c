@@ -10,7 +10,8 @@
 #include "../../core/logger_module/logger_module.h"
 #include "../../core/panic_module/panic_module.h"
 #include "../../../lib/algorithms.h"
-#include "mpages_table.h"
+#include "page_region.h"
+#include "mpage.h"
 #include "../../../lib/string.h"
 #include "modules/core/api_module/api_module.h"
 
@@ -28,7 +29,7 @@ const struct user_module_vtable memory_module_vtable = {
 struct memory_module {
     struct user_module base;
 
-    mpages_table uregions[USABLE_REGIONS_MAX_NUM];
+    page_region uregions[USABLE_REGIONS_MAX_NUM];
     uint64_t uregions_num;
 
     uint64_t allocated_pages;
@@ -57,9 +58,6 @@ static void memory_module_on_destroy() {
     api->memory_reserve_pages = NULL;
     api->memory_free_pages = NULL;
 
-    for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
-        mpages_table_destroy(&memory_module.uregions[i]);
-    }
     if (memory_module.allocated_pages == memory_module.released_pages) {
         LOG(INFO, "Memory module stopped with no leaks detected (allocated %llu pages, released %llu pages)", memory_module.allocated_pages, memory_module.released_pages);
     }
@@ -73,8 +71,8 @@ static void memory_module_on_destroy() {
 
 
 static int32_t memory_module_uregions_comparator(const void *a, const void *b) {
-    const mpages_table *first = a;
-    const mpages_table *second = b;
+    const page_region *first = a;
+    const page_region *second = b;
     return first->pages_num < second->pages_num ? 1 : (first->pages_num > second->pages_num ? -1 : 0);
 }
 static void memory_module_parse_memory_map() {
@@ -95,15 +93,26 @@ static void memory_module_parse_memory_map() {
             LOG(WARN, "Memory usable regions array overflow. Region %llu with %llu pages will be skipped", descriptor.PhysicalStart, descriptor.NumberOfPages);
             continue;
         }
-        if (!mpages_table_try_create(&memory_module.uregions[memory_module.uregions_num], (void*)descriptor.PhysicalStart, descriptor.NumberOfPages)) {
+        uint64_t physical_start = descriptor.PhysicalStart;
+        uint64_t pages_num = descriptor.NumberOfPages;
+        if (physical_start == 0) {
+            if (pages_num <= 1) {
+                continue;
+            }
+            physical_start = MPAGE_SIZE;
+            pages_num--;
+        }
+
+        if (!page_region_try_create(&memory_module.uregions[memory_module.uregions_num], (void*)physical_start, pages_num)) {
             continue;
         }
+        LOG(INFO, "Page region created: addr=%llu pages_num=%llu", physical_start, pages_num);
         memory_module.uregions_num++;
     }
 
     if (memory_module.uregions_num == 0) {PANIC(memory_module_vtable.base.name, "No usable memory regions"); return;}
 
-    qsort(memory_module.uregions, memory_module.uregions_num, sizeof(mpages_table), memory_module_uregions_comparator);
+    qsort(memory_module.uregions, memory_module.uregions_num, sizeof(page_region), memory_module_uregions_comparator);
 
     LOG(INFO, "Memory %llu memory descriptors (%llu bytes)", map->size / map->descriptor_size, map->size);
     LOG(INFO, "Memory %llu usable regions (biggest %llu pages, smallest %llu pages)", memory_module.uregions_num, memory_module.uregions[0].pages_num, memory_module.uregions[memory_module.uregions_num - 1].pages_num);
@@ -118,8 +127,8 @@ void* memory_module_reserve_pages(const uint64_t pages_num) {
         return NULL;
     }
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
-        const mpages_table *mpages = &memory_module.uregions[i];
-        void *ptr = mpages_table_reserve_pages(mpages, pages_num);
+        const page_region *region = &memory_module.uregions[i];
+        void *ptr = page_region_reserve_pages(region, pages_num);
         if (ptr) {
             memory_module.allocated_pages += pages_num;
             return ptr;
@@ -132,8 +141,8 @@ const void* memory_module_empty_pages(const uint64_t pages_num) {
         return NULL;
     }
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
-        const mpages_table *mpages = &memory_module.uregions[i];
-        const void *ptr = mpages_table_empty_pages(mpages, pages_num);
+        const page_region *region = &memory_module.uregions[i];
+        const void *ptr = page_region_empty_pages(region, pages_num);
         if (ptr) {
             return ptr;
         }
@@ -146,11 +155,11 @@ bool memory_module_free_pages(void *ptr, const uint64_t pages_num) {
     }
     const uint64_t addr = (uint64_t)ptr;
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
-        const mpages_table *mpages = &memory_module.uregions[i];
-        const uint64_t mpages_begin = mpages_table_begin(mpages);
-        const uint64_t mpages_end = mpages_table_begin(mpages) + mpages_table_size(mpages);
-        if (addr >= mpages_begin && addr < mpages_end) {
-            if (mpages_table_free_pages(mpages, ptr, pages_num)) {
+        const page_region *region = &memory_module.uregions[i];
+        const uint64_t region_begin = page_region_begin(region);
+        const uint64_t region_end = page_region_begin(region) + page_region_size(region);
+        if (addr >= region_begin && addr < region_end) {
+            if (page_region_free_pages(region, ptr, pages_num)) {
                 memory_module.released_pages += pages_num;
                 return true;
             }
