@@ -6,10 +6,8 @@
 #define SIMPLEOS_FILESYSTEM_H
 
 #include "../../../lib/types.h"
-
-typedef enum {
-    file_mode_read
-} file_mode;
+#include "filesystem_init_context.h"
+#include "file_mode.h"
 
 struct file;
 typedef struct file file;
@@ -21,7 +19,7 @@ typedef struct {
     const char *name;
     uint64_t size;
 
-    void (*on_create)(filesystem *this);
+    void (*on_create)(filesystem *this, filesystem_init_context *context);
     void (*on_destroy)(filesystem *this);
 
     file* (*file_open)(filesystem *this, const char *path, file_mode mode);
@@ -35,7 +33,7 @@ struct filesystem {
     filesystem_vtable *vtable;
 };
 
-filesystem* filesystem_create(filesystem_vtable *vtable);
+filesystem* filesystem_create(filesystem_vtable *vtable, filesystem_init_context *context);
 void filesystem_destroy(filesystem *this);
 
 const char* filesystem_get_name(const filesystem *this);
