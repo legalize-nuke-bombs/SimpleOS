@@ -17,17 +17,6 @@ void module_destroy(const struct module *this) {
     }
 }
 
-void module_start(const struct module *this) {
-    if (this->vtable->on_start) {
-        this->vtable->on_start();
-    }
-}
-void module_stop(const struct module *this) {
-    if (this->vtable->on_stop) {
-        this->vtable->on_stop();
-    }
-}
-
 
 const char* module_get_name(const struct module *this) {
     return this->vtable->name;

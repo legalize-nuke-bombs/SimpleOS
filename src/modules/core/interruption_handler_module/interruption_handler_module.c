@@ -292,15 +292,13 @@ struct idt_descriptor {
 static void interruption_handler_module_on_create();
 static void interruption_handler_module_on_destroy();
 static void interruption_handler_module_on_start();
-static void interruption_handler_module_on_stop();
 static void interruption_handler_handle(enum interruption_code code, bool has_error_code, uint64_t error_code, const void *frame);
 
 const struct core_module_vtable interruption_handler_module_vtable = {
     .base.name = "interruption_handler",
     .base.on_create = interruption_handler_module_on_create,
     .base.on_destroy = interruption_handler_module_on_destroy,
-    .base.on_start = interruption_handler_module_on_start,
-    .base.on_stop = interruption_handler_module_on_stop,
+    .on_start = interruption_handler_module_on_start,
     MODULE_DEPS(&panic_module)
 };
 struct interruption_handler_module {
@@ -408,9 +406,6 @@ static void interruption_handler_module_on_start() {
     };
     // Load the IDTR with our table. This does not change IF and does not enable hardware IRQs.
     __asm__ volatile("lidt %0" : : "m"(descriptor) : "memory");
-}
-static void interruption_handler_module_on_stop() {
-
 }
 
 
