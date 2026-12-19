@@ -10,7 +10,7 @@
 
 
 static const uint8_t hello_world[] = {
-#embed "../../../../../cmake-build-release/applications/hello_world/hello_world.elf"
+#embed "../../../../../data/hello_world.elf"
 };
 typedef struct {
     const char *name;
