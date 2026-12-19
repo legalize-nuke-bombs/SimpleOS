@@ -9,8 +9,8 @@
  * Graphics is used for low-level logging and must be safe to call even if it`s not ready
  */
 
-#include "../../core_module.h"
-#include "../../../lib/types.h"
+#include "modules/core_module.h"
+#include "lib/types.h"
 
 extern const struct core_module_vtable graphics_module_vtable;
 extern struct graphics_module graphics_module;

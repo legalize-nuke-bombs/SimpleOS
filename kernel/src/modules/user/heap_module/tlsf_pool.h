@@ -1,7 +1,7 @@
 #ifndef SIMPLEOS_TLSF_POOL_H
 #define SIMPLEOS_TLSF_POOL_H
 
-#include "../../../lib/types.h"
+#include "lib/types.h"
 
 
 typedef struct tlsf_pool {

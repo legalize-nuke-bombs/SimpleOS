@@ -1,7 +1,7 @@
 #include "elf.h"
 
-#include "../memory.h"
-#include "../string.h"
+#include "lib/memory.h"
+#include "lib/string.h"
 
 
 #define EI_CLASS 4

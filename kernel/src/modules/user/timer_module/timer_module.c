@@ -3,8 +3,8 @@
 //
 
 #include "timer_module.h"
-#include "../../../lib/saction.h"
-#include "../pic_module/pic_module.h"
+#include "lib/saction.h"
+#include "modules/user/pic_module/pic_module.h"
 
 
 static void timer_module_on_create();

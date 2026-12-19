@@ -4,8 +4,8 @@
 
 #include "filesystem.h"
 
-#include "../../core/logger_module/logger_module.h"
-#include "../heap_module/heap_module.h"
+#include "modules/core/logger_module/logger_module.h"
+#include "modules/user/heap_module/heap_module.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 

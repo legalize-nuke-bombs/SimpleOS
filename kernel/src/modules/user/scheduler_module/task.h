@@ -5,10 +5,10 @@
 #ifndef SIMPLEOS_TASK_H
 #define SIMPLEOS_TASK_H
 
-#include "../../../lib/types.h"
-#include "../../../lib/elf/elf.h"
+#include "lib/types.h"
+#include "lib/elf/elf.h"
 #include "task_state.h"
-#include "../integrity_module/integrity_result.h"
+#include "modules/user/integrity_module/integrity_result.h"
 
 struct task {
     uint64_t pid;

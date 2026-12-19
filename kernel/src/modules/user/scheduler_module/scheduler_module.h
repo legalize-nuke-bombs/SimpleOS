@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_SCHEDULER_MODULE_H
 #define SIMPLEOS_SCHEDULER_MODULE_H
 
-#include "../../user_module.h"
+#include "modules/user_module.h"
 #include "task.h"
 
 extern const struct user_module_vtable scheduler_module_vtable;

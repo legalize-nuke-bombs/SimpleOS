@@ -3,8 +3,8 @@
 //
 
 #include "page_region.h"
-#include "../../../lib/buddy_alloc/buddy.h"
-#include "../../../lib/limits.h"
+#include "lib/buddy_alloc/buddy.h"
+#include "lib/limits.h"
 #include "mpage.h"
 
 

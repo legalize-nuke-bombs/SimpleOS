@@ -3,10 +3,10 @@
 //
 
 #include "kfs.h"
-#include "../../heap_module/heap_module.h"
-#include "../../../../lib/string.h"
-#include "../../../../lib/memory.h"
-#include "../../../core/logger_module/logger_module.h"
+#include "modules/user/heap_module/heap_module.h"
+#include "lib/string.h"
+#include "lib/memory.h"
+#include "modules/core/logger_module/logger_module.h"
 
 
 static const uint8_t signatures[] = {

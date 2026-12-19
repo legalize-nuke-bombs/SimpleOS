@@ -1,7 +1,7 @@
 #ifndef LIBELF_ELF_H
 #define LIBELF_ELF_H
 
-#include "../types.h"
+#include "lib/types.h"
 
 
 enum elf_status {

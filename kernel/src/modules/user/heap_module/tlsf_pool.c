@@ -1,7 +1,7 @@
 #include "tlsf_pool.h"
 
-#include "../memory_module/memory_module.h"
-#include "../memory_module/mpage.h"
+#include "modules/user/memory_module/memory_module.h"
+#include "modules/user/memory_module/mpage.h"
 
 
 static tlsf_pool *tlsf_pool_reserve(const uint64_t pages_num) {

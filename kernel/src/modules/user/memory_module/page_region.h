@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_PAGE_REGION_H
 #define SIMPLEOS_PAGE_REGION_H
 
-#include "../../../lib/types.h"
+#include "lib/types.h"
 
 struct buddy;
 

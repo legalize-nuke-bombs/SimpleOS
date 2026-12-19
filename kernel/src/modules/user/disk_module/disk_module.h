@@ -5,8 +5,8 @@
 #ifndef SIMPLEOS_DISK_MODULE_H
 #define SIMPLEOS_DISK_MODULE_H
 
-#include "../../user_module.h"
-#include "../../../lib/types.h"
+#include "modules/user_module.h"
+#include "lib/types.h"
 #include "file_mode.h"
 #include "disk_path.h"
 #include "file.h"

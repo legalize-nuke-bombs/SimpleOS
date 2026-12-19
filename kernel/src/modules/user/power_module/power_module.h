@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_POWER_MODULE_H
 #define SIMPLEOS_POWER_MODULE_H
 
-#include "../../user_module.h"
+#include "modules/user_module.h"
 
 extern const struct user_module_vtable power_module_vtable;
 extern struct power_module power_module;

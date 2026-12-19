@@ -3,11 +3,11 @@
 //
 
 #include "console_tab.h"
-#include "../graphics_module/graphics_module.h"
+#include "modules/core/graphics_module/graphics_module.h"
 #include "debug_font.h"
-#include "../../../lib/colors.h"
-#include "../../../lib/limits.h"
-#include "../../../lib/memory.h"
+#include "lib/colors.h"
+#include "lib/limits.h"
+#include "lib/memory.h"
 
 
 static uint32_t console_tab_tail(const struct console_tab *this) {

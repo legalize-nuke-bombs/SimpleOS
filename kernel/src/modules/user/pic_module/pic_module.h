@@ -5,8 +5,8 @@
 #ifndef SIMPLEOS_PIC_MODULE_H
 #define SIMPLEOS_PIC_MODULE_H
 
-#include "../../user_module.h"
-#include "../../../lib/types.h"
+#include "modules/user_module.h"
+#include "lib/types.h"
 #include "pic_key_code.h"
 
 

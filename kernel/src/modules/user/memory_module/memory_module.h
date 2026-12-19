@@ -5,8 +5,8 @@
 #ifndef SIMPLEOS_MEMORY_MODULE_H
 #define SIMPLEOS_MEMORY_MODULE_H
 
-#include "../../user_module.h"
-#include "../../../lib/types.h"
+#include "modules/user_module.h"
+#include "lib/types.h"
 
 extern const struct user_module_vtable memory_module_vtable;
 extern struct memory_module memory_module;

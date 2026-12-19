@@ -4,13 +4,13 @@
 
 #include "integrity_module.h"
 
-#include "../../../lib/string.h"
-#include "../../core/logger_module/logger_level.h"
-#include "../../core/logger_module/logger_module.h"
-#include "../disk_module/disk_module.h"
-#include "../heap_module/heap_module.h"
-#include "../../../lib/tdict.h"
-#include "../../../lib/monocypher/monocypher.h"
+#include "lib/string.h"
+#include "modules/core/logger_module/logger_level.h"
+#include "modules/core/logger_module/logger_module.h"
+#include "modules/user/disk_module/disk_module.h"
+#include "modules/user/heap_module/heap_module.h"
+#include "lib/tdict.h"
+#include "lib/monocypher/monocypher.h"
 
 
 static uint64_t signatures_hash_fn(const uint512_t *a) {

@@ -5,8 +5,8 @@
 #ifndef SIMPLEOS_PANIC_MODULE_H
 #define SIMPLEOS_PANIC_MODULE_H
 
-#include "../../module.h"
-#include "../../../lib/cpu.h"
+#include "modules/module.h"
+#include "lib/cpu.h"
 
 #define PANIC(place, fmt, ...) { cpu_cli(); panic_module_panic((place), (fmt), ##__VA_ARGS__); }
 

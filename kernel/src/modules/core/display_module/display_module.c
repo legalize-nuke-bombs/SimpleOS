@@ -3,7 +3,7 @@
 //
 
 #include "display_module.h"
-#include "../graphics_module/graphics_module.h"
+#include "modules/core/graphics_module/graphics_module.h"
 #include "console_tab.h"
 #include "modules/core/api_module/api_module.h"
 
