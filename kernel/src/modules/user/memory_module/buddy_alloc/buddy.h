@@ -3,10 +3,10 @@
 
 // spaskalev/buddy_alloc v1.3.2, 0BSD
 
-#include "types.h"
+#include <shared/types.h>
 #include <stddef.h>
 #include <limits.h>
-#include "memory.h"
+#include <shared/memory.h>
 
 typedef __UINTPTR_TYPE__ uintptr_t;
 typedef __INT64_TYPE__ ssize_t;

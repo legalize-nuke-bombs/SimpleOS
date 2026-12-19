@@ -2,8 +2,8 @@
 // Created by nikita on 06.12.2026.
 //
 
-#ifndef SIMPLEOS_TYPES_H
-#define SIMPLEOS_TYPES_H
+#ifndef SIMPLEOS_SHARED_TYPES_H
+#define SIMPLEOS_SHARED_TYPES_H
 
 typedef __INT8_TYPE__   int8_t;
 typedef __UINT8_TYPE__  uint8_t;
@@ -36,7 +36,9 @@ typedef float float64 __attribute__((mode(DF)));
 #define true  1
 #define false 0
 
+#ifndef NULL
 #define NULL (void*)0
+#endif
 
 
-#endif //SIMPLEOS_TYPES_H
+#endif //SIMPLEOS_SHARED_TYPES_H

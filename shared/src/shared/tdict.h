@@ -2,8 +2,8 @@
 // Created by nikita on 19.12.2026.
 //
 
-#ifndef SIMPLEOS_TDICT_H
-#define SIMPLEOS_TDICT_H
+#ifndef SIMPLEOS_SHARED_TDICT_H
+#define SIMPLEOS_SHARED_TDICT_H
 
 #include "types.h"
 #include "memory.h"
@@ -265,4 +265,4 @@ static inline bool NAME##_next(const NAME *this, NAME##_iterator *it, NAME##_nod
     return false; \
 }
 
-#endif //SIMPLEOS_TDICT_H
+#endif //SIMPLEOS_SHARED_TDICT_H

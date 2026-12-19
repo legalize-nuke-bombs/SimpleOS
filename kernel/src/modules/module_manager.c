@@ -6,8 +6,8 @@
 #include "module.h"
 #include "core_module.h"
 #include "user_module.h"
-#include "types.h"
-#include "memory.h"
+#include <shared/types.h>
+#include <shared/memory.h>
 #include "modules/core/api_module/api_module.h"
 #include "modules/core/interruption_handler_module/interruption_handler_module.h"
 #include "modules/core/graphics_module/graphics_module.h"
@@ -50,9 +50,6 @@ static void module_manager_resolve_dependencies(struct module **modules, uint32_
 static void module_manager_create_modules(struct module * const *modules, uint32_t modules_count);
 static void module_manager_destroy_modules(struct module * const *modules, uint32_t modules_count);
 
-static void module_manager_start_core_modules();
-static void module_manager_stop_core_modules();
-
 
 
 
@@ -73,9 +70,6 @@ void module_manager_destroy() {
 
 void module_manager_start() {
     LOG(INFO, "Module manager is starting...");
-
-    module_manager_start_core_modules();
-
     module_manager_register_user();
     module_manager_resolve_dependencies((struct module**)module_manager.user_modules, module_manager.user_modules_count, MAX_USER_MODULES_NUM);
     module_manager_create_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
@@ -83,7 +77,6 @@ void module_manager_start() {
 void module_manager_stop() {
     LOG(INFO, "Module manager is stopping...");
     module_manager_destroy_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
-    module_manager_stop_core_modules();
 }
 
 
@@ -217,22 +210,5 @@ static void module_manager_destroy_modules(struct module * const *modules, const
         const struct module *module = modules[i];
         LOG(INFO, "Module `%s` is destroying...", module->vtable->name);
         module_destroy(module);
-    }
-}
-
-static void module_manager_start_core_modules() {
-    LOG(INFO, "Module manager is starting core modules...");
-    for (uint32_t i = 0; i < module_manager.core_modules_count; i++) {
-        const struct core_module *module = module_manager.core_modules[i];
-        LOG(INFO, "Core module `%s` is starting...", module->base.vtable->name);
-        core_module_start(module);
-    }
-}
-static void module_manager_stop_core_modules() {
-    LOG(INFO, "Module manager is stopping core modules...");
-    for (int64_t i = (int64_t)module_manager.core_modules_count - 1; i >= 0; i--) {
-        const struct core_module *module = module_manager.core_modules[i];
-        LOG(INFO, "Core module `%s` is stopping...", module->base.vtable->name);
-        core_module_stop(module);
     }
 }

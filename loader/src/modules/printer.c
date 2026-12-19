@@ -15,12 +15,16 @@ void printer_create(const efi_context *efi_context) {
     printer_clear();
 }
 void printer_destroy() {
-
+    printer.output = NULL;
 }
 
 void printer_clear() {
-    printer.output->ClearScreen(printer.output);
+    if (printer.output) {
+        printer.output->ClearScreen(printer.output);
+    }
 }
 void printer_print(char16_t *string) {
-    printer.output->OutputString(printer.output, string);
+    if (printer.output) {
+        printer.output->OutputString(printer.output, string);
+    }
 }

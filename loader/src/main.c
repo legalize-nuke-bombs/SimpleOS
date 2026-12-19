@@ -3,7 +3,7 @@
 //
 
 #include <efi.h>
-#include "cpu.h"
+#include <shared/cpu.h>
 #include "core/engine.h"
 #include "core/efi_context.h"
 
@@ -14,4 +14,5 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_tab
     };
     engine_create(&efi_context);
     engine_start();
+    return EFI_SUCCESS;
 }

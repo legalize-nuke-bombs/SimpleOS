@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_MODULE_H
 #define SIMPLEOS_MODULE_H
 
-#include "types.h"
+#include <shared/types.h>
 
 struct module_vtable {
     const char* name;

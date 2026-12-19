@@ -5,11 +5,10 @@
 #ifndef SIMPLEOS_ENGINE_BOOT_CONTEXT_H
 #define SIMPLEOS_ENGINE_BOOT_CONTEXT_H
 
-#include <efi.h>
+#include <boot_info.h>
 
 struct engine_boot_context {
-    EFI_HANDLE image_handle;
-    EFI_SYSTEM_TABLE *system_table;
+    const boot_info *info;
 };
 
-#endif //SIMPLEOS_ENGINE_BOOT_CONTEXT_H
+#endif

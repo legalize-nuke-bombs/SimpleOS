@@ -6,7 +6,7 @@
 #define SIMPLEOS_PRINTER_H
 
 #include "core/efi_context.h"
-#include "types.h"
+#include <shared/types.h>
 
 void printer_create(const efi_context *efi_context);
 void printer_destroy();

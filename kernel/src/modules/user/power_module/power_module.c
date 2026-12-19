@@ -4,7 +4,7 @@
 
 #include "power_module.h"
 #include "modules/user/keyboard_module/keyboard_module.h"
-#include "types.h"
+#include <shared/types.h>
 #include "core/engine.h"
 
 

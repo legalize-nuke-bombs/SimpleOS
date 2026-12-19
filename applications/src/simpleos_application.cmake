@@ -13,6 +13,7 @@ function(simpleos_add_application name)
             -mgeneral-regs-only
             -Wall
             -Wextra
+            -Wno-unused-parameter
     )
     target_link_options(${name} PRIVATE
             --target=x86_64-unknown-elf
@@ -24,5 +25,6 @@ function(simpleos_add_application name)
     set_target_properties(${name} PROPERTIES
             PREFIX ""
             SUFFIX ".elf"
+            RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/ram_fs"
     )
 endfunction()

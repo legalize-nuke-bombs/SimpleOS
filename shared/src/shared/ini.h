@@ -1,5 +1,5 @@
-#ifndef SIMPLEOS_INI_H
-#define SIMPLEOS_INI_H
+#ifndef SIMPLEOS_SHARED_INI_H
+#define SIMPLEOS_SHARED_INI_H
 
 #include "types.h"
 
