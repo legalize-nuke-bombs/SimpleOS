@@ -10,6 +10,13 @@
 #include "lib/memory.h"
 
 
+void console_tab_create(struct console_tab *this, const bool kernel_only) {
+    this->kernel_only = kernel_only;
+}
+void console_tab_destroy(struct console_tab *this) {
+
+}
+
 static uint32_t console_tab_tail(const struct console_tab *this) {
     return this->length > CONSOLE_TAB_BUFFER_SIZE ? this->length - CONSOLE_TAB_BUFFER_SIZE : 0;
 }
@@ -165,7 +172,7 @@ void console_tab_vprintf(struct console_tab *this, const uint32_t color, const c
 
 
 bool console_tab_try_book(struct console_tab *this, const uint64_t owner_pid) {
-    if (owner_pid == 0) {
+    if (this->kernel_only || owner_pid == 0) {
         return false;
     }
     if (this->owner_pid == 0) {
