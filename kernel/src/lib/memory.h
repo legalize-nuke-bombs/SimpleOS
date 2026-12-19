@@ -15,6 +15,4 @@ void* memset64(void *output, uint64_t u64, uint64_t len);
 __attribute__((used)) void *memcpy(void *dst, const void *src, uint64_t len);
 __attribute__((used)) void *memmove(void *dst, const void *src, uint64_t len);
 
-__attribute__((used)) int memcmp(const void *s1, const void *s2, uint64_t len);
-
 #endif //SIMPLEOS_MEMORY_H
