@@ -49,3 +49,7 @@ char* strdup(const char* string, void* (*alloc)(uint64_t)) {
     memcpy(copy, string, total_size);
     return copy;
 }
+
+bool is_space(const char c) {
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}

@@ -10,7 +10,7 @@
 
 
 static const uint8_t signatures[] = {
-#embed <signatures.txt>
+#embed <signatures.ini>
 };
 static const uint8_t hello_world[] = {
 #embed <hello_world.elf>
@@ -25,7 +25,7 @@ typedef struct {
 } kfs_embed_record;
 #define EMBED_FILE(var_name, file_name) { .name = file_name, .data = var_name, .size = sizeof(var_name) }
 static const kfs_embed_record kfs_embeds[] = {
-    EMBED_FILE(signatures, "signatures.txt"),
+    EMBED_FILE(signatures, "signatures.ini"),
     EMBED_FILE(hello_world, "hello_world.elf"),
     EMBED_FILE(entropy, "entropy.elf"),
 };

@@ -14,4 +14,6 @@ int strcmp(const char *first, const char *second);
 char *stpcpy(char *output, const char *input);
 char* strdup(const char* string, void* (*alloc)(uint64_t));
 
+bool is_space(char c);
+
 #endif //SIMPLEOS_STRING_H
