@@ -6,7 +6,7 @@
 #include "modules/core/graphics_module/graphics_module.h"
 #include "console_tab.h"
 #include "modules/core/api_module/api_module.h"
-#include "colors.h"
+#include <shared/colors.h>
 
 
 static void display_module_on_create();
@@ -70,7 +70,7 @@ void display_module_print(const uint16_t tab, const uint32_t color, const char *
         message++;
     }
 }
-void display_module_vprintf(const uint16_t tab, const uint32_t color, const char *fmt, const va_list args) {
+void display_module_vprintf(const uint16_t tab, const uint32_t color, const char *fmt, va_list args) {
     if (!display_module_valid_tab(tab)) {
         return;
     }

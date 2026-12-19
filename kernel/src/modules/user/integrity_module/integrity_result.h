@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_INTEGRITY_RESULT_H
 #define SIMPLEOS_INTEGRITY_RESULT_H
 
-#include "types.h"
+#include <shared/types.h>
 
 struct integrity_result {
     bool trusted;

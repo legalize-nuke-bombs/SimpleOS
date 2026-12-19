@@ -1,8 +1,8 @@
 import hashlib
+import sys
 from pathlib import Path
 
-KERNEL_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = KERNEL_DIR / "data"
+DATA_DIR = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "data"
 OUTPUT_FILE = DATA_DIR / "signatures.ini"
 
 

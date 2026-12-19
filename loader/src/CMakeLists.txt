@@ -26,6 +26,7 @@ target_compile_options(Loader PRIVATE
     -mgeneral-regs-only
     -Wall
     -Wextra
+    -Wno-unused-parameter
     $<$<CONFIG:Release>:-O2>
 )
 target_link_options(Loader PRIVATE

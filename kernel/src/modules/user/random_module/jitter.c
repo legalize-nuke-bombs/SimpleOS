@@ -3,10 +3,10 @@
 //
 
 #include "jitter.h"
-#include "memory.h"
-#include "cpu.h"
-#include "math.h"
-#include "monocypher/monocypher.h"
+#include <shared/memory.h>
+#include <shared/cpu.h>
+#include <shared/math.h>
+#include <shared/monocypher/monocypher.h>
 
 
 static uint64_t sm64(uint64_t x) {

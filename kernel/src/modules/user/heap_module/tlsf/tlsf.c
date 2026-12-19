@@ -1,4 +1,4 @@
-#include "memory.h"
+#include <shared/memory.h>
 #include <limits.h>
 #include <stddef.h>
 #include "modules/core/panic_module/panic_module.h"

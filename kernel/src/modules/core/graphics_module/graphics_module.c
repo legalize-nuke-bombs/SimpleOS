@@ -5,7 +5,7 @@
 #include "graphics_module.h"
 #include "core/engine.h"
 #include "core/engine_boot_context.h"
-#include "memory.h"
+#include <shared/memory.h>
 
 
 static void graphics_module_on_create();
@@ -17,7 +17,6 @@ const struct core_module_vtable graphics_module_vtable = {
 };
 struct graphics_module {
     struct core_module base;
-    EFI_GRAPHICS_OUTPUT_PROTOCOL* graphics_output;
 
     uint32_t *fb;
     uint32_t fb_width;
@@ -29,21 +28,16 @@ struct graphics_module {
 
 
 static void graphics_module_on_create() {
-    const struct engine_boot_context* engine_context = engine_get_boot_context();
-    const EFI_SYSTEM_TABLE* system_table = engine_context->system_table;
-    const EFI_BOOT_SERVICES* boot_services = system_table->BootServices;
-    EFI_GUID graphics_output_protocol_guid = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;
-
-    const EFI_STATUS status = boot_services->LocateProtocol(&graphics_output_protocol_guid, NULL, (void**)&graphics_module.graphics_output);
-    if (EFI_ERROR(status) || graphics_module.graphics_output == NULL || graphics_module.graphics_output->Mode == NULL) {
+    const boot_framebuffer *framebuffer = &engine_get_boot_context()->info->framebuffer;
+    if (framebuffer->address == 0 || framebuffer->width == 0 || framebuffer->height == 0 || framebuffer->pitch == 0) {
         return;
     }
 
-    graphics_module.fb = (uint32_t*)graphics_module.graphics_output->Mode->FrameBufferBase;
-    graphics_module.fb_width = graphics_module.graphics_output->Mode->Info->HorizontalResolution;
-    graphics_module.fb_height = graphics_module.graphics_output->Mode->Info->VerticalResolution;
-    graphics_module.fb_pitch = graphics_module.graphics_output->Mode->Info->PixelsPerScanLine;
-    graphics_module.fb_len = (uint64_t)graphics_module.fb_pitch * (uint64_t)graphics_module.fb_height;
+    graphics_module.fb = (uint32_t*)framebuffer->address;
+    graphics_module.fb_width = framebuffer->width;
+    graphics_module.fb_height = framebuffer->height;
+    graphics_module.fb_pitch = framebuffer->pitch;
+    graphics_module.fb_len = (uint64_t)framebuffer->pitch * (uint64_t)framebuffer->height;
     graphics_module.fb_size = graphics_module.fb_len * sizeof(uint32_t);
 }
 static void graphics_module_on_destroy() {

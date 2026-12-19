@@ -6,7 +6,7 @@
 #include "modules/user/memory_module/mpage.h"
 #include "tlsf_pool.h"
 #include "modules/core/api_module/api_module.h"
-#include "memory.h"
+#include <shared/memory.h>
 
 
 #define HEAP_MODULE_POOL_SIZE (16 * MPAGE_SIZE)
@@ -55,7 +55,7 @@ static void heap_module_on_destroy() {
     while (pool) {
         tlsf_pool *next = pool->next;
         if (!tlsf_pool_destroy(pool)) {
-            PANIC(heap_module_vtable.base.name, "Failed to release pool at %p (%llu pages)", pool, pool->pages_num);
+            PANIC(heap_module_vtable.base.name, "Failed to release pool at %p (%llu pages)", pool, (unsigned long long)pool->pages_num);
             return;
         }
         pool = next;

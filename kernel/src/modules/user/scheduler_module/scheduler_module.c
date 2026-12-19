@@ -8,7 +8,7 @@
 #include "modules/core/panic_module/panic_module.h"
 #include "task.h"
 #include "modules/user/heap_module/heap_module.h"
-#include "tlist.h"
+#include <shared/tlist.h>
 #include "task_start_args.h"
 #include "modules/user/integrity_module/integrity_module.h"
 #include "modules/core/api_module/api_module.h"
@@ -77,7 +77,6 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
 
 
 static bool scheduler_module_elf_free(void *memory, const uint64_t size) {
-    (void)size;
     heap_module_free(memory);
     return true;
 }

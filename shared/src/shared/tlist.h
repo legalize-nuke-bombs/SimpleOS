@@ -1,5 +1,5 @@
-#ifndef SIMPLEOS_TLIST_H
-#define SIMPLEOS_TLIST_H
+#ifndef SIMPLEOS_SHARED_TLIST_H
+#define SIMPLEOS_SHARED_TLIST_H
 
 #include "types.h"
 #include "memory.h"

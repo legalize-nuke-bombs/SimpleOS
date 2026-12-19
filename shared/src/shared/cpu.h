@@ -2,8 +2,8 @@
 // Created by nikita on 09.12.2026.
 //
 
-#ifndef SIMPLEOS_CPU_H
-#define SIMPLEOS_CPU_H
+#ifndef SIMPLEOS_SHARED_CPU_H
+#define SIMPLEOS_SHARED_CPU_H
 
 #include "types.h"
 
@@ -28,4 +28,4 @@ void cpu_rdtscp(uint64_t *output, uint32_t *aux);
 bool cpu_rdseed(uint64_t *output);
 bool cpu_rdrand(uint64_t *output);
 
-#endif //SIMPLEOS_CPU_H
+#endif //SIMPLEOS_SHARED_CPU_H

@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_JITTER_H
 #define SIMPLEOS_JITTER_H
 
-#include "types.h"
+#include <shared/types.h>
 
 #define JITTER_MEMORY_SIZE (1 * 1024 * 1024) // Bigger table => more cache misses => more entropy
 #define JITTER_MEMORY_WORD uint64_t
