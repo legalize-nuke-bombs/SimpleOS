@@ -42,7 +42,8 @@ static void heap_module_on_create() {
         heap_module.tlsf = tlsf_create_with_pool(tlsf_pool_memory(pool), tlsf_pool_memory_size(pool));
     }
     if (!heap_module.tlsf) {
-        PANIC(heap_module_vtable.base.name, "Unable to create the initial heap pool");
+        PANIC(heap_module_vtable.base.name, "Failed to create init pool");
+        return;
     }
     heap_module_set_api(true);
 }
@@ -54,7 +55,8 @@ static void heap_module_on_destroy() {
     while (pool) {
         tlsf_pool *next = pool->next;
         if (!tlsf_pool_destroy(pool)) {
-            PANIC(heap_module_vtable.base.name, "Unable to release heap pool at %p (%llu pages)", pool, pool->pages_num);
+            PANIC(heap_module_vtable.base.name, "Failed to release pool at %p (%llu pages)", pool, pool->pages_num);
+            return;
         }
         pool = next;
     }

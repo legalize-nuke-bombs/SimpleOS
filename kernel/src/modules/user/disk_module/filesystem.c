@@ -3,32 +3,32 @@
 //
 
 #include "filesystem.h"
+
+#include "../../core/logger_module/logger_module.h"
 #include "../heap_module/heap_module.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 
 
-static const char* name = "filesystem";
-
-
 filesystem* filesystem_create(const filesystem_vtable *vtable, filesystem_init_context *context) {
+    const char* name = vtable->name ? vtable->name : "(null)";
     if (vtable == NULL) {
-        PANIC(name, "Filesystem vtable is null");
+        LOG(WARN, "Filesystem %s was not created: vtable is null", name);
         return NULL;
     }
     if (vtable->size < sizeof(filesystem)) {
-        PANIC(name, "Bad filesystem object size");
+        LOG(WARN, "Filesystem %s was not created: invalid child class size", name);
         return NULL;
     }
     filesystem *this = CALLOC(vtable->size);
     if (this == NULL) {
-        LOG(WARN, "Filesystem was not created (out of memory)");
+        LOG(WARN, "Filesystem %s was not created: out of memory", name);
         return NULL;
     }
     this->vtable = vtable;
     if (this->vtable->on_create) {
         if (!this->vtable->on_create(this, context)) {
-            LOG(WARN, "Filesystem was not created (child class error)");
+            LOG(WARN, "Filesystem %s was not created: child class error", name);
             FREE(this);
             return NULL;
         }

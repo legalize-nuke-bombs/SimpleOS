@@ -6,7 +6,7 @@
 #include "../../heap_module/heap_module.h"
 #include "../../../../lib/string.h"
 #include "../../../../lib/memory.h"
-#include "../../../core/panic_module/panic_module.h"
+#include "../../../core/logger_module/logger_module.h"
 
 
 static const uint8_t signatures[] = {
@@ -30,7 +30,7 @@ static void kfs_validate_embeds() {
     for (uint64_t i = 0; i < kfs_embeds_len; i++) {
         const kfs_embed_record *record = &kfs_embeds[i];
         if (record->data == NULL || record->size == 0) {
-            PANIC(kfs_vtable.name, "KFS embed file %s is empty", record->name);
+            LOG(WARN, "KFS detected empty embed file %s", record->name);
             return;
         }
     }
