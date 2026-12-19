@@ -139,7 +139,6 @@ void ram_fs_loader_create(const efi_context *efi_context, boot_info *boot_info) 
     ram_fs->files_num = 0;
 
     if (ram_fs->files_capacity == 0) {
-        printer_print(u"RAM FS is empty.\r\n");
         return;
     }
 
@@ -151,7 +150,6 @@ void ram_fs_loader_create(const efi_context *efi_context, boot_info *boot_info) 
     memset(ram_fs->files, 0, ram_fs->files_capacity * sizeof(boot_file));
 
     disk_directory_for_each(directory_path, ram_fs_loader_load_file, ram_fs);
-    printer_print(u"RAM FS loaded.\r\n");
 }
 void ram_fs_loader_destroy() {
 
