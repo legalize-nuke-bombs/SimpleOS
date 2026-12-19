@@ -31,7 +31,6 @@ static void kfs_validate_embeds() {
         const kfs_embed_record *record = &kfs_embeds[i];
         if (record->data == NULL || record->size == 0) {
             LOG(WARN, "KFS detected empty embed file %s", record->name);
-            return;
         }
     }
 }
