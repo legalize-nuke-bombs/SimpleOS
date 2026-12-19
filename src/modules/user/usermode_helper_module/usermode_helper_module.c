@@ -65,12 +65,6 @@ static void usermode_helper_module_on_create() {
             LOG(WARN, "Usermode helper module unable to load init task %llu: %llu", i, status);
             continue;
         }
-
-        if (!scheduler_module_register_task(&image)) {
-            LOG(WARN, "Usermode helper module unable to register init task %llu", i);
-            if (!elf_image_destroy(&image)) {
-                LOG(WARN, "Usermode helper module unable to release init task image %llu", i);
-            }
-        }
+        scheduler_module_capture_task(image);
     }
 }

@@ -5,11 +5,6 @@
 #ifndef SIMPLEOS_KERNEL_H
 #define SIMPLEOS_KERNEL_H
 
-#include "modules/core/api_module/api.h"
-
-struct task_start_args {
-    const api *api;
-    uint64_t pid;
-};
+#include "modules/user/scheduler_module/task_start_args.h"
 
 #endif //SIMPLEOS_KERNEL_H
