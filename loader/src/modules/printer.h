@@ -9,6 +9,7 @@
 #include "types.h"
 
 void printer_create(const efi_context *efi_context);
+void printer_destroy();
 
 void printer_clear();
 void printer_print(char16_t *string);
