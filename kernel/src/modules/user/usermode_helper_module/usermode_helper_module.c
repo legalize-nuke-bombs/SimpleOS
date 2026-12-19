@@ -11,7 +11,7 @@
 #include "modules/user/disk_module/disk_module.h"
 
 
-#define USERMODE_HELPER_TASKS_NUM 2
+#define USERMODE_HELPER_TASKS_NUM 1
 
 
 static void usermode_helper_module_on_create();
@@ -27,7 +27,7 @@ struct usermode_helper_module {
 
 
 static void usermode_helper_module_on_create() {
-    const char* path = "hello_world.elf";
+    const char* path = "entropy.elf";
     file* file = disk_module_file_open((disk_path){.disk = 0, .path = path}, file_mode_read);
     if (file == NULL) {
         LOG(WARN, "Usermode helper module failed to open init script");

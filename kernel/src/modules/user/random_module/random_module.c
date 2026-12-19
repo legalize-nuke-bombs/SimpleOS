@@ -9,6 +9,7 @@
 #include "jitter.h"
 #include "modules/user/timer_module/timer_module.h"
 #include "lib/math.h"
+#include "modules/core/api_module/api_module.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include "modules/user/heap_module/heap_module.h"
@@ -48,13 +49,16 @@ struct random_module {
 
 static void random_module_reseed();
 static void random_module_handle_timer(void *listener, void *context);
+static void random_module_set_api(bool state);
 
 static void random_module_on_create() {
     jitter_create(&random_module.jitter);
     random_module_reseed();
     timer_module_subscribe(&random_module, random_module_handle_timer);
+    random_module_set_api(true);
 }
 static void random_module_on_destroy() {
+    random_module_set_api(false);
     timer_module_unsubscribe(&random_module);
     memset(&random_module.key, 0, sizeof(random_module.key));
     memset(&random_module.counter, 0, sizeof(random_module.counter));
@@ -176,4 +180,18 @@ static void random_module_reseed() {
     LOG(INFO, "Random module reseed");
     random_module_seed((uint8_t*)&random_module.key, sizeof(random_module.key));
     random_module.ready = true;
+}
+
+
+static void API random_module_api_next(const uint64_t size, void *output) {
+    random_module_next(output, size);
+}
+static void random_module_set_api(const bool state) {
+    api *api = api_module_get_api();
+    if (state) {
+        api->random_next = random_module_api_next;
+    }
+    else {
+        api->random_next = NULL;
+    }
 }

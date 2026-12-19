@@ -1,0 +1,21 @@
+import hashlib
+from pathlib import Path
+
+DATA_DIR = Path("kernel/data")
+OUTPUT_FILE = DATA_DIR / "signatures.txt"
+
+
+def main():
+    elf_files = sorted(DATA_DIR.glob("*.elf"))
+    lines = []
+
+    for elf_path in elf_files:
+        digest = hashlib.blake2b(elf_path.read_bytes()).hexdigest()
+        lines.append(f"{digest}\nSimpleOS application {elf_path.name}")
+
+    OUTPUT_FILE.write_text("\n\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    print(f"Generated {OUTPUT_FILE} ({len(elf_files)} entries)")
+
+
+if __name__ == "__main__":
+    main()
