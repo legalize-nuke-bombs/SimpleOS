@@ -76,6 +76,13 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
 }
 
 
+static bool scheduler_module_elf_free(void *memory, const uint64_t size) {
+    (void)size;
+    heap_module_free(memory);
+    return true;
+}
+
+
 void scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const bool block_untrusted) {
     if (name == NULL) {
         name = "(null)";
@@ -92,7 +99,7 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
 
     const struct elf_allocator allocator = {
         .allocate = heap_module_allocate,
-        .free = heap_module_free,
+        .free = scheduler_module_elf_free,
     };
     struct elf_image image;
     const enum elf_status status = elf_image_create(&image, data, size, MPAGE_SIZE, allocator);

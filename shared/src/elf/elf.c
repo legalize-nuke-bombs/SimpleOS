@@ -368,7 +368,7 @@ enum elf_status elf_image_create(struct elf_image *image, const void *data, cons
     elf_image_copy_segments(image);
     status = elf_image_apply_relocations(image);
     if (status != elf_status_ok) {
-        image->allocator.free(image->memory);
+        image->allocator.free(image->memory, memory_size);
         image->memory = NULL;
         return status;
     }
@@ -386,7 +386,10 @@ bool elf_image_destroy(struct elf_image *image) {
         return false;
     }
 
-    image->allocator.free(image->memory);
+    const uint64_t memory_size = image->max_vaddr - image->min_vaddr;
+    if (!image->allocator.free(image->memory, memory_size)) {
+        return false;
+    }
     *image = (struct elf_image){0};
     return true;
 }
