@@ -8,7 +8,6 @@
 #include "modules/core/panic_module/panic_module.h"
 
 
-
 static const char* name = "filesystem";
 
 
@@ -36,10 +35,8 @@ filesystem* filesystem_create(const filesystem_vtable *vtable, filesystem_init_c
     }
     return this;
 }
+
 void filesystem_destroy(filesystem *this) {
-    if (this == NULL) {
-        return;
-    }
     if (this->vtable->on_destroy) {
         this->vtable->on_destroy(this);
     }
@@ -57,31 +54,37 @@ file* filesystem_file_open(filesystem *this, const char *path, const file_mode m
     if (this == NULL || path == NULL) {
         return NULL;
     }
-    return this->vtable->file_open ? this->vtable->file_open(this, path, mode) : NULL;
-}
-bool filesystem_file_close(filesystem *this, file *file) {
-    if (this == NULL || file == NULL) {
-        return false;
+    file *file = this->vtable->file_open ? this->vtable->file_open(this, path, mode) : NULL;
+    if (file) {
+        file->fs = this;
     }
-    return this->vtable->file_close ? this->vtable->file_close(this, file) : false;
+    return file;
 }
 
-uint64_t filesystem_file_size(filesystem *this, file *file) {
-    if (this == NULL || file == NULL) {
+bool filesystem_file_close(file *file) {
+    if (file == NULL || file->fs == NULL) {
+        return false;
+    }
+    filesystem *this = file->fs;
+    if (!this->vtable->file_close) {
+        return false;
+    }
+    file->fs = NULL;
+    return this->vtable->file_close(this, file);
+}
+
+uint64_t filesystem_file_size(file *file) {
+    if (file == NULL || file->fs == NULL) {
         return 0;
     }
+    filesystem *this = file->fs;
     return this->vtable->file_size ? this->vtable->file_size(this, file) : 0;
 }
-uint64_t filesystem_file_read(filesystem *this, file *file, const uint64_t size, void *buffer) {
-    if (this == NULL || file == NULL || size == 0 || buffer == NULL) {
+
+uint64_t filesystem_file_read(file *file, const uint64_t size, void *buffer) {
+    if (file == NULL || file->fs == NULL || size == 0 || buffer == NULL) {
         return 0;
     }
+    filesystem *this = file->fs;
     return this->vtable->file_read ? this->vtable->file_read(this, file, size, buffer) : 0;
-}
-
-uint64_t filesystem_file_write(filesystem *this, file *file, const void *buffer, const uint64_t size) {
-    if (this == NULL || file == NULL || size == 0 || buffer == NULL) {
-        return false;
-    }
-    return this->vtable->file_write ? this->vtable->file_write(this, file, buffer, size) : false;
 }

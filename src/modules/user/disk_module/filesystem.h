@@ -8,9 +8,7 @@
 #include "../../../lib/types.h"
 #include "filesystem_init_context.h"
 #include "file_mode.h"
-
-struct file;
-typedef struct file file;
+#include "file.h"
 
 struct filesystem;
 typedef struct filesystem filesystem;
@@ -27,8 +25,6 @@ typedef struct {
 
     uint64_t (*file_size)(filesystem *this, file *file);
     uint64_t (*file_read)(filesystem *this, file *file, uint64_t size, void *buffer);
-
-    uint64_t (*file_write)(filesystem *this, file *file, const void *buffer, uint64_t size);
 } filesystem_vtable;
 
 struct filesystem {
@@ -41,11 +37,9 @@ void filesystem_destroy(filesystem *this);
 const char* filesystem_get_name(const filesystem *this);
 
 file* filesystem_file_open(filesystem *this, const char *path, file_mode mode);
-bool filesystem_file_close(filesystem *this, file *file);
+bool filesystem_file_close(file *file);
 
-uint64_t filesystem_file_size(filesystem *this, file *file);
-uint64_t filesystem_file_read(filesystem *this, file *file, uint64_t size, void *buffer);
-
-uint64_t filesystem_file_write(filesystem *this, file *file, const void *buffer, uint64_t size);
+uint64_t filesystem_file_size(file *file);
+uint64_t filesystem_file_read(file *file, uint64_t size, void *buffer);
 
 #endif //SIMPLEOS_FILESYSTEM_H
