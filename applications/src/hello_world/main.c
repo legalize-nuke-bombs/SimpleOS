@@ -4,7 +4,7 @@
 
 #include "main.h"
 
-static const uint64_t TAB = 2;
+static const uint64_t TAB = 1;
 
 int main(const api *api, const uint64_t pid) {
     if (!api->display_book_tab(pid, TAB)) {

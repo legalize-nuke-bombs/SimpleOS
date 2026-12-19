@@ -15,6 +15,7 @@
 
 
 #define DISPLAY_MODULE_TABS_NUM 8
+#define DISPLAY_MODULE_KERNEL_TAB 1
 
 
 extern const struct core_module_vtable display_module_vtable;

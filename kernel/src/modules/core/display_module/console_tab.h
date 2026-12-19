@@ -20,8 +20,11 @@ struct console_tab {
     uint32_t cursor_x;
 
     uint64_t owner_pid;
+    bool kernel_only;
 };
 
+void console_tab_create(struct console_tab *this, bool kernel_only);
+void console_tab_destroy(struct console_tab *this);
 
 void console_tab_present(const struct console_tab *this, uint32_t bg_color);
 

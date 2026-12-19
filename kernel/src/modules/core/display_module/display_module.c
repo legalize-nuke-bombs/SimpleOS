@@ -127,6 +127,10 @@ static bool API display_module_api_graphics_put_pixels(const uint64_t pid, const
 }
 
 static void display_module_on_create() {
+    for (uint64_t i = 0; i < DISPLAY_MODULE_TABS_NUM; i++) {
+        console_tab_create(&display_module.tabs[i], i == DISPLAY_MODULE_KERNEL_TAB);
+    }
+
     api *api = api_module_get_api();
     api->display_book_tab = display_module_api_book_tab;
     api->display_release_tab = display_module_api_release_tab;
@@ -138,7 +142,7 @@ static void display_module_on_create() {
     api->graphics_size = display_module_api_graphics_size;
     api->graphics_put_pixels = display_module_api_graphics_put_pixels;
 
-    display_module_set_tab(0);
+    display_module_set_tab(DISPLAY_MODULE_KERNEL_TAB);
 }
 static void display_module_on_destroy() {
     api *api = api_module_get_api();
@@ -151,4 +155,8 @@ static void display_module_on_destroy() {
     api->graphics_pitch = NULL;
     api->graphics_size = NULL;
     api->graphics_put_pixels = NULL;
+
+    for (int64_t i = (int64_t)DISPLAY_MODULE_TABS_NUM - 1; i >= 0; i--) {
+        console_tab_destroy(&display_module.tabs[i]);
+    }
 }

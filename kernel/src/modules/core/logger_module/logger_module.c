@@ -20,9 +20,9 @@ struct logger_module {
 void logger_module_log(const uint8_t color, const char *fmt, ...) {
     va_list args;
     va_start(args, fmt);
-    display_module_vprintf(LOGGER_MODULE_DEFAULT_TAB, color, fmt, args);
+    display_module_vprintf(DISPLAY_MODULE_KERNEL_TAB, color, fmt, args);
     va_end(args);
-    display_module_put_char(LOGGER_MODULE_DEFAULT_TAB, '\n', color);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color);
 }
 void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
     const char *name;
@@ -36,21 +36,21 @@ void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
     const uint16_t name_len = (uint16_t)strlen(name);
     const uint16_t offset = (8 > name_len) ? (8 - name_len) : 0;
 
-    display_module_put_char(LOGGER_MODULE_DEFAULT_TAB, '[', color);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '[', color);
     for (uint16_t i = 0; i < name_len; i++) {
-        display_module_put_char(LOGGER_MODULE_DEFAULT_TAB, name[i], color);
+        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, name[i], color);
     }
-    display_module_put_char(LOGGER_MODULE_DEFAULT_TAB, ']', color);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ']', color);
     for (uint16_t i = 0; i < offset; i++) {
-        display_module_put_char(LOGGER_MODULE_DEFAULT_TAB, ' ', color);
+        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ' ', color);
     }
 
     va_list args;
     va_start(args, fmt);
-    display_module_vprintf(LOGGER_MODULE_DEFAULT_TAB, color_white8, fmt, args);
+    display_module_vprintf(DISPLAY_MODULE_KERNEL_TAB, color_white8, fmt, args);
     va_end(args);
 
-    display_module_put_char(LOGGER_MODULE_DEFAULT_TAB, '\n', color_white8);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color_white8);
 }
 
 
@@ -58,11 +58,11 @@ void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
 
 
 void logger_module_clear() {
-    display_module_clear(LOGGER_MODULE_DEFAULT_TAB);
+    display_module_clear(DISPLAY_MODULE_KERNEL_TAB);
 }
 void logger_module_flush() {
-    display_module_flush(LOGGER_MODULE_DEFAULT_TAB);
+    display_module_flush(DISPLAY_MODULE_KERNEL_TAB);
 }
 void logger_module_focus() {
-    display_module_set_tab(LOGGER_MODULE_DEFAULT_TAB);
+    display_module_set_tab(DISPLAY_MODULE_KERNEL_TAB);
 }
