@@ -310,7 +310,7 @@ struct interruption_handler_module {
 
 
 // Common dispatch reached by every generated raw entry.
-static void interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code, const void *frame) {
+static __attribute__((noinline)) void interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code, const void *frame) {
     interruption_handler_module.calls_count[code]++;
     void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
     if (custom_handler == NULL) {
