@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_FILESYSTEM_H
 #define SIMPLEOS_FILESYSTEM_H
 
-#include "lib/types.h"
+#include <shared/types.h>
 #include "filesystem_init_context.h"
 #include "file_mode.h"
 #include "file.h"

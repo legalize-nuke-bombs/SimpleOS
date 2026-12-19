@@ -3,8 +3,8 @@
 //
 
 #include "logger_module.h"
-#include "lib/colors.h"
-#include "lib/string.h"
+#include <shared/colors.h>
+#include <shared/string.h>
 #include "modules/core/display_module/display_module.h"
 
 

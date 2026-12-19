@@ -5,10 +5,10 @@
 #ifndef SIMPLEOS_ENGINE_RUNTIME_CONTEXT_H
 #define SIMPLEOS_ENGINE_RUNTIME_CONTEXT_H
 
-#include "memory_map.h"
+#include <boot_info.h>
 
 struct engine_runtime_context {
-    struct memory_map memory_map;
+    const boot_memory_map *memory_map;
 };
 
-#endif //SIMPLEOS_ENGINE_RUNTIME_CONTEXT_H
+#endif

@@ -7,7 +7,7 @@
 #include "modules/module_manager.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "version.h"
-#include "lib/cpu.h"
+#include <shared/cpu.h>
 #include "engine_runtime_context.h"
 
 
@@ -20,14 +20,14 @@ static struct engine {
 } engine;
 
 
-static bool engine_exit_boot_services();
 static void engine_power_off_system();
 
 
 void engine_create(struct engine_boot_context *context) {
+    engine.boot_context = context;
+    engine.runtime_context.memory_map = &context->info->memory_map;
     LOG(INFO, "SimpleOS %s engine is creating...", VERSION_STR);
     cpu_cli();
-    engine.boot_context = context;
     module_manager_create();
 }
 void engine_destroy() {
@@ -44,9 +44,6 @@ void engine_destroy() {
 
 void engine_start() {
     LOG(INFO, "Engine is starting...");
-    if (!engine_exit_boot_services()) {
-        return;
-    }
     engine.running = true;
     module_manager_start();
     cpu_sti();
@@ -74,31 +71,6 @@ struct engine_runtime_context* engine_get_runtime_context() {
 }
 void engine_mark_stop() {
     engine.running = false;
-}
-
-
-
-
-static bool engine_exit_boot_services() {
-    LOG(INFO, "Engine is exiting boot services...");
-    struct memory_map *memory_map = &engine.runtime_context.memory_map;
-    while (true) {
-        memory_map->size = sizeof(memory_map->buffer);
-        uint64_t status = engine.boot_context->system_table->BootServices->GetMemoryMap(
-            &memory_map->size,
-            (EFI_MEMORY_DESCRIPTOR *)memory_map->buffer,
-            &memory_map->key,
-            &memory_map->descriptor_size,
-            &memory_map->descriptor_version
-        );
-        if (EFI_ERROR(status)) {
-            return false;
-        }
-        status = engine.boot_context->system_table->BootServices->ExitBootServices(engine.boot_context->image_handle, memory_map->key);
-        if (status == 0) {
-            return true;
-        }
-    }
 }
 
 

@@ -6,7 +6,7 @@
 #define SIMPLEOS_RANDOM_MODULE_H
 
 #include "modules/user_module.h"
-#include "lib/types.h"
+#include <shared/types.h>
 
 extern const struct user_module_vtable random_module_vtable;
 extern struct random_module random_module;

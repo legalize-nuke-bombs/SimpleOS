@@ -5,8 +5,10 @@
 #ifndef SIMPLEOS_FILESYSTEM_INIT_CONTEXT_H
 #define SIMPLEOS_FILESYSTEM_INIT_CONTEXT_H
 
-typedef struct {
+#include <boot_info.h>
 
+typedef struct {
+    const boot_ram_fs *ram_fs;
 } filesystem_init_context;
 
-#endif //SIMPLEOS_FILESYSTEM_INIT_CONTEXT_H
+#endif

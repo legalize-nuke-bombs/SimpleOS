@@ -9,9 +9,9 @@
 #define CONSOLE_TAB_PADDING_X 8
 #define CONSOLE_TAB_PADDING_Y 8
 
-#include "lib/types.h"
+#include <shared/types.h>
 #include "console_char.h"
-#include "lib/string.h"
+#include <shared/string.h>
 
 struct console_tab {
     struct console_char buffer[CONSOLE_TAB_BUFFER_SIZE];

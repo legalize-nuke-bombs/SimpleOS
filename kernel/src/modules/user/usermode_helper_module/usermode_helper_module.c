@@ -3,7 +3,7 @@
 //
 
 #include "usermode_helper_module.h"
-#include "lib/string.h"
+#include <shared/string.h>
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/api_module/api_module.h"
 #include "modules/user/scheduler_module/scheduler_module.h"
