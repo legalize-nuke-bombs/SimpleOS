@@ -7,6 +7,7 @@
 #include "cpu.h"
 #include "modules/printer.h"
 #include "../context/context.h"
+#include "modules/memory.h"
 
 
 static struct {
@@ -18,6 +19,12 @@ static struct {
 void engine_create(const efi_context *efi_context) {
     engine.efi_context = efi_context;
     printer_create(efi_context);
+    memory_create(efi_context);
+}
+
+static void engine_destroy() {
+    memory_destroy();
+    printer_destroy();
 }
 
 
@@ -45,8 +52,9 @@ static bool engine_exit_boot_services() {
 }
 
 void engine_start() {
-    printer_print(u"Hello from SimpleOS bootloader\n");
+    printer_print(u"Hello from SimpleOS bootloader\r\n");
     cpu_cli();
+    engine_destroy();
     if (!engine_exit_boot_services()) {
         return;
     }
