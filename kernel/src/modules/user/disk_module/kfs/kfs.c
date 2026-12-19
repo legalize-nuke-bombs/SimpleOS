@@ -4,8 +4,8 @@
 
 #include "kfs.h"
 #include "modules/user/heap_module/heap_module.h"
-#include "lib/string.h"
-#include "lib/memory.h"
+#include "string.h"
+#include "memory.h"
 #include "modules/core/logger_module/logger_module.h"
 
 

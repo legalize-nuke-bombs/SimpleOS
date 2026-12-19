@@ -6,7 +6,7 @@
 #define SIMPLEOS_PIC_MODULE_H
 
 #include "modules/user_module.h"
-#include "lib/types.h"
+#include "types.h"
 #include "pic_key_code.h"
 
 

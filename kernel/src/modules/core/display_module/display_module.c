@@ -6,7 +6,7 @@
 #include "modules/core/graphics_module/graphics_module.h"
 #include "console_tab.h"
 #include "modules/core/api_module/api_module.h"
-#include "lib/colors.h"
+#include "colors.h"
 
 
 static void display_module_on_create();

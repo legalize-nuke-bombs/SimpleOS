@@ -5,7 +5,7 @@
 #include "graphics_module.h"
 #include "core/engine.h"
 #include "core/engine_boot_context.h"
-#include "lib/memory.h"
+#include "memory.h"
 
 
 static void graphics_module_on_create();

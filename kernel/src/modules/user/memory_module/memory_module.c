@@ -6,13 +6,13 @@
 #include "core/engine.h"
 #include "core/engine_runtime_context.h"
 #include <efi.h>
-#include "lib/memory.h"
+#include "memory.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
-#include "lib/algorithms.h"
+#include "algorithms.h"
 #include "page_region.h"
 #include "mpage.h"
-#include "lib/string.h"
+#include "string.h"
 
 
 #define USABLE_REGIONS_MAX_NUM (1024)
