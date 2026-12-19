@@ -14,6 +14,9 @@ typedef __UINT32_TYPE__ uint32_t;
 typedef __INT64_TYPE__  int64_t;
 typedef __UINT64_TYPE__ uint64_t;
 
+typedef __CHAR16_TYPE__ char16_t;
+typedef __CHAR32_TYPE__ char32_t;
+
 typedef struct {
     uint64_t data[2];
 } uint128_t;
