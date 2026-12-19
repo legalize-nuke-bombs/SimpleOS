@@ -28,6 +28,7 @@ target_compile_options(SimpleOS PRIVATE
     -fno-stack-check
     -mno-red-zone
     -mgeneral-regs-only
+    "--embed-dir=${CMAKE_SOURCE_DIR}/kernel/data"
     -Wall
     -Wextra
     $<$<CONFIG:Release>:-O2>

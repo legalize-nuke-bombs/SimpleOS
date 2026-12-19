@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_MAIN_H
 #define SIMPLEOS_MAIN_H
 
-#include "../../../kernel/src/kernel.h"
+#include <kernel.h>
 
 int main(const api *api, uint64_t pid);
 
