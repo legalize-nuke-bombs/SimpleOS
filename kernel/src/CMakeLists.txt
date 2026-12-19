@@ -9,19 +9,15 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(gnu_efi)
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.c")
-add_executable(SimpleOS ${SOURCES} ${SIMPLEOS_SHARED_SOURCES})
-target_include_directories(SimpleOS PRIVATE "." "${CMAKE_SOURCE_DIR}/shared/src")
+add_executable(Kernel ${SOURCES} ${SIMPLEOS_SHARED_SOURCES})
+target_include_directories(Kernel PRIVATE "." "${CMAKE_SOURCE_DIR}/shared/src")
 
 
-target_compile_definitions(SimpleOS PRIVATE
+target_compile_definitions(Kernel PRIVATE
     GNU_EFI_USE_MS_ABI
-    PRINTF_DISABLE_SUPPORT_FLOAT
-    PRINTF_DISABLE_SUPPORT_EXPONENTIAL
-    PRINTF_DISABLE_SUPPORT_PUTCHAR
-    TLSF_USED_SIZE_SUPPORT=1
 )
-target_include_directories(SimpleOS SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")
-target_compile_options(SimpleOS PRIVATE
+target_include_directories(Kernel SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")
+target_compile_options(Kernel PRIVATE
     -ffreestanding
     -fno-stack-protector
     -mno-stack-arg-probe
@@ -33,7 +29,7 @@ target_compile_options(SimpleOS PRIVATE
     -Wextra
     $<$<CONFIG:Release>:-O2>
 )
-target_link_options(SimpleOS PRIVATE
+target_link_options(Kernel PRIVATE
     -nostdlib
     -Wl,--entry,efi_main
     $<$<C_COMPILER_ID:GNU>:-Wl,--subsystem,10>
@@ -41,10 +37,10 @@ target_link_options(SimpleOS PRIVATE
     $<$<CONFIG:Release>:-O2>
 )
 
-set_target_properties(SimpleOS PROPERTIES
+set_target_properties(Kernel PROPERTIES
     PREFIX ""
     SUFFIX ".EFI"
-    OUTPUT_NAME "BOOTX64"
+    OUTPUT_NAME "KERNEL"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
     INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE
 )

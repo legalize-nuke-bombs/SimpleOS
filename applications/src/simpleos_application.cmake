@@ -25,16 +25,4 @@ function(simpleos_add_application name)
             PREFIX ""
             SUFFIX ".elf"
     )
-
-    if(CMAKE_BUILD_TYPE STREQUAL "Release")
-        add_custom_command(TARGET ${name} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_SOURCE_DIR}/kernel/data"
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "$<TARGET_FILE:${name}>"
-                "${CMAKE_SOURCE_DIR}/kernel/data/"
-                VERBATIM
-        )
-    endif()
-
-    add_dependencies(SimpleOS ${name})
 endfunction()

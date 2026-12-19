@@ -84,9 +84,7 @@ size_t tlsf_alloc_overhead(void);
 ** count the bytes allocated: tlsf_used_size, and tlsf_destroy reports
 ** what's still allocated. Off by default: it costs every malloc and free.
 */
-#ifndef TLSF_USED_SIZE_SUPPORT
-#define TLSF_USED_SIZE_SUPPORT 0
-#endif
+#define TLSF_USED_SIZE_SUPPORT 1
 
 #if TLSF_USED_SIZE_SUPPORT
 /* Return current used size. */
