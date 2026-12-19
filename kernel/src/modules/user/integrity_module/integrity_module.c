@@ -110,9 +110,9 @@ static void integrity_module_parse_signatures() {
 
     for (uint64_t i = 0; i < f_size; i++) {
         char c;
-        disk_module_file_read(f, sizeof(c), &c); // Reading from kfs is probably fast
+        disk_module_file_read(f, sizeof(c), &c);
         if (c != '\n' && c != '\r') {
-            if (line_len >= (sizeof(line) / sizeof(char)) - 1) { // For null terminator
+            if (line_len >= (sizeof(line) / sizeof(char)) - 1) {
                 LOG(WARN, "Integrity module detected too large line in signatures file");
             }
             else {
@@ -122,6 +122,12 @@ static void integrity_module_parse_signatures() {
         }
         if (c == '\n' || i == f_size - 1) {
             line[line_len] = '\0';
+            line_len = 0;
+
+            if (line[0] == '\0') {
+                continue;
+            }
+
             if (hash_expected) {
                 if (integrity_module_try_parse_blake2b512(line, &hash)) {
                     hash_ok = true;
@@ -146,7 +152,6 @@ static void integrity_module_parse_signatures() {
                 }
             }
             hash_expected = !hash_expected;
-            line_len = 0;
         }
     }
 
