@@ -14,7 +14,7 @@ enum elf_status {
 
 struct elf_allocator {
     void *(*allocate)(uint64_t size);
-    void (*free)(void *memory);
+    bool (*free)(void *memory, uint64_t size);
 };
 
 struct elf_image {
