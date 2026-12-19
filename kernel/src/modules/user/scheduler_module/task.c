@@ -5,11 +5,13 @@
 #include "task.h"
 
 
-void task_create(struct task *this, const uint64_t pid, struct elf_image image) {
+void task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const struct integrity_result integrity_result) {
     *this = (struct task) {
-        .state = task_state_ready,
         .pid = pid,
-        .image = image
+        .name = name,
+        .image = image,
+        .state = task_state_ready,
+        .integrity_result = integrity_result
     };
 }
 void task_destroy(struct task *this) {

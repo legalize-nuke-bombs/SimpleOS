@@ -21,6 +21,7 @@
 #include "user/scheduler_module/scheduler_module.h"
 #include "user/memory_module/memory_module.h"
 #include "user/heap_module/heap_module.h"
+#include "user/integrity_module/integrity_module.h"
 #include "user/pic_module/pic_module.h"
 #include "user/power_module/power_module.h"
 #include "user/timer_module/timer_module.h"
@@ -124,6 +125,7 @@ static void module_manager_register_user() {
     module_manager_reg_user(&power_module, &power_module_vtable);
     module_manager_reg_user(&random_module, &random_module_vtable);
     module_manager_reg_user(&disk_module, &disk_module_vtable);
+    module_manager_reg_user(&integrity_module, &integrity_module_vtable);
     module_manager_reg_user(&scheduler_module, &scheduler_module_vtable);
     module_manager_reg_user(&usermode_helper_module, &usermode_helper_module_vtable);
 }

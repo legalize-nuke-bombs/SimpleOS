@@ -6,9 +6,12 @@
 #include "../../heap_module/heap_module.h"
 #include "../../../../lib/string.h"
 #include "../../../../lib/memory.h"
-#include "modules/core/panic_module/panic_module.h"
+#include "../../../core/panic_module/panic_module.h"
 
 
+static const uint8_t signatures[] = {
+#embed <signatures.txt>
+};
 static const uint8_t hello_world[] = {
 #embed <hello_world.elf>
 };
@@ -19,6 +22,7 @@ typedef struct {
 } kfs_embed_record;
 #define EMBED_FILE(var_name, file_name) { .name = file_name, .data = var_name, .size = sizeof(var_name) }
 static const kfs_embed_record kfs_embeds[] = {
+    EMBED_FILE(signatures, "signatures.txt"),
     EMBED_FILE(hello_world, "hello_world.elf")
 };
 static const uint64_t kfs_embeds_len = sizeof(kfs_embeds) / sizeof(kfs_embed_record);

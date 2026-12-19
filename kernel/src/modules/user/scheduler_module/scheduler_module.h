@@ -11,6 +11,6 @@
 extern const struct user_module_vtable scheduler_module_vtable;
 extern struct scheduler_module scheduler_module;
 
-void scheduler_module_capture_task(struct elf_image image);
+void scheduler_module_register_task(const char *name, const void *data, uint64_t size, bool blocked_untrusted);
 
 #endif //SIMPLEOS_SCHEDULER_MODULE_H
