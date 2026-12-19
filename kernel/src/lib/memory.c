@@ -4,14 +4,9 @@
 
 #include "memory.h"
 
-
-#include "memory.h"
-
-
 static void *memset8_raw(void *output, const uint8_t u8, uint64_t len) {
     void *ret = output;
     __asm__ __volatile__ (
-        "cld\n\t"
         "rep stosb"
         : "+D"(output), "+c"(len)
         : "a"(u8)
@@ -19,10 +14,10 @@ static void *memset8_raw(void *output, const uint8_t u8, uint64_t len) {
     );
     return ret;
 }
+
 static void *memset16_raw(void *output, const uint16_t u16, uint64_t len) {
     void *ret = output;
     __asm__ __volatile__ (
-        "cld\n\t"
         "rep stosw"
         : "+D"(output), "+c"(len)
         : "a"(u16)
@@ -30,10 +25,10 @@ static void *memset16_raw(void *output, const uint16_t u16, uint64_t len) {
     );
     return ret;
 }
+
 static void *memset32_raw(void *output, const uint32_t u32, uint64_t len) {
     void *ret = output;
     __asm__ __volatile__ (
-        "cld\n\t"
         "rep stosl"
         : "+D"(output), "+c"(len)
         : "a"(u32)
@@ -45,7 +40,6 @@ static void *memset32_raw(void *output, const uint32_t u32, uint64_t len) {
 void *memset64(void *output, const uint64_t u64, uint64_t len) {
     void *ret = output;
     __asm__ __volatile__ (
-        "cld\n\t"
         "rep stosq"
         : "+D"(output), "+c"(len)
         : "a"(u64)
@@ -53,6 +47,7 @@ void *memset64(void *output, const uint64_t u64, uint64_t len) {
     );
     return ret;
 }
+
 void *memset32(void *output, const uint32_t u32, const uint64_t len) {
     const uint64_t qwords = len / 2;
     const uint64_t tail = len % 2;
@@ -67,6 +62,7 @@ void *memset32(void *output, const uint32_t u32, const uint64_t len) {
     }
     return output;
 }
+
 void *memset16(void *output, const uint16_t u16, const uint64_t len) {
     const uint64_t qwords = len / 4;
     const uint64_t tail = len % 4;
@@ -81,6 +77,7 @@ void *memset16(void *output, const uint16_t u16, const uint64_t len) {
     }
     return output;
 }
+
 void *memset(void *output, const uint8_t u8, const uint64_t len) {
     const uint64_t qwords = len / 8;
     const uint64_t tail = len % 8;
@@ -96,12 +93,9 @@ void *memset(void *output, const uint8_t u8, const uint64_t len) {
     return output;
 }
 
-
-
 static void *memcpy64(void *dst, const void *src, uint64_t len) {
     void *ret = dst;
     __asm__ __volatile__ (
-        "cld\n\t"
         "rep movsq"
         : "+D"(dst), "+S"(src), "+c"(len)
         :
@@ -109,10 +103,10 @@ static void *memcpy64(void *dst, const void *src, uint64_t len) {
     );
     return ret;
 }
+
 static void *memcpy8(void *dst, const void *src, uint64_t len) {
     void *ret = dst;
     __asm__ __volatile__ (
-        "cld\n\t"
         "rep movsb"
         : "+D"(dst), "+S"(src), "+c"(len)
         :
@@ -120,6 +114,7 @@ static void *memcpy8(void *dst, const void *src, uint64_t len) {
     );
     return ret;
 }
+
 void *memcpy(void *dst, const void *src, const uint64_t len) {
     const uint64_t qwords = len / 8;
     const uint64_t tail = len % 8;
@@ -146,82 +141,62 @@ void *memmove(void *dst, const void *src, const uint64_t len) {
         return memcpy(dst, src, len);
     }
 
-    uint8_t *backward_dst = (uint8_t *)dst + len - 1;
-    const uint8_t *backward_src = (const uint8_t *)src + len - 1;
-    uint64_t backward_len = len;
-    __asm__ __volatile__ (
-        "std\n\t"
-        "rep movsb\n\t"
-        "cld"
-        : "+D"(backward_dst), "+S"(backward_src), "+c"(backward_len)
-        :
-        : "memory"
-    );
+    uint64_t tail = len % 8;
+    uint64_t qwords = len / 8;
+
+    if (tail > 0) {
+        uint8_t *d8 = (uint8_t *)dst + len - 1;
+        const uint8_t *s8 = (const uint8_t *)src + len - 1;
+        __asm__ __volatile__ (
+            "std\n\t"
+            "rep movsb\n\t"
+            "cld"
+            : "+D"(d8), "+S"(s8), "+c"(tail)
+            :
+            : "memory"
+        );
+    }
+
+    if (qwords > 0) {
+        uint64_t *d64 = (uint64_t *)((uint8_t *)dst + (qwords - 1) * 8);
+        const uint64_t *s64 = (const uint64_t *)((const uint8_t *)src + (qwords - 1) * 8);
+        __asm__ __volatile__ (
+            "std\n\t"
+            "rep movsq\n\t"
+            "cld"
+            : "+D"(d64), "+S"(s64), "+c"(qwords)
+            :
+            : "memory"
+        );
+    }
+
     return dst;
 }
 
-
-
-
-
-
-
-
-static int memcmp8_raw(const void *s1, const void *s2, uint64_t len) {
-    if (len == 0) {
+int memcmp(const void *s1, const void *s2, uint64_t len) {
+    const uint8_t *p1 = s1;
+    const uint8_t *p2 = s2;
+    if (len == 0 || p1 == p2) {
         return 0;
     }
-    int diff = 0;
-    __asm__ __volatile__ (
-        "cld\n\t"
-        "repe cmpsb\n\t"
-        "je 1f\n\t"
-        "movzbl -1(%%rdi), %%eax\n\t"
-        "movzbl -1(%%rsi), %%edx\n\t"
-        "subl %%edx, %%eax\n\t"
-        "movl %%eax, %0\n"
-        "1:"
-        : "=r"(diff), "+D"(s1), "+S"(s2), "+c"(len)
-        :
-        : "eax", "edx", "cc", "memory"
-    );
-    return diff;
-}
-static uint64_t memcmp64_raw(const void *s1, const void *s2, uint64_t qwords) {
-    if (qwords == 0) {
-        return 0;
-    }
-    __asm__ __volatile__ (
-        "cld\n\t"
-        "repe cmpsq\n\t"
-        "je 1f\n\t"
-        "incq %%rcx\n"
-        "1:"
-        : "+D"(s1), "+S"(s2), "+c"(qwords)
-        :
-        : "cc", "memory"
-    );
-    return qwords;
-}
-int memcmp(const void *s1, const void *s2, const uint64_t len) {
-    if (len == 0 || s1 == s2) {
-        return 0;
-    }
-
-    const uint64_t qwords = len / 8;
-    const uint64_t tail = len % 8;
-
-    if (qwords > 0) {
-        const uint64_t rem = memcmp64_raw(s1, s2, qwords);
-        if (rem > 0) {
-            const uint64_t matched = qwords - rem;
-            return memcmp8_raw((const uint8_t *)s1 + matched * 8, (const uint8_t *)s2 + matched * 8, 8);
+    while (len >= 8) {
+        uint64_t v1, v2;
+        __builtin_memcpy(&v1, p1, 8);
+        __builtin_memcpy(&v2, p2, 8);
+        if (v1 != v2) {
+            break;
         }
+        p1 += 8;
+        p2 += 8;
+        len -= 8;
     }
-
-    if (tail > 0) {
-        return memcmp8_raw((const uint8_t *)s1 + qwords * 8, (const uint8_t *)s2 + qwords * 8, tail);
+    while (len > 0) {
+        if (*p1 != *p2) {
+            return (int)*p1 - (int)*p2;
+        }
+        p1++;
+        p2++;
+        len--;
     }
-
     return 0;
 }
