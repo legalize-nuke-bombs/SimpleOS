@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_SACTION_H
 #define SIMPLEOS_SACTION_H
 
-#include "../lib/types.h"
+#include "types.h"
 
 #define SACTION_SIZE 8
 

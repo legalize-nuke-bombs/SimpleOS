@@ -3,9 +3,9 @@
 //
 
 #include "power_module.h"
-#include "../keyboard_module/keyboard_module.h"
-#include "../../../lib/types.h"
-#include "../../../core/engine.h"
+#include "modules/user/keyboard_module/keyboard_module.h"
+#include "lib/types.h"
+#include "core/engine.h"
 
 
 static void power_module_on_create();

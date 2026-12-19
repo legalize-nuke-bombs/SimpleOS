@@ -3,11 +3,11 @@
 //
 
 #include "panic_module.h"
-#include "../../../core/version.h"
-#include "../logger_module/logger_module.h"
-#include "../../../lib/colors.h"
-#include "../../../lib/cpu.h"
-#include "../../../lib/string.h"
+#include "core/version.h"
+#include "modules/core/logger_module/logger_module.h"
+#include "lib/colors.h"
+#include "lib/cpu.h"
+#include "lib/string.h"
 
 #define PANIC_DETAILS_SIZE 1024
 

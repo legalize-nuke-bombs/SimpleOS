@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_KFS_H
 #define SIMPLEOS_KFS_H
 
-#include "../filesystem.h"
+#include "modules/user/disk_module/filesystem.h"
 
 extern const filesystem_vtable kfs_vtable;
 

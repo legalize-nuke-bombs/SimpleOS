@@ -5,8 +5,8 @@
 #ifndef SIMPLEOS_KEYBOARD_MODULE_H
 #define SIMPLEOS_KEYBOARD_MODULE_H
 
-#include "../../user_module.h"
-#include "../pic_module/pic_key_code.h"
+#include "modules/user_module.h"
+#include "modules/user/pic_module/pic_key_code.h"
 
 extern const struct user_module_vtable keyboard_module_vtable;
 extern struct keyboard_module keyboard_module;

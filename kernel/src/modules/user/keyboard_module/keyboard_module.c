@@ -1,6 +1,6 @@
 #include "keyboard_module.h"
-#include "../../../lib/saction.h"
-#include "../pic_module/pic_module.h"
+#include "lib/saction.h"
+#include "modules/user/pic_module/pic_module.h"
 
 
 static void keyboard_module_on_create();

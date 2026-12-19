@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_DISK_PATH_H
 #define SIMPLEOS_DISK_PATH_H
 
-#include "../../../lib/types.h"
+#include "lib/types.h"
 
 typedef struct {
     uint64_t disk;

@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_API_H
 #define SIMPLEOS_API_H
 
-#include "../../../lib/types.h"
+#include "lib/types.h"
 
 #define API __attribute__((sysv_abi))
 

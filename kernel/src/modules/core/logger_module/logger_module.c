@@ -3,9 +3,9 @@
 //
 
 #include "logger_module.h"
-#include "../../../lib/colors.h"
-#include "../../../lib/string.h"
-#include "../display_module/display_module.h"
+#include "lib/colors.h"
+#include "lib/string.h"
+#include "modules/core/display_module/display_module.h"
 
 
 

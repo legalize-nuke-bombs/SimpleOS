@@ -1,12 +1,12 @@
 #include "heap_module.h"
 
-#include "../../../lib/tlsf/tlsf.h"
-#include "../../core/panic_module/panic_module.h"
-#include "../memory_module/memory_module.h"
-#include "../memory_module/mpage.h"
+#include "lib/tlsf/tlsf.h"
+#include "modules/core/panic_module/panic_module.h"
+#include "modules/user/memory_module/memory_module.h"
+#include "modules/user/memory_module/mpage.h"
 #include "tlsf_pool.h"
 #include "modules/core/api_module/api_module.h"
-#include "../../../lib/memory.h"
+#include "lib/memory.h"
 
 
 #define HEAP_MODULE_POOL_SIZE (16 * MPAGE_SIZE)

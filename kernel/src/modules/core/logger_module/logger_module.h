@@ -5,9 +5,9 @@
 #ifndef SIMPLEOS_LOGGER_MODULE_H
 #define SIMPLEOS_LOGGER_MODULE_H
 
-#include "../../core_module.h"
+#include "modules/core_module.h"
 #include "logger_level.h"
-#include "../../../lib/types.h"
+#include "lib/types.h"
 
 #define LOGGER_MODULE_DEFAULT_TAB 1
 

@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_INTEGRITY_MODULE_H
 #define SIMPLEOS_INTEGRITY_MODULE_H
 
-#include "../../user_module.h"
+#include "modules/user_module.h"
 #include "integrity_result.h"
 
 extern const struct user_module_vtable integrity_module_vtable;

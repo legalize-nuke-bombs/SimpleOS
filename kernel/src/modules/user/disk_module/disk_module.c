@@ -4,9 +4,9 @@
 
 #include "disk_module.h"
 #include "modules/user/heap_module/heap_module.h"
-#include "../../../lib/tlist.h"
+#include "lib/tlist.h"
 #include "filesystem.h"
-#include "kfs/kfs.h"
+#include "modules/user/disk_module/kfs/kfs.h"
 #include "modules/core/logger_module/logger_module.h"
 
 

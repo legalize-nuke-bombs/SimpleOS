@@ -3,16 +3,16 @@
 //
 
 #include "scheduler_module.h"
-#include "../timer_module/timer_module.h"
-#include "../../core/logger_module/logger_module.h"
-#include "../../core/panic_module/panic_module.h"
+#include "modules/user/timer_module/timer_module.h"
+#include "modules/core/logger_module/logger_module.h"
+#include "modules/core/panic_module/panic_module.h"
 #include "task.h"
-#include "../heap_module/heap_module.h"
-#include "../../../lib/tlist.h"
+#include "modules/user/heap_module/heap_module.h"
+#include "lib/tlist.h"
 #include "task_start_args.h"
-#include "../integrity_module/integrity_module.h"
-#include "../../core/api_module/api_module.h"
-#include "../memory_module/mpage.h"
+#include "modules/user/integrity_module/integrity_module.h"
+#include "modules/core/api_module/api_module.h"
+#include "modules/user/memory_module/mpage.h"
 
 
 TLIST_DEFINE(tasks_list, struct task, MALLOC, FREE)

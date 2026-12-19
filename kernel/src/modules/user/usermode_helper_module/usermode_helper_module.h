@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_USERMODE_HELPER_MODULE_H
 #define SIMPLEOS_USERMODE_HELPER_MODULE_H
 
-#include "../../user_module.h"
+#include "modules/user_module.h"
 
 extern const struct user_module_vtable usermode_helper_module_vtable;
 extern struct usermode_helper_module usermode_helper_module;

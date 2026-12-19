@@ -1,8 +1,8 @@
 #ifndef SIMPLEOS_HEAP_MODULE_H
 #define SIMPLEOS_HEAP_MODULE_H
 
-#include "../../user_module.h"
-#include "../../../lib/types.h"
+#include "modules/user_module.h"
+#include "lib/types.h"
 
 #define MALLOC(size) heap_module_allocate(size)
 #define CALLOC(size) heap_module_allocate0(size)

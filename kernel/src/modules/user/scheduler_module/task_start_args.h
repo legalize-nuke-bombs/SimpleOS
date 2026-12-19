@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_TASK_START_ARGS_H
 #define SIMPLEOS_TASK_START_ARGS_H
 
-#include "../../core/api_module/api.h"
+#include "modules/core/api_module/api.h"
 
 struct task_start_args {
     uint64_t pid;

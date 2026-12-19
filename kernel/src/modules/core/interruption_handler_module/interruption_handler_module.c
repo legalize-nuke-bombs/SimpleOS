@@ -3,10 +3,10 @@
 //
 
 #include "interruption_handler_module.h"
-#include "../../../lib/types.h"
-#include "../../../lib/cpu.h"
-#include "../../../lib/string.h"
-#include "../panic_module/panic_module.h"
+#include "lib/types.h"
+#include "lib/cpu.h"
+#include "lib/string.h"
+#include "modules/core/panic_module/panic_module.h"
 
 
 // CPU-defined 16-byte AMD64 IDT gate. packed prevents compiler padding between fields.

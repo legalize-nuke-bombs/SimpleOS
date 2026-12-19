@@ -3,9 +3,9 @@
 //
 
 #include "display_tab_switcher_module.h"
-#include "../keyboard_module/keyboard_module.h"
-#include "../../../lib/types.h"
-#include "../../core/display_module/display_module.h"
+#include "modules/user/keyboard_module/keyboard_module.h"
+#include "lib/types.h"
+#include "modules/core/display_module/display_module.h"
 
 
 static void display_tab_switcher_module_on_create();

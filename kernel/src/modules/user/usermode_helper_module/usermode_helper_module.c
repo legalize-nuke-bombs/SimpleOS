@@ -3,12 +3,12 @@
 //
 
 #include "usermode_helper_module.h"
-#include "../../../lib/string.h"
-#include "../../core/logger_module/logger_module.h"
-#include "../../core/api_module/api_module.h"
-#include "../scheduler_module/scheduler_module.h"
-#include "../heap_module/heap_module.h"
-#include "../disk_module/disk_module.h"
+#include "lib/string.h"
+#include "modules/core/logger_module/logger_module.h"
+#include "modules/core/api_module/api_module.h"
+#include "modules/user/scheduler_module/scheduler_module.h"
+#include "modules/user/heap_module/heap_module.h"
+#include "modules/user/disk_module/disk_module.h"
 
 
 #define USERMODE_HELPER_TASKS_NUM 2
