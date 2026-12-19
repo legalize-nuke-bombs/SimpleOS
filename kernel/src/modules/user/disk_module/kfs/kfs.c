@@ -10,7 +10,7 @@
 
 
 static const uint8_t hello_world[] = {
-#embed "../../../../../data/hello_world.elf"
+#embed <hello_world.elf>
 };
 typedef struct {
     const char *name;

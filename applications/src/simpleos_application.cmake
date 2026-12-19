@@ -1,5 +1,6 @@
 function(simpleos_add_application name)
     add_executable(${name} ${ARGN})
+    target_include_directories(${name} PRIVATE "${CMAKE_SOURCE_DIR}/kernel/src")
 
     target_compile_options(${name} PRIVATE
         --target=x86_64-unknown-elf
