@@ -22,6 +22,10 @@ typedef struct {
     uint64_t data[4];
 } uint256_t;
 
+typedef struct {
+    uint64_t data[8];
+} uint512_t;
+
 typedef float float32 __attribute__((mode(SF)));
 typedef float float64 __attribute__((mode(DF)));
 

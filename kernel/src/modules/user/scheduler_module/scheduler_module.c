@@ -7,10 +7,12 @@
 #include "../../core/logger_module/logger_module.h"
 #include "../../core/panic_module/panic_module.h"
 #include "task.h"
-#include "modules/user/heap_module/heap_module.h"
+#include "../heap_module/heap_module.h"
 #include "../../../lib/tlist.h"
 #include "task_start_args.h"
-#include "modules/core/api_module/api_module.h"
+#include "../integrity_module/integrity_module.h"
+#include "../../core/api_module/api_module.h"
+#include "../memory_module/mpage.h"
 
 
 TLIST_DEFINE(tasks_list, struct task, MALLOC, FREE)
@@ -22,12 +24,13 @@ const struct user_module_vtable scheduler_module_vtable = {
     .base.name = "scheduler",
     .base.on_create = scheduler_module_on_create,
     .base.on_destroy = scheduler_module_on_destroy,
-    MODULE_DEPS(&timer_module, &heap_module)
+    MODULE_DEPS(&timer_module, &heap_module, &integrity_module)
 };
 struct scheduler_module {
     struct user_module base;
     tasks_list tasks;
     uint64_t tasks_counter;
+    bool block_untrusted;
 } scheduler_module;
 
 
@@ -73,16 +76,39 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
 }
 
 
-void scheduler_module_capture_task(struct elf_image image) {
+void scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const bool block_untrusted) {
+    if (name == NULL) {
+        name = "(null)";
+    }
+
     const uint64_t pid = scheduler_module.tasks_counter + 1;
-    LOG(INFO, "Scheduler module is trying to register task pid=%llu...", pid);
+    LOG(INFO, "Scheduler module is trying to register task name=%s pid=%llu...", name, pid);
+
+    const struct integrity_result integrity_result = integrity_module_check(data, size);
+    if ((scheduler_module.block_untrusted || block_untrusted) && !integrity_result.trusted) {
+        LOG(INFO, "Schedule module blocked untrusted task %s", name);
+        return;
+    }
+
+    const struct elf_allocator allocator = {
+        .allocate = heap_module_allocate,
+        .free = heap_module_free,
+    };
+    struct elf_image image;
+    const enum elf_status status = elf_image_create(&image, data, size, MPAGE_SIZE, allocator);
+    if (status != elf_status_ok) {
+        LOG(WARN, "Schedule module failed to create elf_image for task %s status=%llu", name, status);
+        return;
+    }
 
     if (!tasks_list_add(&scheduler_module.tasks, (struct task){0})) {
-        LOG(WARN, "Scheduler module failed to register new task: out of memory");
+        LOG(WARN, "Scheduler module failed to register task %s: out of memory", name);
         elf_image_destroy(&image);
         return;
     }
 
-    task_create(tasks_list_back(&scheduler_module.tasks), pid, image);
+    LOG(INFO, "Scheduler module registered task name=%s pid=%llu trusted=%s", name, pid, integrity_result.trusted ? integrity_result.trusted_name : "untrusted");
+
+    task_create(tasks_list_back(&scheduler_module.tasks), pid, name, image, integrity_result);
     scheduler_module.tasks_counter++;
 }

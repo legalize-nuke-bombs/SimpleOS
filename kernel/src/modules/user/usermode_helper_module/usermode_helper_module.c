@@ -6,19 +6,15 @@
 #include "../../../lib/string.h"
 #include "../../core/logger_module/logger_module.h"
 #include "../../core/api_module/api_module.h"
-#include "modules/user/scheduler_module/scheduler_module.h"
-#include "../../../lib/elf/elf.h"
+#include "../scheduler_module/scheduler_module.h"
 #include "../heap_module/heap_module.h"
-#include "../memory_module/mpage.h"
-#include "modules/user/disk_module/disk_module.h"
+#include "../disk_module/disk_module.h"
 
 
 #define USERMODE_HELPER_TASKS_NUM 2
 
 
 static void usermode_helper_module_on_create();
-static void *usermode_helper_module_allocate(uint64_t size);
-static bool usermode_helper_module_free(void *memory, uint64_t size);
 const struct user_module_vtable usermode_helper_module_vtable = {
     .base.name = "usermode_helper",
     .base.on_create = usermode_helper_module_on_create,
@@ -29,18 +25,10 @@ struct usermode_helper_module {
 } usermode_helper_module;
 
 
-static void *usermode_helper_module_allocate(const uint64_t size) {
-    return MALLOC(size);
-}
-static bool usermode_helper_module_free(void *memory, const uint64_t size) {
-    (void)size;
-    FREE(memory);
-    return true;
-}
-
 
 static void usermode_helper_module_on_create() {
-    file* file = disk_module_file_open((disk_path){.disk = 0, .path = "hello_world.elf"}, file_mode_read);
+    const char* path = "hello_world.elf";
+    file* file = disk_module_file_open((disk_path){.disk = 0, .path = path}, file_mode_read);
     if (file == NULL) {
         LOG(WARN, "Usermode helper module failed to open init script");
         return;
@@ -60,18 +48,8 @@ static void usermode_helper_module_on_create() {
     disk_module_file_read(file, size, data);
     disk_module_file_close(file);
 
-    const struct elf_allocator allocator = {
-        .allocate = usermode_helper_module_allocate,
-        .free = usermode_helper_module_free,
-    };
     for (uint64_t i = 0; i < USERMODE_HELPER_TASKS_NUM; i++) {
-        struct elf_image image;
-        const enum elf_status status = elf_image_create(&image, data, size, MPAGE_SIZE, allocator);
-        if (status != elf_status_ok) {
-            LOG(WARN, "Usermode helper module unable to load init task %llu: %llu", i, status);
-            continue;
-        }
-        scheduler_module_capture_task(image);
+        scheduler_module_register_task(path, data, size, false);
     }
 
     FREE(data);
