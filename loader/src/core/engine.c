@@ -163,7 +163,6 @@ static bool engine_exit_boot_services() {
 }
 
 void engine_start() {
-    printer_print(u"Starting SimpleOS kernel.\r\n");
     engine_destroy();
     cpu_cli();
 
