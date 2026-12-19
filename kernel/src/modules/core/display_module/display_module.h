@@ -10,8 +10,8 @@
  */
 
 #include "modules/core_module.h"
-#include "lib/types.h"
-#include "lib/string.h"
+#include <shared/types.h>
+#include <shared/string.h>
 
 
 #define DISPLAY_MODULE_TABS_NUM 8

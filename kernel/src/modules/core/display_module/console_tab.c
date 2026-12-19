@@ -5,9 +5,9 @@
 #include "console_tab.h"
 #include "modules/core/graphics_module/graphics_module.h"
 #include "debug_font.h"
-#include "lib/colors.h"
-#include "lib/limits.h"
-#include "lib/memory.h"
+#include <shared/colors.h>
+#include <shared/limits.h>
+#include <shared/memory.h>
 
 
 void console_tab_create(struct console_tab *this, const uint32_t bg_color, const bool kernel_only) {
@@ -163,7 +163,7 @@ static void console_tab_handle_fmt_put_char(const char c, void *context) {
     const struct console_tab_fmt_put_char_context *cnt = context;
     console_tab_put_char(cnt->tab, c, cnt->color);
 }
-void console_tab_vprintf(struct console_tab *this, const uint32_t color, const char *fmt, const va_list args) {
+void console_tab_vprintf(struct console_tab *this, const uint32_t color, const char *fmt, va_list args) {
     if (fmt == NULL) return;
     struct console_tab_fmt_put_char_context ctx = { .tab = this, .color = color };
     vfctprintf(console_tab_handle_fmt_put_char, &ctx, fmt, args);

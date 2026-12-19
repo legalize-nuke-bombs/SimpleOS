@@ -4,10 +4,12 @@
 
 #include "disk_module.h"
 #include "modules/user/heap_module/heap_module.h"
-#include "lib/tlist.h"
+#include <shared/tlist.h>
 #include "filesystem.h"
 #include "modules/user/disk_module/kfs/kfs.h"
 #include "modules/core/logger_module/logger_module.h"
+#include "core/engine.h"
+#include "core/engine_boot_context.h"
 
 
 TLIST_DEFINE(fs_list, filesystem*, MALLOC, FREE);
@@ -60,7 +62,9 @@ uint64_t disk_module_file_read(file *file, const uint64_t size, void *buffer) {
 
 
 static void disk_module_add_kfs() {
-    filesystem_init_context context = {};
+    filesystem_init_context context = {
+        .ram_fs = &engine_get_boot_context()->info->ram_fs,
+    };
     if (!fs_list_add(&disk_module.fss, NULL)) {
         LOG(WARN, "Disk module failed to reserve space for kernel file system");
         return;

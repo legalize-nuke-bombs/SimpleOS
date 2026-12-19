@@ -45,6 +45,7 @@
       <w>nequalu</w>
       <w>outb</w>
       <w>outw</w>
+      <w>pathw</w>
       <w>printfln</w>
       <w>pushf</w>
       <w>pushi</w>

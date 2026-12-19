@@ -7,7 +7,7 @@
 
 #include "modules/core_module.h"
 #include "logger_level.h"
-#include "lib/types.h"
+#include <shared/types.h>
 
 extern const struct core_module_vtable logger_module_vtable;
 extern struct logger_module logger_module;

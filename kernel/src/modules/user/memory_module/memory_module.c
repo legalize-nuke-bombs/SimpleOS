@@ -5,14 +5,12 @@
 #include "memory_module.h"
 #include "core/engine.h"
 #include "core/engine_runtime_context.h"
-#include <efi.h>
-#include "lib/memory.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
-#include "lib/algorithms.h"
+#include <shared/algorithms.h>
 #include "page_region.h"
 #include "mpage.h"
-#include "lib/string.h"
+#include <shared/string.h>
 
 
 #define USABLE_REGIONS_MAX_NUM (1024)
@@ -47,7 +45,7 @@ static void memory_module_on_destroy() {
     else {
         PANIC(memory_module_vtable.base.name,
             "Memory leak detected\nAllocated: %llu pages\nReleased: %llu pages",
-            memory_module.allocated_pages, memory_module.released_pages);
+            (unsigned long long)memory_module.allocated_pages, (unsigned long long)memory_module.released_pages);
     }
 }
 
@@ -59,25 +57,22 @@ static int32_t memory_module_uregions_comparator(const void *a, const void *b) {
     return first->pages_num < second->pages_num ? 1 : (first->pages_num > second->pages_num ? -1 : 0);
 }
 static void memory_module_parse_memory_map() {
-    const struct memory_map *map = &engine_get_runtime_context()->memory_map;
+    const boot_memory_map *map = engine_get_runtime_context()->memory_map;
 
-    if (map->size > MEMORY_MAP_BUFFER_SIZE) { PANIC(memory_module_vtable.base.name, "Memory map overflow"); return; }
-    if (map->descriptor_size == 0) { PANIC(memory_module_vtable.base.name, "Memory map descriptor size is zero"); return; }
-    if (map->descriptor_size < sizeof(EFI_MEMORY_DESCRIPTOR)) { PANIC(memory_module_vtable.base.name, "Memory map descriptor size is unexpectedly small"); return;}
+    if (map == NULL) { PANIC(memory_module_vtable.base.name, "Memory map is null"); return; }
+    if (map->descriptors_num > BOOT_MEMORY_MAP_DESCRIPTORS_MAX_NUM) { PANIC(memory_module_vtable.base.name, "Memory map overflow"); return; }
 
-    for (uint64_t i = 0; i + map->descriptor_size <= map->size; i += map->descriptor_size) {
-        EFI_MEMORY_DESCRIPTOR descriptor;
-        memcpy(&descriptor, &map->buffer[i], sizeof(EFI_MEMORY_DESCRIPTOR));
-
-        if (descriptor.Type != EfiConventionalMemory) {
+    for (uint64_t i = 0; i < map->descriptors_num; i++) {
+        const boot_memory_descriptor *descriptor = &map->descriptors[i];
+        if (descriptor->type != BOOT_MEMORY_CONVENTIONAL) {
             continue;
         }
         if (memory_module.uregions_num >= USABLE_REGIONS_MAX_NUM) {
-            LOG(WARN, "Memory usable regions array overflow. Region %llu with %llu pages will be skipped", descriptor.PhysicalStart, descriptor.NumberOfPages);
+            LOG(WARN, "Memory usable regions array overflow. Region %llu with %llu pages will be skipped", descriptor->physical_start, descriptor->number_of_pages);
             continue;
         }
-        uint64_t physical_start = descriptor.PhysicalStart;
-        uint64_t pages_num = descriptor.NumberOfPages;
+        uint64_t physical_start = descriptor->physical_start;
+        uint64_t pages_num = descriptor->number_of_pages;
         if (physical_start == 0) {
             if (pages_num <= 1) {
                 continue;
@@ -97,7 +92,7 @@ static void memory_module_parse_memory_map() {
 
     qsort(memory_module.uregions, memory_module.uregions_num, sizeof(page_region), memory_module_uregions_comparator);
 
-    LOG(INFO, "Memory %llu memory descriptors (%llu bytes)", map->size / map->descriptor_size, map->size);
+    LOG(INFO, "Memory %llu memory descriptors", map->descriptors_num);
     LOG(INFO, "Memory %llu usable regions (biggest %llu pages, smallest %llu pages)", memory_module.uregions_num, memory_module.uregions[0].pages_num, memory_module.uregions[memory_module.uregions_num - 1].pages_num);
 }
 

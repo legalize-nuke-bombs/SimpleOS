@@ -6,7 +6,7 @@
 #define SIMPLEOS_INTERRUPTION_HANDLER_MODULE_H
 
 #include "modules/core_module.h"
-#include "lib/types.h"
+#include <shared/types.h>
 #include "interruption_code.h"
 
 extern const struct core_module_vtable interruption_handler_module_vtable;

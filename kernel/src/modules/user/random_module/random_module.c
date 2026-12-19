@@ -3,12 +3,12 @@
 //
 
 #include "random_module.h"
-#include "lib/cpu.h"
-#include "lib/memory.h"
-#include "lib/monocypher/monocypher.h"
+#include <shared/cpu.h>
+#include <shared/memory.h>
+#include <shared/monocypher/monocypher.h>
 #include "jitter.h"
 #include "modules/user/timer_module/timer_module.h"
-#include "lib/math.h"
+#include <shared/math.h>
 #include "modules/core/api_module/api_module.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"

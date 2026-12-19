@@ -1,0 +1,20 @@
+#ifndef SIMPLEOS_LOADER_BOOT_INFO_H
+#define SIMPLEOS_LOADER_BOOT_INFO_H
+
+#include <shared/types.h>
+#include "boot_info/framebuffer.h"
+#include "boot_info/ram_fs.h"
+#include "boot_info/memory_map.h"
+
+#define BOOT_INFO_MAGIC 0x53494D504C454F53ULL
+#define BOOT_INFO_VERSION 1
+
+typedef struct {
+    uint64_t magic;
+    uint32_t version;
+    boot_framebuffer framebuffer;
+    boot_ram_fs ram_fs;
+    boot_memory_map memory_map;
+} boot_info;
+
+#endif

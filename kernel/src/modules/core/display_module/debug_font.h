@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_DEBUG_FONT_H
 #define SIMPLEOS_DEBUG_FONT_H
 
-#include "lib/types.h"
+#include <shared/types.h>
 
 #define DEBUG_FONT_SIZE 8
 #define DEBUG_FONT_RECOMMENDED_X_SPACE 1

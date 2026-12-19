@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_CONSOLE_CHAR_H
 #define SIMPLEOS_CONSOLE_CHAR_H
 
-#include "lib/types.h"
+#include <shared/types.h>
 
 struct console_char {
     char c;

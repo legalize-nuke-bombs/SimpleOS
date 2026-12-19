@@ -1,6 +1,6 @@
 function(simpleos_add_application name)
     add_executable(${name} ${ARGN})
-    target_include_directories(${name} PRIVATE "${CMAKE_SOURCE_DIR}/kernel/src")
+    target_include_directories(${name} PRIVATE "${CMAKE_SOURCE_DIR}/kernel/src" "${CMAKE_SOURCE_DIR}/shared/src")
 
     target_compile_options(${name} PRIVATE
             --target=x86_64-unknown-elf
@@ -13,6 +13,7 @@ function(simpleos_add_application name)
             -mgeneral-regs-only
             -Wall
             -Wextra
+            -Wno-unused-parameter
     )
     target_link_options(${name} PRIVATE
             --target=x86_64-unknown-elf
@@ -24,17 +25,6 @@ function(simpleos_add_application name)
     set_target_properties(${name} PROPERTIES
             PREFIX ""
             SUFFIX ".elf"
+            RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/ram_fs"
     )
-
-    if(CMAKE_BUILD_TYPE STREQUAL "Release")
-        add_custom_command(TARGET ${name} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_SOURCE_DIR}/kernel/data"
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "$<TARGET_FILE:${name}>"
-                "${CMAKE_SOURCE_DIR}/kernel/data/"
-                VERBATIM
-        )
-    endif()
-
-    add_dependencies(SimpleOS ${name})
 endfunction()
