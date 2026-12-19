@@ -17,6 +17,16 @@ uint64_t strlen(const char* input) {
 
 
 
+int memcmp(const void *first, const void *second, const uint64_t count) {
+    const uint8_t *a = first;
+    const uint8_t *b = second;
+    for (uint64_t i = 0; i < count; i++) {
+        if (a[i] != b[i]) {
+            return a[i] < b[i] ? -1 : 1;
+        }
+    }
+    return 0;
+}
 
 int strcmp(const char *first, const char *second) {
     while (*first != '\0' && *first == *second) {
@@ -36,16 +46,4 @@ char *stpcpy(char *output, const char *input) {
         input++;
     }
     return output;
-}
-char* strdup(const char* string, void* (*alloc)(uint64_t)) {
-    if (!string || !alloc) {
-        return NULL;
-    }
-    const uint64_t total_size = strlen(string) + 1;
-    char* copy = alloc(total_size);
-    if (copy == NULL) {
-        return NULL;
-    }
-    memcpy(copy, string, total_size);
-    return copy;
 }
