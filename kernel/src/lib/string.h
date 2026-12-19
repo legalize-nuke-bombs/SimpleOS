@@ -9,9 +9,9 @@
 #include "string/printf/printf.h"
 
 uint64_t strlen(const char* input);
-int memcmp(const void *first, const void *second, uint64_t count);
 int strcmp(const char *first, const char *second);
 
 char *stpcpy(char *output, const char *input);
+char* strdup(const char* string, void* (*alloc)(uint64_t));
 
 #endif //SIMPLEOS_STRING_H
