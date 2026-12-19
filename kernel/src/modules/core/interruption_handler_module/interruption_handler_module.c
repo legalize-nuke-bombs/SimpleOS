@@ -3,9 +3,9 @@
 //
 
 #include "interruption_handler_module.h"
-#include "lib/types.h"
-#include "lib/cpu.h"
-#include "lib/string.h"
+#include "types.h"
+#include "cpu.h"
+#include "string.h"
 #include "modules/core/panic_module/panic_module.h"
 
 

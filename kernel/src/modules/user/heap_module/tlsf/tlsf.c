@@ -1,4 +1,19 @@
-#include "tlsf_port.h"
+#include "memory.h"
+#include <limits.h>
+#include <stddef.h>
+#include "modules/core/panic_module/panic_module.h"
+
+#define printf(...) PANIC("TLSF", __VA_ARGS__)
+
+#ifndef NDEBUG
+#define tlsf_assert(condition) do { \
+    if (!(condition)) { \
+        PANIC("TLSF", "Assertion failed: %s", #condition); \
+    } \
+} while (0)
+#else
+#define tlsf_assert(condition) ((void)0)
+#endif
 
 #include "tlsf.h"
 

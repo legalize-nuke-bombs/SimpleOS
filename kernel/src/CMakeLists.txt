@@ -9,8 +9,8 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(gnu_efi)
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.c")
-add_executable(SimpleOS ${SOURCES})
-target_include_directories(SimpleOS PRIVATE ".")
+add_executable(SimpleOS ${SOURCES} ${SIMPLEOS_SHARED_SOURCES})
+target_include_directories(SimpleOS PRIVATE "." "${CMAKE_SOURCE_DIR}/shared/src")
 
 
 target_compile_definitions(SimpleOS PRIVATE

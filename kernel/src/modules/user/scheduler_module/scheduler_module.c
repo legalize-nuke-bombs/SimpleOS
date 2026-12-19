@@ -8,7 +8,7 @@
 #include "modules/core/panic_module/panic_module.h"
 #include "task.h"
 #include "modules/user/heap_module/heap_module.h"
-#include "lib/tlist.h"
+#include "tlist.h"
 #include "task_start_args.h"
 #include "modules/user/integrity_module/integrity_module.h"
 #include "modules/core/api_module/api_module.h"

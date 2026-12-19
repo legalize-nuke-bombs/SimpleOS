@@ -1,7 +1,8 @@
 import hashlib
 from pathlib import Path
 
-DATA_DIR = Path("kernel/data")
+KERNEL_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = KERNEL_DIR / "data"
 OUTPUT_FILE = DATA_DIR / "signatures.ini"
 
 

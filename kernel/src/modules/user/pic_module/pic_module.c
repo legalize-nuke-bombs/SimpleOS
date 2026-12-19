@@ -3,10 +3,10 @@
 //
 
 #include "pic_module.h"
-#include "lib/cpu.h"
-#include "lib/math.h"
+#include "cpu.h"
+#include "math.h"
 #include "modules/core/interruption_handler_module/interruption_handler_module.h"
-#include "lib/saction.h"
+#include "saction.h"
 #include "modules/core/logger_module/logger_module.h"
 
 // Legacy dual-8259 controllers use the separate x86 I/O-port address space.

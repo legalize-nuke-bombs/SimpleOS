@@ -5,8 +5,8 @@
 #ifndef SIMPLEOS_TASK_H
 #define SIMPLEOS_TASK_H
 
-#include "lib/types.h"
-#include "lib/elf/elf.h"
+#include "types.h"
+#include "elf/elf.h"
 #include "task_state.h"
 #include "modules/user/integrity_module/integrity_result.h"
 

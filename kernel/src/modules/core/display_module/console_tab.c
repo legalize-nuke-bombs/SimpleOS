@@ -5,9 +5,9 @@
 #include "console_tab.h"
 #include "modules/core/graphics_module/graphics_module.h"
 #include "debug_font.h"
-#include "lib/colors.h"
-#include "lib/limits.h"
-#include "lib/memory.h"
+#include "colors.h"
+#include "limits.h"
+#include "memory.h"
 
 
 void console_tab_create(struct console_tab *this, const uint32_t bg_color, const bool kernel_only) {

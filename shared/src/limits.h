@@ -5,6 +5,8 @@
 #ifndef SIMPLEOS_LIMITS_H
 #define SIMPLEOS_LIMITS_H
 
+#define CHAR_BIT 8
+
 #define INT8_MIN   (-0x7F - 1)
 #define INT8_MAX   0x7F
 #define UINT8_MAX  0xFF

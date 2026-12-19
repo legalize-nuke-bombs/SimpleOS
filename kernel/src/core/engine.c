@@ -7,7 +7,7 @@
 #include "modules/module_manager.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "version.h"
-#include "lib/cpu.h"
+#include "cpu.h"
 #include "engine_runtime_context.h"
 
 

@@ -6,7 +6,7 @@
 #define SIMPLEOS_TIMER_MODULE_H
 
 #include "modules/user_module.h"
-#include "lib/types.h"
+#include "types.h"
 
 extern const struct user_module_vtable timer_module_vtable;
 extern struct timer_module timer_module;

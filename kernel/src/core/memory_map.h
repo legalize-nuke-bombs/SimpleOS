@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_MEMORY_MAP_H
 #define SIMPLEOS_MEMORY_MAP_H
 
-#include "lib/types.h"
+#include "types.h"
 
 #define MEMORY_MAP_BUFFER_SIZE (256 * 1024)
 
