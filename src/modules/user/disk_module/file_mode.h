@@ -6,8 +6,7 @@
 #define SIMPLEOS_FILE_MODE_H
 
 typedef enum {
-    file_mode_read,
-    file_mode_write
+    file_mode_read
 } file_mode;
 
 
