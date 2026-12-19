@@ -6,6 +6,7 @@
 #include "modules/core/graphics_module/graphics_module.h"
 #include "console_tab.h"
 #include "modules/core/api_module/api_module.h"
+#include "lib/colors.h"
 
 
 static void display_module_on_create();
@@ -21,7 +22,6 @@ struct display_module {
     struct core_module base;
     struct console_tab tabs[DISPLAY_MODULE_TABS_NUM];
     uint16_t current_tab;
-    uint32_t bg_color;
 } display_module;
 
 
@@ -52,7 +52,7 @@ void display_module_flush(const uint16_t tab) {
     if (!display_module_valid_tab(tab) || display_module.current_tab != tab) {
         return;
     }
-    console_tab_present(&display_module.tabs[tab], display_module.bg_color);
+    console_tab_present(&display_module.tabs[tab]);
 }
 
 void display_module_put_char(const uint16_t tab, const char c, const uint32_t color) {
@@ -76,6 +76,12 @@ void display_module_vprintf(const uint16_t tab, const uint32_t color, const char
     }
     console_tab_vprintf(&display_module.tabs[tab], color, fmt, args);
 }
+void display_module_set_bg_color(const uint16_t tab, const uint32_t color) {
+    if (!display_module_valid_tab(tab)) {
+        return;
+    }
+    console_tab_set_bg_color(&display_module.tabs[tab], color);
+}
 
 
 static bool API display_module_api_book_tab(const uint64_t pid, const uint64_t tab) {
@@ -95,6 +101,13 @@ static bool API display_module_api_console_print(const uint64_t pid, const uint6
         return false;
     }
     display_module_print(tab, color, message);
+    return true;
+}
+static bool API display_module_api_console_set_bg_color(const uint64_t pid, const uint64_t tab, const uint32_t color) {
+    if (!display_module_valid_tab(tab) || !console_tab_has_access(&display_module.tabs[tab], pid)) {
+        return false;
+    }
+    display_module_set_bg_color(tab, color);
     return true;
 }
 static bool API display_module_api_console_flush(const uint64_t pid, const uint64_t tab) {
@@ -128,13 +141,14 @@ static bool API display_module_api_graphics_put_pixels(const uint64_t pid, const
 
 static void display_module_on_create() {
     for (uint64_t i = 0; i < DISPLAY_MODULE_TABS_NUM; i++) {
-        console_tab_create(&display_module.tabs[i], i == DISPLAY_MODULE_KERNEL_TAB);
+        console_tab_create(&display_module.tabs[i], color_black32, i == DISPLAY_MODULE_KERNEL_TAB);
     }
 
     api *api = api_module_get_api();
     api->display_book_tab = display_module_api_book_tab;
     api->display_release_tab = display_module_api_release_tab;
     api->console_print = display_module_api_console_print;
+    api->console_set_bg_color = display_module_api_console_set_bg_color;
     api->console_flush = display_module_api_console_flush;
     api->graphics_width = display_module_api_graphics_width;
     api->graphics_height = display_module_api_graphics_height;
@@ -142,13 +156,14 @@ static void display_module_on_create() {
     api->graphics_size = display_module_api_graphics_size;
     api->graphics_put_pixels = display_module_api_graphics_put_pixels;
 
-    display_module_set_tab(DISPLAY_MODULE_KERNEL_TAB);
+    display_module_set_tab(DISPLAY_MODULE_USER_PRIMARY_TAB);
 }
 static void display_module_on_destroy() {
     api *api = api_module_get_api();
     api->display_book_tab = NULL;
     api->display_release_tab = NULL;
     api->console_print = NULL;
+    api->console_set_bg_color = NULL;
     api->console_flush = NULL;
     api->graphics_width = NULL;
     api->graphics_height = NULL;
