@@ -21,7 +21,7 @@ struct api_module {
 
 
 
-static void __attribute__((sysv_abi)) api_module_handle_function_not_defined() {
+static API void api_module_handle_function_not_defined() {
     PANIC(api_module_vtable.base.name, "Function not defined");
 }
 

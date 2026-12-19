@@ -10,7 +10,8 @@
 #include "lib/memory.h"
 
 
-void console_tab_create(struct console_tab *this, const bool kernel_only) {
+void console_tab_create(struct console_tab *this, const uint32_t bg_color, const bool kernel_only) {
+    this->bg_color = bg_color;
     this->kernel_only = kernel_only;
 }
 void console_tab_destroy(struct console_tab *this) {
@@ -81,7 +82,7 @@ static void console_tab_draw_debug_char(uint32_t *buffer, const uint32_t fb_widt
     }
 }
 
-void console_tab_present(const struct console_tab *this, const uint32_t bg_color) {
+void console_tab_present(const struct console_tab *this) {
     uint32_t *buffer = graphics_module_direct_fb();
     const uint32_t fb_width = graphics_module_fb_width();
     const uint32_t fb_height = graphics_module_fb_height();
@@ -103,7 +104,7 @@ void console_tab_present(const struct console_tab *this, const uint32_t bg_color
     }
 
     if (buffer) {
-        memset32(buffer, bg_color, graphics_module_fb_len());
+        memset32(buffer, this->bg_color, graphics_module_fb_len());
     }
     uint32_t draw_y = CONSOLE_TAB_PADDING_Y;
     uint32_t line_start = first_visible;
@@ -166,6 +167,10 @@ void console_tab_vprintf(struct console_tab *this, const uint32_t color, const c
     if (fmt == NULL) return;
     struct console_tab_fmt_put_char_context ctx = { .tab = this, .color = color };
     vfctprintf(console_tab_handle_fmt_put_char, &ctx, fmt, args);
+}
+
+void console_tab_set_bg_color(struct console_tab *this, const uint32_t color) {
+    this->bg_color = color;
 }
 
 
