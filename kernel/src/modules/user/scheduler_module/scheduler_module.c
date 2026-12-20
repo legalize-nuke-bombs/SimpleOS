@@ -62,6 +62,8 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
         task->state = task_state_running;
         LOG(INFO, "Scheduler module starting task: pid=%llu", pid);
         const struct task_start_args start_args = {
+            .magick = TASK_START_ARGS_MAGIC,
+            .version = TASK_START_ARGS_VERSION,
             .pid = pid,
             .api = api_module_get_api()
         };
