@@ -3,56 +3,22 @@
 //
 
 #include "ram_fs_loader.h"
-#include <shared/types.h>
-#include <shared/string.h>
-#include <efi.h>
-#include "modules/memory.h"
-#include "boot_info/ram_fs.h"
 #include "modules/disk.h"
+#include "modules/memory.h"
 #include "modules/printer.h"
-#include <shared/memory.h>
+#include <efi.h>
 #include <shared/cpu.h>
+#include <shared/string.h>
 
 
-#define RAM_FS_LOADER_FILE_NAME_SIZE 256
-
-static bool wide_to_ascii(const char16_t *input, char *output, const uint64_t capacity) {
-    if (input == NULL || output == NULL || capacity == 0) {
-        return false;
-    }
-    for (uint64_t i = 0; i < capacity; i++) {
-        if (input[i] > 127) {
-            return false;
-        }
-        output[i] = (char)input[i];
-        if (input[i] == u'\0') {
-            return true;
-        }
-    }
-    output[capacity - 1] = '\0';
-    return false;
-}
-
-static bool is_loader_image(const char *name) {
-    static const char loader_name[] = "BOOTX64.EFI";
-    uint64_t i = 0;
-    while (name[i] != '\0' && loader_name[i] != '\0') {
-        if (to_lower(name[i]) != to_lower(loader_name[i])) {
-            return false;
-        }
-        i++;
-    }
-    return name[i] == loader_name[i];
-}
-
-static bool file_name_from_info(const EFI_FILE_INFO *file_info, char *name) {
+static bool ram_fs_loader_file_name_from_info(const EFI_FILE_INFO *file_info, char *name) {
     if ((file_info->Attribute & EFI_FILE_DIRECTORY) != 0) {
         return false;
     }
-    if (!wide_to_ascii(file_info->FileName, name, RAM_FS_LOADER_FILE_NAME_SIZE)) {
+    if (!string16_to_ascii(file_info->FileName, name, DISK_FILE_NAME_SIZE)) {
         return false;
     }
-    return !is_loader_image(name);
+    return strcmp_case_soft(name, "BOOTX64.EFI") != 0;
 }
 
 
@@ -61,17 +27,18 @@ static void *ram_fs_loader_allocate_handoff(const uint64_t size) {
 }
 
 static void ram_fs_loader_count_file(const EFI_FILE_INFO *file_info, void *user) {
-    char file_name[RAM_FS_LOADER_FILE_NAME_SIZE];
-    if (!file_name_from_info(file_info, file_name)) {
+    boot_ram_fs *ram_fs = user;
+    char file_name[DISK_FILE_NAME_SIZE];
+    if (!ram_fs_loader_file_name_from_info(file_info, file_name)) {
         return;
     }
-    ((boot_ram_fs*)user)->files_num++;
+    ram_fs->files_num++;
 }
 
 static void ram_fs_loader_load_file(const EFI_FILE_INFO *file_info, void *user) {
     boot_ram_fs *ram_fs = user;
-    char file_name[RAM_FS_LOADER_FILE_NAME_SIZE];
-    if (!file_name_from_info(file_info, file_name) ||
+    char file_name[DISK_FILE_NAME_SIZE];
+    if (!ram_fs_loader_file_name_from_info(file_info, file_name) ||
         ram_fs->files_num >= ram_fs->files_capacity) {
         return;
     }
@@ -97,7 +64,6 @@ static void ram_fs_loader_load_file(const EFI_FILE_INFO *file_info, void *user) 
 }
 
 
-
 void ram_fs_loader_execute(boot_ram_fs *ram_fs) {
     *ram_fs = (boot_ram_fs){0};
 
@@ -113,9 +79,7 @@ void ram_fs_loader_execute(boot_ram_fs *ram_fs) {
     if (ram_fs->files == NULL) {
         printer_println("Failed to allocate RAM FS file table.");
         printer_flush();
-        cpu_hard_hlt();
+        return cpu_hard_hlt();
     }
-    memset(ram_fs->files, 0, ram_fs->files_capacity * sizeof(boot_file));
-
     disk_directory_for_each(ram_fs_loader_load_file, ram_fs);
 }

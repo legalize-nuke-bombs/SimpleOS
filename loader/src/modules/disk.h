@@ -9,6 +9,8 @@
 #include "memory.h"
 #include <shared/types.h>
 
+#define DISK_FILE_NAME_SIZE 256
+
 typedef void (*disk_directory_handler)(const EFI_FILE_INFO *file_info, void *user);
 
 void disk_create(const efi_context *efi_context);

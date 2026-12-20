@@ -36,7 +36,9 @@
 #include "printf.h"
 
 
-#include "printf_config.h"
+#define PRINTF_DISABLE_SUPPORT_FLOAT 1
+#define PRINTF_DISABLE_SUPPORT_EXPONENTIAL 1
+#define PRINTF_DISABLE_SUPPORT_PUTCHAR 1
 
 
 // 'ntoa' conversion buffer size, this must be big enough to hold one converted

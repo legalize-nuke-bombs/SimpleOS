@@ -12,9 +12,6 @@
 #include <shared/string.h>
 
 
-#define COMMANDS_FILE_NAME_SIZE 256
-
-
 static void commands_help(const char *args);
 static void commands_ls(const char *args);
 static void commands_cat(const char *args);
@@ -32,24 +29,6 @@ static const cmd commands[] = {
 };
 
 
-static bool commands_file_name_from_args(const char *input, char16_t *output) {
-    if (input == NULL) {
-        return false;
-    }
-    for (uint64_t i = 0; i < COMMANDS_FILE_NAME_SIZE; i++) {
-        const uint8_t c = (uint8_t)input[i];
-        if (c > 127 || c == '\\' || c == '/') {
-            return false;
-        }
-        output[i] = (char16_t)c;
-        if (c == '\0') {
-            return i > 0;
-        }
-    }
-    return false;
-}
-
-
 static void commands_help(const char *args) {
     for (uint64_t i = 0; i < sizeof(commands) / sizeof(commands[0]); i++) {
         printer_print(commands[i].name);
@@ -61,7 +40,7 @@ static void commands_help(const char *args) {
 
 static void commands_ls_file(const EFI_FILE_INFO *file_info, void *user) {
     const char16_t *name = file_info->FileName;
-    if (name[0] == u'.' && (name[1] == u'\0' || (name[1] == u'.' && name[2] == u'\0'))) {
+    if (string16_equals_ascii(name, ".") || string16_equals_ascii(name, "..")) {
         return;
     }
     printer_printw(name);
@@ -78,12 +57,12 @@ static void commands_ls(const char *args) {
 
 static void commands_cat(const char *args) {
     if (args[0] == '\0') {
-        printer_println("Usage: cat <file>");
+        printer_println("File name is required.");
         return;
     }
 
-    char16_t file_name[COMMANDS_FILE_NAME_SIZE];
-    if (!commands_file_name_from_args(args, file_name)) {
+    char16_t file_name[DISK_FILE_NAME_SIZE];
+    if (!string16_from_ascii(args, file_name, DISK_FILE_NAME_SIZE)) {
         printer_println("Invalid file name.");
         return;
     }
