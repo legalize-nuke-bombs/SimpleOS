@@ -11,6 +11,9 @@
 void keyboard_create(const efi_context *efi_context);
 void keyboard_destroy();
 
-bool keyboard_wait_for_key(uint64_t ms, EFI_INPUT_KEY *out);
+
+
+void keyboard_wait_for_key(EFI_INPUT_KEY *out);
+bool keyboard_wait_for_key_timeout(uint64_t ms, EFI_INPUT_KEY *out);
 
 #endif //SIMPLEOS_KEYBOARD_H

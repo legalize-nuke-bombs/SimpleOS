@@ -192,9 +192,9 @@ static void engine_extended_mode_helper() {
     for (uint64_t i = 0; i < EXTENDED_MODE_WAIT_MS; i++) {
         const uint64_t ms = EXTENDED_MODE_WAIT_MS;
         EFI_INPUT_KEY key;
-        if (keyboard_wait_for_key(ms, &key)) {
+        if (keyboard_wait_for_key_timeout(ms, &key)) {
             if (key.UnicodeChar == u's' || key.UnicodeChar == u'S') {
-                return extended_mode_start();
+                return extended_mode_create();
             }
         }
     }

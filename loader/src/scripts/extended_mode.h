@@ -5,6 +5,6 @@
 #ifndef SIMPLEOS_EXTENDED_MODE_H
 #define SIMPLEOS_EXTENDED_MODE_H
 
-void extended_mode_start();
+void extended_mode_create();
 
 #endif //SIMPLEOS_EXTENDED_MODE_H
