@@ -4,13 +4,14 @@
 
 #include "memory_module.h"
 #include "core/engine.h"
-#include "core/engine_runtime_context.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include <shared/algorithms.h>
 #include "page_region.h"
 #include "mpage.h"
 #include <shared/string.h>
+
+#include "core/engine_boot_context.h"
 
 
 #define USABLE_REGIONS_MAX_NUM (1024)
@@ -57,7 +58,7 @@ static int32_t memory_module_uregions_comparator(const void *a, const void *b) {
     return first->pages_num < second->pages_num ? 1 : (first->pages_num > second->pages_num ? -1 : 0);
 }
 static void memory_module_parse_memory_map() {
-    const boot_memory_map *map = engine_get_runtime_context()->memory_map;
+    const boot_memory_map *map = &engine_get_boot_context()->info->memory_map;
 
     if (map == NULL) { PANIC(memory_module_vtable.base.name, "Memory map is null"); return; }
     if (map->descriptors_num > BOOT_MEMORY_MAP_DESCRIPTORS_MAX_NUM) { PANIC(memory_module_vtable.base.name, "Memory map overflow"); return; }
