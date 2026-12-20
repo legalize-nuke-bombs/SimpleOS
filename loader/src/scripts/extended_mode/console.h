@@ -5,6 +5,6 @@
 #ifndef SIMPLEOS_CONSOLE_H
 #define SIMPLEOS_CONSOLE_H
 
-void console_create();
+void console_execute();
 
 #endif //SIMPLEOS_CONSOLE_H

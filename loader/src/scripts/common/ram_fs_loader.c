@@ -3,23 +3,21 @@
 //
 
 #include "ram_fs_loader.h"
-#include "disk.h"
-#include "memory.h"
-#include "printer.h"
-#include <shared/cpu.h>
-#include <shared/memory.h>
+#include <shared/types.h>
 #include <shared/string.h>
+#include <efi.h>
+#include "modules/memory.h"
+#include "boot_info/ram_fs.h"
+#include "modules/disk.h"
+#include "modules/printer.h"
+#include <shared/memory.h>
+#include <shared/cpu.h>
+
 
 #define RAM_FS_LOADER_FILE_NAME_SIZE 256
 #define RAM_FS_LOADER_PATH_SIZE 512
 
 static char16_t directory_path[] = u"\\EFI\\BOOT";
-
-
-static struct {
-    boot_info *boot_info;
-} ram_fs_loader;
-
 
 static bool wide_to_ascii(const char16_t *input, char *output, const uint64_t capacity) {
     if (input == NULL || output == NULL || capacity == 0) {
@@ -131,16 +129,9 @@ static void ram_fs_loader_load_file(const EFI_FILE_INFO *file_info, void *user) 
     ram_fs->files_num++;
 }
 
-void ram_fs_loader_create(const efi_context *efi_context, boot_info *boot_info) {
-    ram_fs_loader.boot_info = boot_info;
-}
-void ram_fs_loader_destroy() {
-
-}
 
 
-void ram_fs_loader_start() {
-    boot_ram_fs *ram_fs = &ram_fs_loader.boot_info->ram_fs;
+void ram_fs_loader_execute(boot_ram_fs *ram_fs) {
     *ram_fs = (boot_ram_fs){0};
 
     disk_directory_for_each(directory_path, ram_fs_loader_count_file, ram_fs);
@@ -161,4 +152,3 @@ void ram_fs_loader_start() {
 
     disk_directory_for_each(directory_path, ram_fs_loader_load_file, ram_fs);
 }
-
