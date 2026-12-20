@@ -122,14 +122,14 @@ bool disk_file_read_simple(char16_t *path, void **data, uint64_t *size, memory_s
     if (!EFI_ERROR(status)) {
         status = file->SetPosition(file, 0);
     }
-    if (EFI_ERROR(status) || *size == 0) {
+    if (EFI_ERROR(status)) {
         file->Close(file);
         *size = 0;
         return false;
     }
 
     *data = memory_allocate_heaped(scope, *size);
-    if (*data == NULL) {
+    if (*data == NULL && *size) {
         file->Close(file);
         *size = 0;
         return false;

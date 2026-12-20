@@ -75,7 +75,7 @@ static bool is_loader_image(const char *name) {
 }
 
 static bool file_name_from_info(const EFI_FILE_INFO *file_info, char *name) {
-    if ((file_info->Attribute & EFI_FILE_DIRECTORY) != 0 || file_info->FileSize == 0) {
+    if ((file_info->Attribute & EFI_FILE_DIRECTORY) != 0) {
         return false;
     }
     if (!wide_to_ascii(file_info->FileName, name, RAM_FS_LOADER_FILE_NAME_SIZE)) {
