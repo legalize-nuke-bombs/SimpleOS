@@ -8,14 +8,12 @@
 #include "modules/core/logger_module/logger_module.h"
 #include "version.h"
 #include <shared/cpu.h>
-#include "engine_runtime_context.h"
 
 
 
 
 static struct engine {
     struct engine_boot_context *boot_context;
-    struct engine_runtime_context runtime_context;
     volatile bool running;
 } engine;
 
@@ -25,7 +23,6 @@ static void engine_power_off_system();
 
 void engine_create(struct engine_boot_context *context) {
     engine.boot_context = context;
-    engine.runtime_context.memory_map = &context->info->memory_map;
     LOG(INFO, "SimpleOS %s engine is creating...", VERSION_STR);
     cpu_cli();
     module_manager_create();
@@ -65,9 +62,6 @@ void engine_stop() {
 
 struct engine_boot_context* engine_get_boot_context() {
     return engine.boot_context;
-}
-struct engine_runtime_context* engine_get_runtime_context() {
-    return &engine.runtime_context;
 }
 void engine_mark_stop() {
     engine.running = false;

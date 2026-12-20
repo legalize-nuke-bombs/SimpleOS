@@ -14,7 +14,6 @@ void engine_start();
 void engine_stop();
 
 struct engine_boot_context* engine_get_boot_context();
-struct engine_runtime_context* engine_get_runtime_context();
 
 void engine_mark_stop();
 
