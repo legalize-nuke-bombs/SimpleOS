@@ -3,16 +3,15 @@
 //
 
 #include "editor.h"
-#include "cmd.h"
-#include "console.h"
 #include "editor_document.h"
 #include "modules/disk.h"
+#include "modules/keyboard.h"
 #include "modules/memory.h"
 #include "modules/printer.h"
 #include <shared/string.h>
 
 
-#define EDITOR_LINE_SIZE 512
+#define EDITOR_STATUS_SIZE (DISK_FILE_NAME_SIZE + 128)
 
 
 static struct {
@@ -21,184 +20,14 @@ static struct {
     bool quit_pending;
     char16_t file_name[DISK_FILE_NAME_SIZE];
     editor_document document;
+    uint64_t cursor;
+    uint64_t preferred_column;
+    uint64_t top_line;
+    uint64_t left_column;
+    uint64_t screen_columns;
+    uint64_t screen_rows;
+    const char *message;
 } editor;
-
-static void editor_help(const char *args);
-static void editor_print(const char *args);
-static void editor_set(const char *args);
-static void editor_insert(const char *args);
-static void editor_delete(const char *args);
-static void editor_save(const char *args);
-static void editor_quit(const char *args);
-
-static const cmd editor_commands[] = {
-    {.name = "help", .description = "Show editor commands", .execute = editor_help},
-    {.name = "print", .description = "Print numbered lines", .execute = editor_print},
-    {.name = "set", .description = "Replace a line", .execute = editor_set},
-    {.name = "insert", .description = "Insert before a line", .execute = editor_insert},
-    {.name = "delete", .description = "Delete a line", .execute = editor_delete},
-    {.name = "save", .description = "Write changes to disk", .execute = editor_save},
-    {.name = "quit", .description = "Leave the editor", .execute = editor_quit},
-};
-
-
-static void editor_help(const char *args) {
-    for (uint64_t i = 0; i < sizeof(editor_commands) / sizeof(editor_commands[0]); i++) {
-        printer_print(editor_commands[i].name);
-        printer_print(" - ");
-        printer_println(editor_commands[i].description);
-    }
-}
-
-
-static void editor_print(const char *args) {
-    if (editor.document.length == 0) {
-        printer_println("(empty)");
-        return;
-    }
-
-    uint64_t line_number = 1;
-    uint64_t start = 0;
-    while (start < editor.document.length) {
-        uint64_t end = start;
-        while (end < editor.document.length && editor.document.content[end] != '\n') {
-            end++;
-        }
-
-        char prefix[16];
-        snprintf(prefix, sizeof(prefix), "%u: ", (uint32_t)line_number);
-        printer_print(prefix);
-        for (uint64_t i = start; i < end; i++) {
-            printer_put_charw((uint8_t)editor.document.content[i]);
-        }
-        printer_put_char('\n');
-
-        line_number++;
-        start = end < editor.document.length ? end + 1 : end;
-    }
-}
-
-
-static bool editor_parse_line_number(const char **input, uint64_t *line_number) {
-    const char *cursor = *input;
-    if (*cursor < '0' || *cursor > '9') {
-        return false;
-    }
-
-    uint64_t value = 0;
-    while (*cursor >= '0' && *cursor <= '9') {
-        if (value > EDITOR_DOCUMENT_CAPACITY) {
-            return false;
-        }
-        value = value * 10 + (uint64_t)(*cursor - '0');
-        cursor++;
-    }
-    if (value == 0) {
-        return false;
-    }
-    *input = cursor;
-    *line_number = value;
-    return true;
-}
-
-
-static void editor_mark_changed() {
-    editor.changed = true;
-    editor.quit_pending = false;
-}
-
-
-static void editor_set(const char *args) {
-    const char *cursor = args;
-    uint64_t line_number;
-    if (!editor_parse_line_number(&cursor, &line_number) ||
-        (*cursor != '\0' && !is_space(*cursor))) {
-        printer_println("Usage: set <line> <text>");
-        return;
-    }
-    while (is_space(*cursor)) {
-        cursor++;
-    }
-
-    const char *line;
-    uint64_t line_size;
-    if (!editor_document_get_line(&editor.document, line_number, &line, &line_size)) {
-        printer_println("No such line.");
-        return;
-    }
-    if (!editor_document_set(&editor.document, line_number, cursor)) {
-        printer_println("Not enough space in the editor buffer.");
-        return;
-    }
-    editor_mark_changed();
-}
-
-
-static void editor_insert(const char *args) {
-    const char *cursor = args;
-    uint64_t line_number;
-    if (!editor_parse_line_number(&cursor, &line_number) ||
-        (*cursor != '\0' && !is_space(*cursor))) {
-        printer_println("Usage: insert <line> <text>");
-        return;
-    }
-    while (is_space(*cursor)) {
-        cursor++;
-    }
-
-    if (line_number > editor_document_lines_num(&editor.document) + 1) {
-        printer_println("No such line.");
-        return;
-    }
-    if (!editor_document_insert(&editor.document, line_number, cursor)) {
-        printer_println("Not enough space in the editor buffer.");
-        return;
-    }
-    editor_mark_changed();
-}
-
-
-static void editor_delete(const char *args) {
-    const char *cursor = args;
-    uint64_t line_number;
-    if (!editor_parse_line_number(&cursor, &line_number)) {
-        printer_println("Usage: delete <line>");
-        return;
-    }
-    while (is_space(*cursor)) {
-        cursor++;
-    }
-    if (*cursor != '\0') {
-        printer_println("Usage: delete <line>");
-        return;
-    }
-    if (!editor_document_delete(&editor.document, line_number)) {
-        printer_println("No such line.");
-        return;
-    }
-    editor_mark_changed();
-}
-
-
-static void editor_save(const char *args) {
-    if (!disk_file_write_simple(editor.file_name, editor.document.content, editor.document.length)) {
-        printer_println("Failed to save file.");
-        return;
-    }
-    editor.changed = false;
-    editor.quit_pending = false;
-    printer_println("Saved.");
-}
-
-
-static void editor_quit(const char *args) {
-    if (editor.changed && !editor.quit_pending) {
-        editor.quit_pending = true;
-        printer_println("Unsaved changes. Repeat `quit` to discard them.");
-        return;
-    }
-    editor.running = false;
-}
 
 
 static bool editor_load(const char *file_name) {
@@ -231,6 +60,294 @@ static bool editor_load(const char *file_name) {
 }
 
 
+static void editor_save() {
+    if (!disk_file_write_simple(editor.file_name, editor.document.content, editor.document.length)) {
+        editor.message = "Failed to save file.";
+        return;
+    }
+    editor.changed = false;
+    editor.message = "Saved.";
+}
+
+
+static void editor_update_preferred_column() {
+    uint64_t start;
+    uint64_t end;
+    if (editor_document_line_bounds(&editor.document, editor.cursor, &start, &end)) {
+        editor.preferred_column = editor.cursor - start;
+    }
+}
+
+
+static void editor_move_to(const uint64_t offset) {
+    editor.cursor = offset;
+    editor_update_preferred_column();
+}
+
+
+static void editor_move_up() {
+    uint64_t start;
+    uint64_t end;
+    if (!editor_document_line_bounds(&editor.document, editor.cursor, &start, &end) || start == 0) {
+        return;
+    }
+
+    uint64_t previous_start;
+    uint64_t previous_end;
+    editor_document_line_bounds(&editor.document, start - 1, &previous_start, &previous_end);
+    const uint64_t previous_size = previous_end - previous_start;
+    const uint64_t column = editor.preferred_column < previous_size ? editor.preferred_column : previous_size;
+    editor.cursor = previous_start + column;
+}
+
+
+static void editor_move_down() {
+    uint64_t start;
+    uint64_t end;
+    if (!editor_document_line_bounds(&editor.document, editor.cursor, &start, &end) ||
+        end == editor.document.length) {
+        return;
+    }
+
+    uint64_t next_start;
+    uint64_t next_end;
+    editor_document_line_bounds(&editor.document, end + 1, &next_start, &next_end);
+    const uint64_t next_size = next_end - next_start;
+    const uint64_t column = editor.preferred_column < next_size ? editor.preferred_column : next_size;
+    editor.cursor = next_start + column;
+}
+
+
+static void editor_insert_char(const char c) {
+    if (!editor_document_insert_char(&editor.document, editor.cursor, c)) {
+        editor.message = "Not enough space in the editor buffer.";
+        return;
+    }
+    editor.cursor++;
+    editor.changed = true;
+    editor_update_preferred_column();
+}
+
+
+static void editor_backspace() {
+    if (editor.cursor == 0) {
+        return;
+    }
+    if (!editor_document_delete_char(&editor.document, editor.cursor - 1)) {
+        return;
+    }
+    editor.cursor--;
+    editor.changed = true;
+    editor_update_preferred_column();
+}
+
+
+static void editor_delete() {
+    if (!editor_document_delete_char(&editor.document, editor.cursor)) {
+        return;
+    }
+    editor.changed = true;
+    editor_update_preferred_column();
+}
+
+
+static uint64_t editor_current_line() {
+    uint64_t line = 0;
+    for (uint64_t i = 0; i < editor.cursor; i++) {
+        if (editor.document.content[i] == '\n') {
+            line++;
+        }
+    }
+    return line;
+}
+
+
+static bool editor_line_start(const uint64_t line, uint64_t *start) {
+    if (line == 0) {
+        *start = 0;
+        return true;
+    }
+
+    uint64_t current_line = 0;
+    for (uint64_t i = 0; i < editor.document.length; i++) {
+        if (editor.document.content[i] != '\n') {
+            continue;
+        }
+        current_line++;
+        if (current_line == line) {
+            *start = i + 1;
+            return true;
+        }
+    }
+    return false;
+}
+
+
+static void editor_render_status() {
+    char status[EDITOR_STATUS_SIZE];
+    if (editor.quit_pending) {
+        stpcpy(status, "Unsaved changes. Press Esc again to discard them.");
+    }
+    else if (editor.message != NULL) {
+        stpcpy(status, editor.message);
+    }
+    else {
+        char file_name[DISK_FILE_NAME_SIZE];
+        string16_to_ascii(editor.file_name, file_name, sizeof(file_name));
+        char *output = stpcpy(status, "Ctrl+S save | Esc quit | ");
+        output = stpcpy(output, file_name);
+        if (editor.changed) {
+            stpcpy(output, " *");
+        }
+    }
+
+    printer_set_cursor_position(0, editor.screen_rows - 1);
+    const uint64_t width = editor.screen_columns - 1;
+    const uint64_t length = strlen(status);
+    for (uint64_t i = 0; i < width; i++) {
+        printer_put_char(i < length ? status[i] : ' ');
+    }
+}
+
+
+static void editor_render() {
+    uint64_t line_start;
+    uint64_t line_end;
+    editor_document_line_bounds(&editor.document, editor.cursor, &line_start, &line_end);
+    const uint64_t current_line = editor_current_line();
+    const uint64_t current_column = editor.cursor - line_start;
+    const uint64_t text_rows = editor.screen_rows - 1;
+
+    if (current_line < editor.top_line) {
+        editor.top_line = current_line;
+    }
+    else if (current_line >= editor.top_line + text_rows) {
+        editor.top_line = current_line - text_rows + 1;
+    }
+    if (current_column < editor.left_column) {
+        editor.left_column = current_column;
+    }
+    else if (current_column >= editor.left_column + editor.screen_columns) {
+        editor.left_column = current_column - editor.screen_columns + 1;
+    }
+
+    printer_set_cursor_visible(false);
+    uint64_t line_offset = 0;
+    bool has_line = editor_line_start(editor.top_line, &line_offset);
+    for (uint64_t row = 0; row < text_rows; row++) {
+        printer_set_cursor_position(0, row);
+        uint64_t current_end = line_offset;
+        if (has_line) {
+            while (current_end < editor.document.length && editor.document.content[current_end] != '\n') {
+                current_end++;
+            }
+        }
+
+        const uint64_t line_size = has_line ? current_end - line_offset : 0;
+        for (uint64_t column = 0; column < editor.screen_columns; column++) {
+            const uint64_t document_column = editor.left_column + column;
+            char c = ' ';
+            if (has_line && document_column < line_size) {
+                c = editor.document.content[line_offset + document_column];
+                if (c < ' ' || c > '~') {
+                    c = '?';
+                }
+            }
+            printer_put_char(c);
+        }
+
+        if (has_line) {
+            if (current_end == editor.document.length) {
+                has_line = false;
+            }
+            else {
+                line_offset = current_end + 1;
+            }
+        }
+    }
+
+    editor_render_status();
+    printer_flush();
+    printer_set_cursor_position(current_column - editor.left_column, current_line - editor.top_line);
+    printer_set_cursor_visible(true);
+}
+
+
+static void editor_handle_key(const EFI_INPUT_KEY key) {
+    if (key.ScanCode == SCAN_ESC || key.UnicodeChar == 0x1B) {
+        if (editor.changed && !editor.quit_pending) {
+            editor.quit_pending = true;
+            return;
+        }
+        editor.running = false;
+        return;
+    }
+
+    editor.quit_pending = false;
+    editor.message = NULL;
+    switch (key.ScanCode) {
+        case SCAN_LEFT:
+            if (editor.cursor > 0) {
+                editor_move_to(editor.cursor - 1);
+            }
+            return;
+        case SCAN_RIGHT:
+            if (editor.cursor < editor.document.length) {
+                editor_move_to(editor.cursor + 1);
+            }
+            return;
+        case SCAN_UP:
+            editor_move_up();
+            return;
+        case SCAN_DOWN:
+            editor_move_down();
+            return;
+        case SCAN_HOME: {
+            uint64_t start;
+            uint64_t end;
+            editor_document_line_bounds(&editor.document, editor.cursor, &start, &end);
+            editor_move_to(start);
+            return;
+        }
+        case SCAN_END: {
+            uint64_t start;
+            uint64_t end;
+            editor_document_line_bounds(&editor.document, editor.cursor, &start, &end);
+            editor_move_to(end);
+            return;
+        }
+        case SCAN_DELETE:
+            editor_delete();
+            return;
+        case SCAN_PAGE_UP:
+            for (uint64_t i = 0; i < editor.screen_rows - 1; i++) {
+                editor_move_up();
+            }
+            return;
+        case SCAN_PAGE_DOWN:
+            for (uint64_t i = 0; i < editor.screen_rows - 1; i++) {
+                editor_move_down();
+            }
+            return;
+        default:
+            break;
+    }
+
+    if (key.UnicodeChar == 0x13) {
+        editor_save();
+    }
+    else if (key.UnicodeChar == u'\b') {
+        editor_backspace();
+    }
+    else if (key.UnicodeChar == u'\r' || key.UnicodeChar == u'\n') {
+        editor_insert_char('\n');
+    }
+    else if (key.UnicodeChar >= u' ' && key.UnicodeChar <= u'~') {
+        editor_insert_char((char)key.UnicodeChar);
+    }
+}
+
+
 void editor_execute(const char *args) {
     if (args[0] == '\0') {
         printer_println("File name is required.");
@@ -239,20 +356,31 @@ void editor_execute(const char *args) {
     if (!editor_load(args)) {
         return;
     }
+    if (!printer_get_size(&editor.screen_columns, &editor.screen_rows) ||
+        editor.screen_columns == 0 || editor.screen_rows < 2) {
+        printer_println("The screen is too small for the editor.");
+        return;
+    }
 
     editor.running = true;
     editor.changed = false;
     editor.quit_pending = false;
-    printer_print("Editing ");
-    printer_print(args);
-    printer_println(". See `help` for editor commands.");
-    editor_print(NULL);
+    editor.cursor = 0;
+    editor.preferred_column = 0;
+    editor.top_line = 0;
+    editor.left_column = 0;
+    editor.message = NULL;
 
-    char line[EDITOR_LINE_SIZE];
+    printer_clear();
+    editor_render();
     while (editor.running) {
-        printer_print(": ");
-        printer_flush();
-        console_read_line(line, sizeof(line));
-        cmd_execute(line, editor_commands, sizeof(editor_commands) / sizeof(editor_commands[0]));
+        EFI_INPUT_KEY key;
+        keyboard_wait_for_key(&key);
+        editor_handle_key(key);
+        if (editor.running) {
+            editor_render();
+        }
     }
+    printer_clear();
+    printer_set_cursor_visible(true);
 }
