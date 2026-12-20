@@ -3,7 +3,6 @@
 //
 
 #include "engine.h"
-#include "engine_boot_context.h"
 #include "modules/module_manager.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "version.h"
@@ -23,7 +22,7 @@ static void engine_power_off_system();
 
 void engine_create(struct engine_boot_context *context) {
     engine.boot_context = context;
-    LOG(INFO, "SimpleOS %s engine is creating...", VERSION_STR);
+    LOG(INFO, "SimpleOS kernel %s is creating...", VERSION_STR);
     cpu_cli();
     module_manager_create();
 }
