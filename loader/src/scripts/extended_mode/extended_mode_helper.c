@@ -9,7 +9,7 @@
 #include "extended_mode.h"
 
 
-#define ATTEMPTS_NUM 10
+#define ATTEMPTS_NUM 16
 #define WAIT_MS 1
 
 
