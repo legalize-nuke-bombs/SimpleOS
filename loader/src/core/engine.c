@@ -27,6 +27,48 @@ static struct {
     } firmware_memory_map;
 } engine;
 
+static bool engine_load_kernel();
+static bool engine_capture_framebuffer();
+static bool engine_exit_boot_services();
+
+void engine_create(const efi_context *efi_context) {
+    engine.efi_context = efi_context;
+    engine.boot_info = (boot_info){
+        .magic = BOOT_INFO_MAGIC,
+        .version = BOOT_INFO_VERSION,
+    };
+    printer_create(efi_context);
+    memory_create(efi_context);
+    disk_create(efi_context);
+}
+
+
+static void engine_destroy() {
+    ram_fs_loader_destroy();
+    disk_destroy();
+    memory_destroy();
+    printer_destroy();
+}
+
+
+void engine_start() {
+    ram_fs_loader_create(engine.efi_context, &engine.boot_info);
+    if (!engine_load_kernel()) {
+        printer_print(u"Failed to load kernel.elf.\r\n");
+        cpu_hard_hlt();
+    }
+    if (!engine_capture_framebuffer()) {
+        printer_print(u"Failed to acquire framebuffer.\r\n");
+        cpu_hard_hlt();
+    }
+    engine_destroy();
+    cpu_cli();
+    if (!engine_exit_boot_services()) {
+        cpu_hard_hlt();
+    }
+    elf_image_run(&engine.kernel_image, &engine.boot_info);
+    cpu_hard_hlt();
+}
 
 static void *engine_kernel_allocate(const uint64_t size) {
     return memory_allocate_paged(&memory_handoff, size);
@@ -68,7 +110,7 @@ static bool engine_capture_framebuffer() {
     if (EFI_ERROR(status) || graphics_output == NULL || graphics_output->Mode == NULL ||
         graphics_output->Mode->Info == NULL) {
         return false;
-    }
+        }
 
     engine.boot_info.framebuffer = (boot_framebuffer){
         .address = graphics_output->Mode->FrameBufferBase,
@@ -78,37 +120,6 @@ static bool engine_capture_framebuffer() {
     };
     return engine.boot_info.framebuffer.address != 0 && engine.boot_info.framebuffer.width != 0 &&
         engine.boot_info.framebuffer.height != 0 && engine.boot_info.framebuffer.pitch != 0;
-}
-
-void engine_create(const efi_context *efi_context) {
-    engine.efi_context = efi_context;
-    engine.boot_info = (boot_info){
-        .magic = BOOT_INFO_MAGIC,
-        .version = BOOT_INFO_VERSION,
-    };
-
-    printer_create(efi_context);
-    memory_create(efi_context);
-    disk_create(efi_context);
-    ram_fs_loader_create(efi_context, &engine.boot_info);
-
-    if (!engine_load_kernel()) {
-        printer_print(u"Failed to load kernel.elf.\r\n");
-        cpu_hard_hlt();
-    }
-
-    if (!engine_capture_framebuffer()) {
-        printer_print(u"Failed to acquire framebuffer.\r\n");
-        cpu_hard_hlt();
-    }
-}
-
-
-static void engine_destroy() {
-    ram_fs_loader_destroy();
-    disk_destroy();
-    memory_destroy();
-    printer_destroy();
 }
 
 
@@ -160,15 +171,4 @@ static bool engine_exit_boot_services() {
             return true;
         }
     }
-}
-
-void engine_start() {
-    engine_destroy();
-    cpu_cli();
-
-    if (!engine_exit_boot_services()) {
-        cpu_hard_hlt();
-    }
-    elf_image_run(&engine.kernel_image, &engine.boot_info);
-    cpu_hard_hlt();
 }
