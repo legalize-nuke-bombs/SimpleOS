@@ -15,9 +15,6 @@
 
 
 #define RAM_FS_LOADER_FILE_NAME_SIZE 256
-#define RAM_FS_LOADER_PATH_SIZE 512
-
-static char16_t directory_path[] = u"\\EFI\\BOOT";
 
 static bool wide_to_ascii(const char16_t *input, char *output, const uint64_t capacity) {
     if (input == NULL || output == NULL || capacity == 0) {
@@ -34,31 +31,6 @@ static bool wide_to_ascii(const char16_t *input, char *output, const uint64_t ca
     }
     output[capacity - 1] = '\0';
     return false;
-}
-
-static bool build_file_path(const char16_t *file_name, char16_t *output, const uint64_t capacity) {
-    uint64_t offset = 0;
-    for (uint64_t i = 0; directory_path[i] != u'\0'; i++) {
-        if (offset + 1 >= capacity) {
-            return false;
-        }
-        output[offset++] = directory_path[i];
-    }
-    if (offset + 1 >= capacity) {
-        return false;
-    }
-    output[offset++] = u'\\';
-
-    for (uint64_t i = 0; ; i++) {
-        if (offset >= capacity) {
-            return false;
-        }
-        const char16_t c = file_name[i];
-        output[offset++] = c;
-        if (c == u'\0') {
-            return true;
-        }
-    }
 }
 
 static bool is_loader_image(const char *name) {
@@ -104,11 +76,6 @@ static void ram_fs_loader_load_file(const EFI_FILE_INFO *file_info, void *user) 
         return;
     }
 
-    char16_t path[RAM_FS_LOADER_PATH_SIZE];
-    if (!build_file_path(file_info->FileName, path, sizeof(path) / sizeof(path[0]))) {
-        return;
-    }
-
     char *stored_name = strdup(file_name, ram_fs_loader_allocate_handoff);
     if (stored_name == NULL) {
         return;
@@ -116,7 +83,7 @@ static void ram_fs_loader_load_file(const EFI_FILE_INFO *file_info, void *user) 
 
     void *data = NULL;
     uint64_t data_size = 0;
-    if (!disk_file_read_simple(path, &data, &data_size, &memory_handoff)) {
+    if (!disk_file_read_simple(file_info->FileName, &data, &data_size, &memory_handoff)) {
         memory_free_heaped(&memory_handoff, stored_name);
         return;
     }
@@ -134,7 +101,7 @@ static void ram_fs_loader_load_file(const EFI_FILE_INFO *file_info, void *user) 
 void ram_fs_loader_execute(boot_ram_fs *ram_fs) {
     *ram_fs = (boot_ram_fs){0};
 
-    disk_directory_for_each(directory_path, ram_fs_loader_count_file, ram_fs);
+    disk_directory_for_each(ram_fs_loader_count_file, ram_fs);
     ram_fs->files_capacity = ram_fs->files_num;
     ram_fs->files_num = 0;
 
@@ -150,5 +117,5 @@ void ram_fs_loader_execute(boot_ram_fs *ram_fs) {
     }
     memset(ram_fs->files, 0, ram_fs->files_capacity * sizeof(boot_file));
 
-    disk_directory_for_each(directory_path, ram_fs_loader_load_file, ram_fs);
+    disk_directory_for_each(ram_fs_loader_load_file, ram_fs);
 }

@@ -9,14 +9,14 @@
 #include "extended_mode.h"
 
 
-#define WAIT_MS 10
+#define ATTEMPTS_NUM 10
+#define WAIT_MS 1
 
 
 void extended_mode_helper_execute() {
-    for (uint64_t i = 0; i < WAIT_MS; i++) {
-        const uint64_t ms = WAIT_MS;
+    for (uint64_t i = 0; i < ATTEMPTS_NUM; i++) {
         EFI_INPUT_KEY key;
-        if (keyboard_wait_for_key_timeout(ms, &key)) {
+        if (keyboard_wait_for_key_timeout(WAIT_MS, &key)) {
             if (key.UnicodeChar == u's' || key.UnicodeChar == u'S') {
                 return extended_mode_execute();
             }

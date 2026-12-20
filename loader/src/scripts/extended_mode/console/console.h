@@ -6,5 +6,6 @@
 #define SIMPLEOS_CONSOLE_H
 
 void console_execute();
+void console_stop();
 
 #endif //SIMPLEOS_CONSOLE_H

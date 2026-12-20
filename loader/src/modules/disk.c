@@ -8,6 +8,10 @@
 #include "printer.h"
 
 
+#define DISK_PATH_SIZE 512
+
+static char16_t disk_boot_directory[] = u"\\EFI\\BOOT";
+
 static struct {
     EFI_FILE_HANDLE root;
 } disk;
@@ -59,8 +63,34 @@ void disk_destroy() {
 }
 
 
-void disk_directory_for_each(char16_t *path, disk_directory_handler file_handler, void *user) {
-    if (path == NULL || file_handler == NULL) {
+static bool disk_build_file_path(const char16_t *file_name, char16_t *output) {
+    uint64_t offset = 0;
+    for (uint64_t i = 0; disk_boot_directory[i] != u'\0'; i++) {
+        if (offset + 1 >= DISK_PATH_SIZE) {
+            return false;
+        }
+        output[offset++] = disk_boot_directory[i];
+    }
+    if (offset + 1 >= DISK_PATH_SIZE) {
+        return false;
+    }
+    output[offset++] = u'\\';
+
+    for (uint64_t i = 0; ; i++) {
+        if (offset >= DISK_PATH_SIZE) {
+            return false;
+        }
+        const char16_t c = file_name[i];
+        output[offset++] = c;
+        if (c == u'\0') {
+            return true;
+        }
+    }
+}
+
+
+void disk_directory_for_each(disk_directory_handler file_handler, void *user) {
+    if (file_handler == NULL) {
         return;
     }
     EFI_FILE_HANDLE directory = NULL;
@@ -68,7 +98,7 @@ void disk_directory_for_each(char16_t *path, disk_directory_handler file_handler
     EFI_STATUS status = disk.root->Open(
         disk.root,
         &directory,
-        path,
+        disk_boot_directory,
         EFI_FILE_MODE_READ,
         0
     );
@@ -97,12 +127,17 @@ void disk_directory_for_each(char16_t *path, disk_directory_handler file_handler
     directory->Close(directory);
 }
 
-bool disk_file_read_simple(char16_t *path, void **data, uint64_t *size, memory_scope *scope) {
-    if (path == NULL || data == NULL || size == NULL || scope == NULL) {
+bool disk_file_read_simple(const char16_t *file_name, void **data, uint64_t *size, memory_scope *scope) {
+    if (file_name == NULL || data == NULL || size == NULL || scope == NULL) {
         return false;
     }
     *data = NULL;
     *size = 0;
+
+    char16_t path[DISK_PATH_SIZE];
+    if (!disk_build_file_path(file_name, path)) {
+        return false;
+    }
 
     EFI_FILE_HANDLE file = NULL;
     EFI_STATUS status = disk.root->Open(
