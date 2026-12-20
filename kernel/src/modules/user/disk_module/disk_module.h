@@ -18,6 +18,8 @@ file* disk_module_file_open(disk_path disk_path, file_mode mode);
 bool disk_module_file_close(file *file);
 
 uint64_t disk_module_file_size(file *file);
+
 uint64_t disk_module_file_read(file *file, uint64_t size, void *buffer);
+const void* disk_module_file_direct_read(file *file);
 
 #endif //SIMPLEOS_DISK_MODULE_H

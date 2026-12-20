@@ -26,7 +26,7 @@ const struct user_module_vtable integrity_module_vtable = {
     .base.name = "integrity",
     .base.on_create = integrity_module_on_create,
     .base.on_destroy = integrity_module_on_destroy,
-    MODULE_DEPS(&disk_module, &heap_module)
+    MODULE_DEPS(&disk_module)
 };
 struct integrity_module {
     struct user_module base;
@@ -116,28 +116,18 @@ static void integrity_module_parse_signatures() {
         return;
     }
 
-    char* buf = heap_module_allocate(f_size + 1);
+    const void* buf = disk_module_file_direct_read(f);
     if (buf == NULL) {
-        LOG(WARN, "Integrity module failed to allocate buffer for signatures file");
+        LOG(WARN, "Integrity module failed to read signatures file");
         disk_module_file_close(f);
         return;
     }
 
-    const uint64_t read_bytes = disk_module_file_read(f, f_size, buf);
-    disk_module_file_close(f);
-
-    if (read_bytes != f_size) {
-        LOG(WARN, "Integrity module failed to read signatures file");
-        FREE(buf);
-        return;
-    }
-    buf[f_size] = '\0';
-
-    const int err = ini_parse_string(buf, integrity_module_handle_signature_entry, NULL);
+    const int err = ini_parse_buffer(buf, f_size, integrity_module_handle_signature_entry, NULL);
     if (err != 0) {
         LOG(WARN, "Integrity module failed to parse signatures.ini at line %d", err);
     }
 
-    FREE(buf);
     LOG(INFO, "Integrity module registered %llu signatures", signatures_count(&integrity_module.signatures));
+    disk_module_file_close(f);
 }

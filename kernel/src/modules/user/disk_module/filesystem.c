@@ -88,3 +88,10 @@ uint64_t filesystem_file_read(file *file, const uint64_t size, void *buffer) {
     filesystem *this = file->fs;
     return this->vtable->file_read ? this->vtable->file_read(this, file, size, buffer) : 0;
 }
+const void* filesystem_file_direct_read(file *file) {
+    if (file == NULL || file->fs == NULL) {
+        return NULL;
+    }
+    filesystem *this = file->fs;
+    return this->vtable->file_direct_read ? this->vtable->file_direct_read(this, file) : NULL;
+}

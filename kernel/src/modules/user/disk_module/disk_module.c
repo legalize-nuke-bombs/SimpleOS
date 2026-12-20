@@ -56,8 +56,12 @@ bool disk_module_file_close(file *file) {
 uint64_t disk_module_file_size(file *file) {
     return filesystem_file_size(file);
 }
+
 uint64_t disk_module_file_read(file *file, const uint64_t size, void *buffer) {
     return filesystem_file_read(file, size, buffer);
+}
+const void* disk_module_file_direct_read(file *file) {
+    return filesystem_file_direct_read(file);
 }
 
 
