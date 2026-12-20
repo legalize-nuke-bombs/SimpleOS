@@ -9,51 +9,56 @@
 #include "modules/printer.h"
 
 
-#define CONSOLE_MAX_LINE_LEN (512 - 1)
+#define CONSOLE_LINE_SIZE 512
 
-
-static struct {
-    bool running;
-    char line[CONSOLE_MAX_LINE_LEN + 1];
-    uint64_t line_len;
-} console;
+static bool console_running;
 
 
 void console_stop() {
-    console.running = false;
+    console_running = false;
 }
 
 
-void console_execute() {
-    console.running = true;
-    console.line_len = 0;
-    printer_println("See `help` for details");
-    printer_print("> ");
-    printer_flush();
+void console_read_line(char *line, const uint64_t capacity) {
+    if (line == NULL || capacity == 0) {
+        return;
+    }
 
-    while (console.running) {
+    uint64_t length = 0;
+    while (true) {
         EFI_INPUT_KEY key;
         keyboard_wait_for_key(&key);
 
         if (key.UnicodeChar == u'\r' || key.UnicodeChar == u'\n') {
-            console.line[console.line_len] = '\0';
+            line[length] = '\0';
             printer_put_char('\n');
             printer_flush();
-            commands_execute(console.line);
-            console.line_len = 0;
-            if (console.running) {
-                printer_print("> ");
-            }
-        } else if (key.UnicodeChar == u'\b') {
-            if (console.line_len > 0) {
-                console.line_len--;
+            return;
+        }
+        if (key.UnicodeChar == u'\b') {
+            if (length > 0) {
+                length--;
                 printer_print("\b \b");
             }
         } else if (key.UnicodeChar >= u' ' && key.UnicodeChar <= u'~' &&
-                   console.line_len < CONSOLE_MAX_LINE_LEN) {
-            console.line[console.line_len++] = (char)key.UnicodeChar;
+                   length + 1 < capacity) {
+            line[length++] = (char)key.UnicodeChar;
             printer_put_char((char)key.UnicodeChar);
         }
         printer_flush();
+    }
+}
+
+
+void console_execute() {
+    char line[CONSOLE_LINE_SIZE];
+    console_running = true;
+    printer_println("See `help` for details");
+
+    while (console_running) {
+        printer_print("> ");
+        printer_flush();
+        console_read_line(line, sizeof(line));
+        commands_execute(line);
     }
 }
