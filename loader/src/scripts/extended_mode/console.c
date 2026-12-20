@@ -17,7 +17,7 @@ static struct {
 } console;
 
 
-void console_create() {
+void console_execute() {
     printer_println("See `help` for details");
     printer_flush();
     while (true) {

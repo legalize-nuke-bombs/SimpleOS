@@ -7,13 +7,8 @@
 #include "console.h"
 
 
-static struct {
-
-} extended_mode;
-
-
-void extended_mode_create() {
+void extended_mode_execute() {
     printer_println("SimpleOS loader extended mode");
     printer_flush();
-    console_create();
+    console_execute();
 }
