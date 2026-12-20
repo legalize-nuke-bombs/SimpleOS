@@ -4,7 +4,7 @@
 
 #include "extended_mode.h"
 #include "modules/printer.h"
-#include "console.h"
+#include "console/console.h"
 
 
 void extended_mode_execute() {
