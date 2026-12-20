@@ -25,7 +25,7 @@ static void commands_load(const char *args);
 static const cmd commands[] = {
     {.name = "help", .description = "Show available commands", .execute = commands_help},
     {.name = "ls", .description = "List boot files", .execute = commands_ls},
-    {.name = "cat", .description = "Print file contents", .execute = commands_cat},
+    {.name = "cat", .description = "Print file content", .execute = commands_cat},
     {.name = "poweroff", .description = "Power off the machine", .execute = commands_poweroff},
     {.name = "reboot", .description = "Reboot the machine", .execute = commands_reboot},
     {.name = "load", .description = "Continue normal boot", .execute = commands_load},

@@ -46,6 +46,7 @@
       <w>outb</w>
       <w>outw</w>
       <w>pathw</w>
+      <w>poweroff</w>
       <w>printfln</w>
       <w>pushf</w>
       <w>pushi</w>
