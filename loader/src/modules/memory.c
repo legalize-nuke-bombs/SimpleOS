@@ -21,7 +21,8 @@ void memory_create(const efi_context *efi_context) {
 void memory_destroy() {
     if (memory_loader.allocated_pages != memory_loader.released_pages ||
         memory_loader.allocations_heap != memory_loader.frees_heap) {
-        printer_print(u"Loader memory leak detected.\r\n");
+        printer_println("Loader memory leak detected.");
+        printer_flush();
         cpu_hard_hlt();
     }
     memory.boot_services = NULL;

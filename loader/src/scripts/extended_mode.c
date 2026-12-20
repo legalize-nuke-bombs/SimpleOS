@@ -8,6 +8,8 @@
 
 
 void extended_mode_start() {
-    printer_print(u"SimpleOS loader extended mode\r\n");
+    printer_println("SimpleOS loader extended mode");
+    printer_print(">");
+    printer_flush();
     cpu_hard_hlt();
 }

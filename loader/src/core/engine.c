@@ -65,11 +65,13 @@ void engine_start() {
 
     ram_fs_loader_start();
     if (!engine_load_kernel()) {
-        printer_print(u"Failed to load kernel.elf.\r\n");
+        printer_println("Failed to load kernel.elf.");
+        printer_flush();
         cpu_hard_hlt();
     }
     if (!engine_capture_framebuffer()) {
-        printer_print(u"Failed to acquire framebuffer.\r\n");
+        printer_println("Failed to acquire framebuffer.");
+        printer_flush();
         cpu_hard_hlt();
     }
 

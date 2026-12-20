@@ -153,7 +153,8 @@ void ram_fs_loader_start() {
 
     ram_fs->files = memory_allocate_heaped(&memory_handoff, ram_fs->files_capacity * sizeof(boot_file));
     if (ram_fs->files == NULL) {
-        printer_print(u"Failed to allocate RAM FS file table.\r\n");
+        printer_println("Failed to allocate RAM FS file table.");
+        printer_flush();
         cpu_hard_hlt();
     }
     memset(ram_fs->files, 0, ram_fs->files_capacity * sizeof(boot_file));
