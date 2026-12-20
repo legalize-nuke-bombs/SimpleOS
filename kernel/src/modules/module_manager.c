@@ -26,6 +26,7 @@
 #include "modules/user/power_module/power_module.h"
 #include "modules/user/timer_module/timer_module.h"
 #include "modules/user/usermode_helper_module/usermode_helper_module.h"
+#include "user/config_module/config_module.h"
 
 
 #define MAX_CORE_MODULES_NUM 16
@@ -121,6 +122,7 @@ static void module_manager_register_user() {
     module_manager_reg_user(&integrity_module, &integrity_module_vtable);
     module_manager_reg_user(&scheduler_module, &scheduler_module_vtable);
     module_manager_reg_user(&usermode_helper_module, &usermode_helper_module_vtable);
+    module_manager_reg_user(&config_module, &config_module_vtable);
 }
 
 
