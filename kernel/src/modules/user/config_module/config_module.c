@@ -120,3 +120,14 @@ setting_status config_module_get_bool(const char* key, const bool fallback, bool
     *output = fallback;
     return setting_status_type_error;
 }
+
+
+setting_status config_module_get_string(const char* key, const char* fallback, const char **output) {
+    const char** p = settings_get_ptr(&config_module.settings, &key);
+    if (p == NULL) {
+        *output = fallback;
+        return setting_status_not_found;
+    }
+    *output = *p;
+    return setting_status_ok;
+}
