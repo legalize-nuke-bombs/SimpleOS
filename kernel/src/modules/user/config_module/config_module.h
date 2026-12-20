@@ -15,6 +15,9 @@ typedef enum {
     setting_status_not_found,
     setting_status_type_error
 } setting_status;
+
 setting_status config_module_get_bool(const char* key, bool fallback, bool *output);
+
+setting_status config_module_get_string(const char* key, const char* fallback, const char **output);
 
 #endif //SIMPLEOS_CONFIG_MODULE_H

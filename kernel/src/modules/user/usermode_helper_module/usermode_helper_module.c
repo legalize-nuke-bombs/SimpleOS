@@ -6,6 +6,7 @@
 #include <shared/string.h>
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/api_module/api_module.h"
+#include "modules/user/config_module/config_module.h"
 #include "modules/user/scheduler_module/scheduler_module.h"
 #include "modules/user/disk_module/disk_module.h"
 
@@ -17,7 +18,7 @@ static void usermode_helper_module_on_create();
 const struct user_module_vtable usermode_helper_module_vtable = {
     .base.name = "usermode_helper",
     .base.on_create = usermode_helper_module_on_create,
-    MODULE_DEPS(&disk_module, &scheduler_module)
+    MODULE_DEPS(&disk_module, &scheduler_module, &config_module)
 };
 struct usermode_helper_module {
     struct user_module base;
@@ -26,7 +27,11 @@ struct usermode_helper_module {
 
 
 static void usermode_helper_module_on_create() {
-    const char* path = "entropy.elf";
+    const char* path;
+    if (config_module_get_string("init", "init.elf", &path) != setting_status_ok) {
+        LOG(WARN, "Usermode helper module failed to find init setting, fallback to %s", path);
+    }
+
     file* file = disk_module_file_open((disk_path){.disk = 0, .path = path}, file_mode_read);
     if (file == NULL) {
         LOG(WARN, "Usermode helper module failed to open %s", path);
