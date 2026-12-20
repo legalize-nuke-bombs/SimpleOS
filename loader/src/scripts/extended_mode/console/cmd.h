@@ -8,7 +8,7 @@
 typedef struct {
     const char *name;
     const char *description;
-    void (*execute)();
+    void (*execute)(const char *args);
 } cmd;
 
 #endif //SIMPLEOS_CMD_H
