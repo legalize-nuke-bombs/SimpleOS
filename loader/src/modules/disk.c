@@ -13,7 +13,8 @@ static struct {
 } disk;
 
 static void disk_creation_error() {
-    printer_print(u"Failed to create disk. Kernel can not be loaded.\r\n");
+    printer_println("Failed to create disk. Kernel can not be loaded.");
+    printer_flush();
     cpu_hard_hlt();
 }
 

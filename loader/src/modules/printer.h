@@ -12,6 +12,16 @@ void printer_create(const efi_context *efi_context);
 void printer_destroy();
 
 void printer_clear();
-void printer_print(char16_t *string);
+
+void printer_flush();
+
+void printer_put_char(char c);
+void printer_put_charw(char16_t c);
+
+void printer_print(const char *str);
+void printer_println(const char *str);
+
+void printer_printw(const char16_t *str);
+void printer_printwln(const char16_t *str);
 
 #endif //SIMPLEOS_PRINTER_H
