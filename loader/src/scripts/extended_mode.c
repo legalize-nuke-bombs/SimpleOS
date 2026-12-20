@@ -4,12 +4,16 @@
 
 #include "extended_mode.h"
 #include "modules/printer.h"
-#include "shared/cpu.h"
+#include "console.h"
 
 
-void extended_mode_start() {
+static struct {
+
+} extended_mode;
+
+
+void extended_mode_create() {
     printer_println("SimpleOS loader extended mode");
-    printer_print(">");
     printer_flush();
-    cpu_hard_hlt();
+    console_create();
 }

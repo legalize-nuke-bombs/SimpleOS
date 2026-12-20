@@ -20,7 +20,20 @@ void keyboard_destroy() {
 }
 
 
-bool keyboard_wait_for_key(const uint64_t ms, EFI_INPUT_KEY *out) {
+
+void keyboard_wait_for_key(EFI_INPUT_KEY *out) {
+    UINTN event_index;
+    EFI_INPUT_KEY key = {0};
+
+    keyboard.boot_services->WaitForEvent(1, &keyboard.input->WaitForKey, &event_index);
+    keyboard.input->ReadKeyStroke(keyboard.input, &key);
+
+    if (out) {
+        *out = key;
+    }
+}
+
+bool keyboard_wait_for_key_timeout(const uint64_t ms, EFI_INPUT_KEY *out) {
     EFI_EVENT events[2];
     UINTN event_index;
     bool pressed = false;
