@@ -19,7 +19,6 @@ void disk_destroy();
 void disk_directory_for_each(disk_directory_handler file_handler, void *user);
 
 bool disk_file_read_simple(const char16_t *file_name, void **data, uint64_t *size, memory_scope *scope);
-// Replaces the whole file; the operation is not atomic.
 bool disk_file_write_simple(const char16_t *file_name, const void *data, uint64_t size);
 
 #endif
