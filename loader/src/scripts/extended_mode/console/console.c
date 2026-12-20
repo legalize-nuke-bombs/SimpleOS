@@ -40,8 +40,8 @@ void console_read_line(char *line, const uint64_t capacity) {
                 length--;
                 printer_print("\b \b");
             }
-        } else if (key.UnicodeChar >= u' ' && key.UnicodeChar <= u'~' &&
-                   length + 1 < capacity) {
+        }
+        else if (key.UnicodeChar >= u' ' && key.UnicodeChar <= u'~' && length + 1 < capacity) {
             line[length++] = (char)key.UnicodeChar;
             printer_put_char((char)key.UnicodeChar);
         }
