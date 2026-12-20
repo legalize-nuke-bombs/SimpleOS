@@ -12,7 +12,6 @@ static struct {
 
 void printer_create(const efi_context *efi_context) {
     printer.output = efi_context->system_table->ConOut;
-    printer_clear();
 }
 void printer_destroy() {
     printer.output = NULL;

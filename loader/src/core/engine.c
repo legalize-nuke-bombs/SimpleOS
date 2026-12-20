@@ -12,6 +12,11 @@
 #include <shared/elf/elf.h>
 #include <shared/string.h>
 #include <shared/memory.h>
+#include "modules/keyboard.h"
+#include "scripts/extended_mode.h"
+
+
+#define EXTENDED_MODE_WAIT_MS 10
 
 
 static struct {
@@ -30,6 +35,7 @@ static struct {
 static bool engine_load_kernel();
 static bool engine_capture_framebuffer();
 static bool engine_exit_boot_services();
+static void engine_extended_mode_helper();
 
 void engine_create(const efi_context *efi_context) {
     engine.efi_context = efi_context;
@@ -39,6 +45,7 @@ void engine_create(const efi_context *efi_context) {
     };
     printer_create(efi_context);
     memory_create(efi_context);
+    keyboard_create(efi_context);
     disk_create(efi_context);
     ram_fs_loader_create(engine.efi_context, &engine.boot_info);
 }
@@ -47,12 +54,15 @@ void engine_create(const efi_context *efi_context) {
 static void engine_destroy() {
     ram_fs_loader_destroy();
     disk_destroy();
+    keyboard_destroy();
     memory_destroy();
     printer_destroy();
 }
 
 
 void engine_start() {
+    engine_extended_mode_helper();
+
     ram_fs_loader_start();
     if (!engine_load_kernel()) {
         printer_print(u"Failed to load kernel.elf.\r\n");
@@ -62,6 +72,7 @@ void engine_start() {
         printer_print(u"Failed to acquire framebuffer.\r\n");
         cpu_hard_hlt();
     }
+
     engine_destroy();
     cpu_cli();
     if (!engine_exit_boot_services()) {
@@ -170,6 +181,19 @@ static bool engine_exit_boot_services() {
         status = boot_services->ExitBootServices(image_handle, engine.firmware_memory_map.key);
         if (status == 0) {
             return true;
+        }
+    }
+}
+
+
+static void engine_extended_mode_helper() {
+    for (uint64_t i = 0; i < EXTENDED_MODE_WAIT_MS; i++) {
+        const uint64_t ms = EXTENDED_MODE_WAIT_MS;
+        EFI_INPUT_KEY key;
+        if (keyboard_wait_for_key(ms, &key)) {
+            if (key.UnicodeChar == u's' || key.UnicodeChar == u'S') {
+                return extended_mode_start();
+            }
         }
     }
 }
