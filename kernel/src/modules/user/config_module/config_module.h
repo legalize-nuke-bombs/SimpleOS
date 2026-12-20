@@ -10,4 +10,11 @@
 extern const struct user_module_vtable config_module_vtable;
 extern struct config_module config_module;
 
+typedef enum {
+    setting_status_ok,
+    setting_status_not_found,
+    setting_status_type_error
+} setting_status;
+setting_status config_module_get_bool(const char* key, bool fallback, bool *output);
+
 #endif //SIMPLEOS_CONFIG_MODULE_H

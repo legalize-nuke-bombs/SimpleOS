@@ -58,7 +58,7 @@ static bool build_file_path(const char16_t *file_name, char16_t *output, const u
     }
 }
 
-static char ascii_lower(const char c) {
+static char to_lower(const char c) {
     return c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c;
 }
 
@@ -66,7 +66,7 @@ static bool is_loader_image(const char *name) {
     static const char loader_name[] = "BOOTX64.EFI";
     uint64_t i = 0;
     while (name[i] != '\0' && loader_name[i] != '\0') {
-        if (ascii_lower(name[i]) != ascii_lower(loader_name[i])) {
+        if (to_lower(name[i]) != to_lower(loader_name[i])) {
             return false;
         }
         i++;

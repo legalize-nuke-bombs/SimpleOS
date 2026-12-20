@@ -98,3 +98,25 @@ static void config_module_parse_config_file() {
 
     disk_module_file_close(f);
 }
+
+
+
+
+setting_status config_module_get_bool(const char* key, const bool fallback, bool *output) {
+    const char** p = settings_get_ptr(&config_module.settings, &key);
+    if (p == NULL) {
+        *output = fallback;
+        return setting_status_not_found;
+    }
+    const char* value = *p;
+    if (strcmp(value, "0") == 0 || strcmp_case_soft(value, "false") == 0 || strcmp_case_soft(value, "no") == 0) {
+        *output = false;
+        return setting_status_ok;
+    }
+    if (strcmp(value, "1") == 0 || strcmp_case_soft(value, "true") == 0 || strcmp_case_soft(value, "yes") == 0) {
+        *output = true;
+        return setting_status_ok;
+    }
+    *output = fallback;
+    return setting_status_type_error;
+}

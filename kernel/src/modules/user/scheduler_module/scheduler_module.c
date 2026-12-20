@@ -12,6 +12,7 @@
 #include "task_start_args.h"
 #include "modules/user/integrity_module/integrity_module.h"
 #include "modules/core/api_module/api_module.h"
+#include "modules/user/config_module/config_module.h"
 #include "modules/user/memory_module/mpage.h"
 
 
@@ -24,7 +25,7 @@ const struct user_module_vtable scheduler_module_vtable = {
     .base.name = "scheduler",
     .base.on_create = scheduler_module_on_create,
     .base.on_destroy = scheduler_module_on_destroy,
-    MODULE_DEPS(&timer_module, &heap_module, &integrity_module)
+    MODULE_DEPS(&timer_module, &heap_module, &integrity_module, &config_module)
 };
 struct scheduler_module {
     struct user_module base;
@@ -39,6 +40,9 @@ static void scheduler_module_handle_tick(void *listener, void *context);
 
 static void scheduler_module_on_create() {
     tasks_list_create(&scheduler_module.tasks);
+    if (config_module_get_bool("block_untrusted", false, &scheduler_module.block_untrusted) != setting_status_ok) {
+        LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
+    }
     timer_module_subscribe(&scheduler_module, scheduler_module_handle_tick);
 }
 static void scheduler_module_on_destroy() {
