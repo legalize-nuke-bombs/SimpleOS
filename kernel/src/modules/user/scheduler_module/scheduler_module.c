@@ -43,6 +43,7 @@ static void scheduler_module_on_create() {
     if (config_module_get_bool("block_untrusted", false, &scheduler_module.block_untrusted) != setting_status_ok) {
         LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
     }
+    LOG(INFO, "Scheduler module block_untrusted=%d", scheduler_module.block_untrusted);
     timer_module_subscribe(&scheduler_module, scheduler_module_handle_tick);
 }
 static void scheduler_module_on_destroy() {
