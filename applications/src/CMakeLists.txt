@@ -1,6 +1,4 @@
-set(CMAKE_C_LINK_EXECUTABLE
-    "<CMAKE_C_COMPILER> <FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES>"
-)
+simpleos_configure_elf_linking()
 
 include(simpleos_application.cmake)
 
