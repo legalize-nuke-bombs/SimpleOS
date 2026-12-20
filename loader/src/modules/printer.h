@@ -12,6 +12,9 @@ void printer_create(const efi_context *efi_context);
 void printer_destroy();
 
 void printer_clear();
+bool printer_get_size(uint64_t *columns, uint64_t *rows);
+void printer_set_cursor_position(uint64_t column, uint64_t row);
+void printer_set_cursor_visible(bool visible);
 
 void printer_flush();
 

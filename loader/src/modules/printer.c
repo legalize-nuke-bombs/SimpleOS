@@ -31,6 +31,43 @@ void printer_clear() {
     printer.clean = true;
 }
 
+bool printer_get_size(uint64_t *columns, uint64_t *rows) {
+    if (!printer.output || !printer.output->Mode || columns == NULL || rows == NULL) {
+        return false;
+    }
+
+    UINTN output_columns;
+    UINTN output_rows;
+    const EFI_STATUS status = printer.output->QueryMode(
+        printer.output,
+        printer.output->Mode->Mode,
+        &output_columns,
+        &output_rows
+    );
+    if (EFI_ERROR(status)) {
+        return false;
+    }
+    *columns = output_columns;
+    *rows = output_rows;
+    return true;
+}
+
+void printer_set_cursor_position(const uint64_t column, const uint64_t row) {
+    if (!printer.output) {
+        return;
+    }
+    printer_flush();
+    printer.output->SetCursorPosition(printer.output, column, row);
+}
+
+void printer_set_cursor_visible(const bool visible) {
+    if (!printer.output) {
+        return;
+    }
+    printer_flush();
+    printer.output->EnableCursor(printer.output, visible);
+}
+
 void printer_flush() {
     if (!printer.output || printer.buffer_len == 0) {
         return;

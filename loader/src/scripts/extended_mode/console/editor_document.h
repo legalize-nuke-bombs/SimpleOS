@@ -16,10 +16,8 @@ typedef struct {
 
 void editor_document_init(editor_document *this);
 bool editor_document_assign(editor_document *this, const void *data, uint64_t size);
-uint64_t editor_document_lines_num(const editor_document *this);
-bool editor_document_get_line(const editor_document *this, uint64_t line_number, const char **line, uint64_t *size);
-bool editor_document_set(editor_document *this, uint64_t line_number, const char *text);
-bool editor_document_insert(editor_document *this, uint64_t line_number, const char *text);
-bool editor_document_delete(editor_document *this, uint64_t line_number);
+bool editor_document_insert_char(editor_document *this, uint64_t offset, char c);
+bool editor_document_delete_char(editor_document *this, uint64_t offset);
+bool editor_document_line_bounds(const editor_document *this, uint64_t offset, uint64_t *start, uint64_t *end);
 
 #endif //SIMPLEOS_EDITOR_DOCUMENT_H
