@@ -5,9 +5,10 @@
 #ifndef SIMPLEOS_EDITOR_DOCUMENT_H
 #define SIMPLEOS_EDITOR_DOCUMENT_H
 
+#include "text_file.h"
 #include <shared/types.h>
 
-#define EDITOR_DOCUMENT_CAPACITY (64 * 1024)
+#define EDITOR_DOCUMENT_CAPACITY TEXT_FILE_CAPACITY
 
 typedef struct {
     char content[EDITOR_DOCUMENT_CAPACITY];
