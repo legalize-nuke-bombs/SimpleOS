@@ -6,6 +6,7 @@
 #include <shared/cpu.h>
 #include "memory.h"
 #include "printer.h"
+#include <shared/string.h>
 
 
 #define DISK_PATH_SIZE 512
@@ -60,6 +61,26 @@ void disk_destroy() {
         disk.root->Close(disk.root);
         disk.root = NULL;
     }
+}
+
+
+static bool disk_file_name_is_valid(const char16_t *file_name) {
+    if (file_name == NULL) {
+        return false;
+    }
+    if (string16_equals_ascii(file_name, ".") || string16_equals_ascii(file_name, "..")) {
+        return false;
+    }
+    for (uint64_t i = 0; i < DISK_FILE_NAME_SIZE; i++) {
+        const char16_t c = file_name[i];
+        if (c == u'\0') {
+            return i > 0;
+        }
+        if (c == u'\\' || c == u'/') {
+            return false;
+        }
+    }
+    return false;
 }
 
 
@@ -128,7 +149,7 @@ void disk_directory_for_each(disk_directory_handler file_handler, void *user) {
 }
 
 bool disk_file_read_simple(const char16_t *file_name, void **data, uint64_t *size, memory_scope *scope) {
-    if (file_name == NULL || data == NULL || size == NULL || scope == NULL) {
+    if (!disk_file_name_is_valid(file_name) || data == NULL || size == NULL || scope == NULL) {
         return false;
     }
     *data = NULL;

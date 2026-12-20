@@ -16,6 +16,10 @@ int strcmp_case_soft(const char *first, const char *second);
 char *stpcpy(char *output, const char *input);
 char* strdup(const char* string, void* (*alloc)(uint64_t));
 
+bool string16_from_ascii(const char *input, char16_t *output, uint64_t capacity);
+bool string16_to_ascii(const char16_t *input, char *output, uint64_t capacity);
+bool string16_equals_ascii(const char16_t *input, const char *ascii);
+
 bool is_space(char c);
 char to_lower(char c);
 

@@ -68,3 +68,56 @@ bool is_space(const char c) {
 char to_lower(const char c) {
     return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
 }
+
+
+bool string16_from_ascii(const char *input, char16_t *output, const uint64_t capacity) {
+    if (input == NULL || output == NULL || capacity == 0) {
+        return false;
+    }
+    for (uint64_t i = 0; i < capacity; i++) {
+        const uint8_t c = (uint8_t)input[i];
+        if (c > 127) {
+            return false;
+        }
+        output[i] = (char16_t)c;
+        if (c == '\0') {
+            return true;
+        }
+    }
+    output[capacity - 1] = u'\0';
+    return false;
+}
+
+bool string16_to_ascii(const char16_t *input, char *output, const uint64_t capacity) {
+    if (input == NULL || output == NULL || capacity == 0) {
+        return false;
+    }
+    for (uint64_t i = 0; i < capacity; i++) {
+        const char16_t c = input[i];
+        if (c > 127) {
+            return false;
+        }
+        output[i] = (char)c;
+        if (c == u'\0') {
+            return true;
+        }
+    }
+    output[capacity - 1] = '\0';
+    return false;
+}
+
+bool string16_equals_ascii(const char16_t *input, const char *ascii) {
+    if (input == NULL || ascii == NULL) {
+        return false;
+    }
+    for (uint64_t i = 0; ; i++) {
+        const char16_t c = input[i];
+        const uint8_t a = (uint8_t)ascii[i];
+        if (a > 127 || c != a) {
+            return false;
+        }
+        if (c == u'\0') {
+            return true;
+        }
+    }
+}
