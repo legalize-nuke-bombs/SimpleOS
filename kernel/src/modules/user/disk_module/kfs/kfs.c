@@ -84,6 +84,10 @@ static uint64_t kfs_file_read(filesystem *base, file *bf, const uint64_t size, v
     f->iterator += to_read;
     return to_read;
 }
+static const void* kfs_file_direct_read(filesystem *base, file *bf) {
+    const kfs_file *f = (kfs_file*)bf;
+    return f->record->data;
+}
 
 
 const filesystem_vtable kfs_vtable = {
@@ -94,5 +98,6 @@ const filesystem_vtable kfs_vtable = {
     .file_open = kfs_file_open,
     .file_close = kfs_file_close,
     .file_size = kfs_file_size,
-    .file_read = kfs_file_read
+    .file_read = kfs_file_read,
+    .file_direct_read = kfs_file_direct_read
 };

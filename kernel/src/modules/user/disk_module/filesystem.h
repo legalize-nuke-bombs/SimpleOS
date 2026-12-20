@@ -24,7 +24,9 @@ typedef struct {
     bool (*file_close)(filesystem *this, file *file);
 
     uint64_t (*file_size)(filesystem *this, file *file);
+
     uint64_t (*file_read)(filesystem *this, file *file, uint64_t size, void *buffer);
+    const void* (*file_direct_read)(filesystem *this, file *file);
 } filesystem_vtable;
 
 struct filesystem {
@@ -41,5 +43,6 @@ bool filesystem_file_close(file *file);
 
 uint64_t filesystem_file_size(file *file);
 uint64_t filesystem_file_read(file *file, uint64_t size, void *buffer);
+const void* filesystem_file_direct_read(file *file);
 
 #endif //SIMPLEOS_FILESYSTEM_H
