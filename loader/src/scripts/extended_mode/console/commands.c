@@ -6,6 +6,7 @@
 #include "cmd.h"
 #include "console.h"
 #include "editor.h"
+#include "text_file.h"
 #include "modules/disk.h"
 #include "modules/memory.h"
 #include "modules/power.h"
@@ -16,6 +17,8 @@
 static void commands_help(const char *args);
 static void commands_ls(const char *args);
 static void commands_cat(const char *args);
+static void commands_touch(const char *args);
+static void commands_rm(const char *args);
 static void commands_poweroff(const char *args);
 static void commands_reboot(const char *args);
 static void commands_load(const char *args);
@@ -23,12 +26,27 @@ static void commands_load(const char *args);
 static const cmd commands[] = {
     {.name = "help", .description = "Show available commands", .execute = commands_help},
     {.name = "ls", .description = "List boot files", .execute = commands_ls},
-    {.name = "cat", .description = "Print file content", .execute = commands_cat},
+    {.name = "cat", .description = "Print text file content", .execute = commands_cat},
     {.name = "edit", .description = "Edit a text file", .execute = editor_execute},
+    {.name = "touch", .description = "Create an empty file", .execute = commands_touch},
+    {.name = "rm", .description = "Delete a file", .execute = commands_rm},
     {.name = "poweroff", .description = "Power off the machine", .execute = commands_poweroff},
     {.name = "reboot", .description = "Reboot the machine", .execute = commands_reboot},
     {.name = "load", .description = "Continue normal boot", .execute = commands_load},
 };
+
+
+static bool commands_file_name(const char *args, char16_t *file_name) {
+    if (args[0] == '\0') {
+        printer_println("File name is required.");
+        return false;
+    }
+    if (!string16_from_ascii(args, file_name, DISK_FILE_NAME_SIZE)) {
+        printer_println("Invalid file name.");
+        return false;
+    }
+    return true;
+}
 
 
 static void commands_help(const char *args) {
@@ -58,14 +76,8 @@ static void commands_ls(const char *args) {
 
 
 static void commands_cat(const char *args) {
-    if (args[0] == '\0') {
-        printer_println("File name is required.");
-        return;
-    }
-
     char16_t file_name[DISK_FILE_NAME_SIZE];
-    if (!string16_from_ascii(args, file_name, DISK_FILE_NAME_SIZE)) {
-        printer_println("Invalid file name.");
+    if (!commands_file_name(args, file_name)) {
         return;
     }
 
@@ -77,14 +89,41 @@ static void commands_cat(const char *args) {
     }
 
     const uint8_t *bytes = data;
-    for (uint64_t i = 0; i < size; i++) {
-        printer_put_charw(bytes[i] == 0 ? u'?' : bytes[i]);
+    if (!text_file_is_plain(data, size)) {
+        printer_println("File must be plain text smaller than 64 KiB.");
     }
-    if (size > 0 && bytes[size - 1] != '\n') {
-        printer_put_char('\n');
+    else {
+        for (uint64_t i = 0; i < size; i++) {
+            printer_put_charw(bytes[i]);
+        }
+        if (size > 0 && bytes[size - 1] != '\n') {
+            printer_put_char('\n');
+        }
     }
     if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
         printer_println("Failed to release file buffer.");
+    }
+}
+
+
+static void commands_touch(const char *args) {
+    char16_t file_name[DISK_FILE_NAME_SIZE];
+    if (!commands_file_name(args, file_name)) {
+        return;
+    }
+    if (!disk_file_touch(file_name)) {
+        printer_println("Failed to create file.");
+    }
+}
+
+
+static void commands_rm(const char *args) {
+    char16_t file_name[DISK_FILE_NAME_SIZE];
+    if (!commands_file_name(args, file_name)) {
+        return;
+    }
+    if (!disk_file_delete(file_name)) {
+        printer_println("Failed to delete file.");
     }
 }
 
@@ -95,11 +134,13 @@ static void commands_poweroff(const char *args) {
     }
 }
 
+
 static void commands_reboot(const char *args) {
     if (!power_reboot()) {
         printer_println("Failed to reboot.");
     }
 }
+
 
 static void commands_load(const char *args) {
     console_stop();

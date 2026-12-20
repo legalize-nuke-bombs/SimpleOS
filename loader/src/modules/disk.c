@@ -129,6 +129,18 @@ static EFI_FILE_HANDLE disk_open_file(const char16_t *file_name, const uint64_t 
 }
 
 
+static bool disk_file_is_regular(EFI_FILE_HANDLE file) {
+    union {
+        EFI_FILE_INFO info;
+        uint8_t bytes[4096];
+    } buffer;
+    EFI_GUID info_guid = EFI_FILE_INFO_ID;
+    UINTN info_size = sizeof(buffer);
+    const EFI_STATUS status = file->GetInfo(file, &info_guid, &info_size, buffer.bytes);
+    return !EFI_ERROR(status) && (buffer.info.Attribute & EFI_FILE_DIRECTORY) == 0;
+}
+
+
 void disk_directory_for_each(disk_directory_handler file_handler, void *user) {
     if (file_handler == NULL) {
         return;
@@ -246,5 +258,38 @@ bool disk_file_write_simple(const char16_t *file_name, const void *data, const u
         status = file->Flush(file);
     }
     file->Close(file);
+    return !EFI_ERROR(status);
+}
+
+
+bool disk_file_touch(const char16_t *file_name) {
+    EFI_FILE_HANDLE file = disk_open_file(
+        file_name,
+        EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE | EFI_FILE_MODE_CREATE
+    );
+    if (file == NULL) {
+        return false;
+    }
+
+    EFI_STATUS status = EFI_UNSUPPORTED;
+    if (disk_file_is_regular(file)) {
+        status = file->Flush(file);
+    }
+    file->Close(file);
+    return !EFI_ERROR(status);
+}
+
+
+bool disk_file_delete(const char16_t *file_name) {
+    EFI_FILE_HANDLE file = disk_open_file(file_name, EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE);
+    if (file == NULL) {
+        return false;
+    }
+    if (!disk_file_is_regular(file)) {
+        file->Close(file);
+        return false;
+    }
+
+    const EFI_STATUS status = file->Delete(file);
     return !EFI_ERROR(status);
 }

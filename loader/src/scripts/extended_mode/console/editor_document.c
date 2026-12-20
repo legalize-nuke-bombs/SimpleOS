@@ -16,17 +16,17 @@ void editor_document_init(editor_document *this) {
 
 
 bool editor_document_assign(editor_document *this, const void *data, const uint64_t size) {
-    if (this == NULL || (data == NULL && size != 0) || size >= EDITOR_DOCUMENT_CAPACITY) {
+    if (this == NULL) {
+        return false;
+    }
+
+    editor_document_init(this);
+    if (!text_file_is_plain(data, size)) {
         return false;
     }
 
     const uint8_t *bytes = data;
-    editor_document_init(this);
     for (uint64_t i = 0; i < size; i++) {
-        if (bytes[i] == 0) {
-            editor_document_init(this);
-            return false;
-        }
         if (bytes[i] == '\r' && i + 1 < size && bytes[i + 1] == '\n') {
             continue;
         }
