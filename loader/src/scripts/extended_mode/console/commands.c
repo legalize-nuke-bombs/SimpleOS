@@ -5,6 +5,7 @@
 #include "commands.h"
 #include "cmd.h"
 #include "console.h"
+#include "editor.h"
 #include "modules/disk.h"
 #include "modules/memory.h"
 #include "modules/power.h"
@@ -23,6 +24,7 @@ static const cmd commands[] = {
     {.name = "help", .description = "Show available commands", .execute = commands_help},
     {.name = "ls", .description = "List boot files", .execute = commands_ls},
     {.name = "cat", .description = "Print file content", .execute = commands_cat},
+    {.name = "edit", .description = "Edit a text file", .execute = editor_execute},
     {.name = "poweroff", .description = "Power off the machine", .execute = commands_poweroff},
     {.name = "reboot", .description = "Reboot the machine", .execute = commands_reboot},
     {.name = "load", .description = "Continue normal boot", .execute = commands_load},
@@ -105,37 +107,5 @@ static void commands_load(const char *args) {
 
 
 void commands_execute(char *line) {
-    while (is_space(*line)) {
-        line++;
-    }
-    if (*line == '\0') {
-        return;
-    }
-
-    char *name = line;
-    while (*line != '\0' && !is_space(*line)) {
-        line++;
-    }
-
-    if (*line != '\0') {
-        *line++ = '\0';
-    }
-    char *args = line;
-    while (is_space(*args)) {
-        args++;
-    }
-
-    char *args_end = args + strlen(args);
-    while (args_end > args && is_space(args_end[-1])) {
-        args_end--;
-    }
-    *args_end = '\0';
-
-    for (uint64_t i = 0; i < sizeof(commands) / sizeof(commands[0]); i++) {
-        if (strcmp_case_soft(name, commands[i].name) == 0) {
-            commands[i].execute(args);
-            return;
-        }
-    }
-    printer_println("Unknown command. See `help` for details.");
+    cmd_execute(line, commands, sizeof(commands) / sizeof(commands[0]));
 }
