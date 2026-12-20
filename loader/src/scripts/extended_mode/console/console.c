@@ -12,15 +12,17 @@
 
 
 static struct {
+    bool running;
     char16_t line[CONSOLE_MAX_LINE_LEN + 1];
     uint64_t line_len;
 } console;
 
 
 void console_execute() {
+    console.running = true;
     printer_println("See `help` for details");
     printer_flush();
-    while (true) {
+    while (console.running) {
         EFI_INPUT_KEY key;
         keyboard_wait_for_key(&key);
         if (console.line_len >= CONSOLE_MAX_LINE_LEN) {
