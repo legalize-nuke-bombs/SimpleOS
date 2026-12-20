@@ -27,6 +27,18 @@ int strcmp(const char *first, const char *second) {
     const uint8_t b = (uint8_t)*second;
     return a == b ? 0 : (a < b ? -1 : 1);
 }
+int strcmp_case_soft(const char *first, const char *second) {
+    while (*first != '\0' && *second != '\0') {
+        const unsigned char c1 = (unsigned char)to_lower(*first);
+        const unsigned char c2 = (unsigned char)to_lower(*second);
+        if (c1 != c2) {
+            return (int)c1 - (int)c2;
+        }
+        first++;
+        second++;
+    }
+    return (int)(unsigned char)to_lower(*first) - (int)(unsigned char)to_lower(*second);
+}
 
 
 
@@ -52,4 +64,7 @@ char* strdup(const char* string, void* (*alloc)(uint64_t)) {
 
 bool is_space(const char c) {
     return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+char to_lower(const char c) {
+    return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
 }
