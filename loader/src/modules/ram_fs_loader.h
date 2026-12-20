@@ -11,4 +11,6 @@
 void ram_fs_loader_create(const efi_context *efi_context, boot_info *boot_info);
 void ram_fs_loader_destroy();
 
+void ram_fs_loader_start();
+
 #endif

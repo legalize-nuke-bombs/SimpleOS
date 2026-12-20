@@ -16,6 +16,11 @@
 static char16_t directory_path[] = u"\\EFI\\BOOT";
 
 
+static struct {
+    boot_info *boot_info;
+} ram_fs_loader;
+
+
 static bool wide_to_ascii(const char16_t *input, char *output, const uint64_t capacity) {
     if (input == NULL || output == NULL || capacity == 0) {
         return false;
@@ -127,7 +132,15 @@ static void ram_fs_loader_load_file(const EFI_FILE_INFO *file_info, void *user) 
 }
 
 void ram_fs_loader_create(const efi_context *efi_context, boot_info *boot_info) {
-    boot_ram_fs *ram_fs = &boot_info->ram_fs;
+    ram_fs_loader.boot_info = boot_info;
+}
+void ram_fs_loader_destroy() {
+
+}
+
+
+void ram_fs_loader_start() {
+    boot_ram_fs *ram_fs = &ram_fs_loader.boot_info->ram_fs;
     *ram_fs = (boot_ram_fs){0};
 
     disk_directory_for_each(directory_path, ram_fs_loader_count_file, ram_fs);
@@ -147,6 +160,4 @@ void ram_fs_loader_create(const efi_context *efi_context, boot_info *boot_info) 
 
     disk_directory_for_each(directory_path, ram_fs_loader_load_file, ram_fs);
 }
-void ram_fs_loader_destroy() {
 
-}

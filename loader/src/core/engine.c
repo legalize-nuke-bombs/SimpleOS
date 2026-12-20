@@ -40,6 +40,7 @@ void engine_create(const efi_context *efi_context) {
     printer_create(efi_context);
     memory_create(efi_context);
     disk_create(efi_context);
+    ram_fs_loader_create(engine.efi_context, &engine.boot_info);
 }
 
 
@@ -52,7 +53,7 @@ static void engine_destroy() {
 
 
 void engine_start() {
-    ram_fs_loader_create(engine.efi_context, &engine.boot_info);
+    ram_fs_loader_start();
     if (!engine_load_kernel()) {
         printer_print(u"Failed to load kernel.elf.\r\n");
         cpu_hard_hlt();
