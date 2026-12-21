@@ -1,0 +1,13 @@
+#ifndef SIMPLEOS_SDL_BUILD_CONFIG_PRIVATE_H
+#define SIMPLEOS_SDL_BUILD_CONFIG_PRIVATE_H
+
+#include "SDL_build_config_minimal.h"
+
+#define SDL_PLATFORM_PRIVATE_NAME "SimpleOS"
+#define SDL_VIDEO_RENDER_SW 1
+#define SDL_DISABLE_ALLOCA 1
+
+#define HAVE_STDLIB_H 1
+#define HAVE_MALLOC 1
+
+#endif

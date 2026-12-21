@@ -9,6 +9,7 @@ add_executable(kernel ${KERNEL_SOURCES} ${SIMPLEOS_SHARED_SOURCES})
 target_include_directories(kernel PRIVATE ".")
 target_link_libraries(kernel PRIVATE simpleos_loader_api simpleos_kernel_api)
 simpleos_configure_elf_target(kernel)
+target_compile_options(kernel PRIVATE -mgeneral-regs-only)
 
 set_target_properties(kernel PROPERTIES
     OUTPUT_NAME "kernel"

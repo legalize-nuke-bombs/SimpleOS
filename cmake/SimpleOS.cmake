@@ -5,7 +5,6 @@ function(simpleos_set_freestanding_options target)
         -mno-stack-arg-probe
         -fno-stack-check
         -mno-red-zone
-        -mgeneral-regs-only
         -Wall
         -Wextra
         -Wno-unused-parameter

@@ -17,6 +17,7 @@ add_executable(loader ${LOADER_SOURCES} ${SIMPLEOS_SHARED_SOURCES})
 target_include_directories(loader PRIVATE ".")
 target_link_libraries(loader PRIVATE simpleos_loader_api)
 simpleos_set_freestanding_options(loader)
+target_compile_options(loader PRIVATE -mgeneral-regs-only)
 
 target_compile_definitions(loader PRIVATE
     GNU_EFI_USE_MS_ABI
