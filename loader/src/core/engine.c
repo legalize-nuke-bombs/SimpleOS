@@ -5,7 +5,7 @@
 #include "engine.h"
 #include <shared/cpu.h>
 #include "modules/printer.h"
-#include "boot_info.h"
+#include "loader.h"
 #include "modules/disk.h"
 #include "modules/memory.h"
 #include <shared/elf/elf.h>
@@ -29,6 +29,7 @@ void engine_create(const efi_context *efi_context) {
     engine.boot_info = (boot_info){
         .magic = BOOT_INFO_MAGIC,
         .version = BOOT_INFO_VERSION,
+        .runtime.reset_system = (boot_reset_system)efi_context->system_table->RuntimeServices->ResetSystem,
     };
     printer_create(efi_context);
     memory_create(efi_context);

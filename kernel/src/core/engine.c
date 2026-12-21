@@ -3,15 +3,16 @@
 //
 
 #include "engine.h"
+#include "engine_boot_context.h"
 #include "modules/module_manager.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "version.h"
 #include <shared/cpu.h>
-
-
+#include "modules/core/panic_module/panic_module.h"
 
 
 static struct engine {
+    const char *name;
     struct engine_boot_context *boot_context;
     volatile bool running;
 } engine;
@@ -21,6 +22,7 @@ static void engine_power_off_system();
 
 
 void engine_create(struct engine_boot_context *context) {
+    engine.name = "engine";
     engine.boot_context = context;
     LOG(INFO, "SimpleOS kernel %s is creating...", VERSION_STR);
     cpu_cli();
@@ -69,20 +71,11 @@ void engine_mark_stop() {
 
 
 
-static void engine_triple_fault() {
-    struct {
-        uint16_t limit;
-        uint64_t base;
-    } __attribute__((packed)) idt = { 0, 0 };
-    __asm__ volatile ("lidt %0; int $3" : : "m"(idt));
-}
 static void engine_power_off_system() {
     LOG(INFO, "Engine is powering off...");
-    /* TODO
-     * Proper crossplatform power off (even reboot) is hard to implement so SimpleOS temporary uses triple fault as primary exit mechanism
-     */
-
-    engine_triple_fault();
-
-    cpu_hard_hlt();
+    const boot_reset_system reset_system = engine.boot_context->info->runtime.reset_system;
+    if (reset_system != NULL) {
+        reset_system(BOOT_RESET_SHUTDOWN, 0, 0, NULL);
+    }
+    PANIC(engine.name, "Poweroff failed")
 }

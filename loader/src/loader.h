@@ -5,4 +5,6 @@
 #ifndef SIMPLEOS_LOADER_H
 #define SIMPLEOS_LOADER_H
 
+#include "boot_info/boot_info.h"
+
 #endif //SIMPLEOS_LOADER_H
