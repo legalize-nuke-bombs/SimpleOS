@@ -6,7 +6,7 @@
 #define SIMPLEOS_API_MODULE_H
 
 #include "modules/core_module.h"
-#include "kernel/api.h"
+#include "api.h"
 
 extern const struct core_module_vtable api_module_vtable;
 extern struct api_module api_module;

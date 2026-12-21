@@ -12,4 +12,6 @@ typedef struct {
     const char* path;
 } disk_path;
 
+bool disk_path_parse(const char *text, disk_path *path);
+
 #endif //SIMPLEOS_DISK_PATH_H

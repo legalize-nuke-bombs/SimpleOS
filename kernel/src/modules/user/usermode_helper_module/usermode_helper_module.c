@@ -28,12 +28,12 @@ struct usermode_helper_module {
 
 static void usermode_helper_module_on_create() {
     const char* init;
-    if (config_module_get_string("init", "init.elf", &init) != setting_status_ok) {
+    if (config_module_get_string("init", "A:/init.elf", &init) != setting_status_ok) {
         LOG(WARN, "Usermode helper module failed to find init setting, fallback to %s", init);
     }
     LOG(INFO, "Usermode helper init=%s", init);
 
-    file* file = disk_module_file_open((disk_path){.disk = 0, .path = init}, file_mode_read);
+    file* file = disk_module_file_open(init, file_mode_read);
     if (file == NULL) {
         LOG(WARN, "Usermode helper module failed to open %s", init);
         return;

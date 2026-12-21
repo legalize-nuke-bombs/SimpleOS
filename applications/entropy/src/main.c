@@ -2,7 +2,7 @@
 // Created by nikita on 16.12.2026.
 //
 
-#include <simpleos/runtime.h>
+#include <simple_runtime.h>
 #include <stdlib.h>
 
 
@@ -11,22 +11,22 @@ static const uint64_t ITERATIONS_NUM = 500;
 
 
 int main() {
-    if (!simpleos_display_book_tab(TAB)) {
+    if (!state.api->display_book_tab(state.pid, TAB)) {
         return 1;
     }
 
-    const uint64_t size = simpleos_graphics_size();
+    const uint64_t size = state.api->graphics_size();
     uint32_t *bb = malloc(size);
     if (bb == NULL) {
-        simpleos_display_release_tab(TAB);
+        state.api->display_release_tab(state.pid, TAB);
         return 1;
     }
     for (uint64_t i = 0; i < ITERATIONS_NUM; i++) {
-        simpleos_random_next(size, bb);
-        simpleos_graphics_put_pixels(TAB, bb);
+        state.api->random_next(size, bb);
+        state.api->graphics_put_pixels(state.pid, TAB, bb);
     }
     free(bb);
 
-    simpleos_display_release_tab(TAB);
+    state.api->display_release_tab(state.pid, TAB);
     return 0;
 }

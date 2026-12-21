@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_FILESYSTEM_INIT_CONTEXT_H
 #define SIMPLEOS_FILESYSTEM_INIT_CONTEXT_H
 
-#include <loader/loader.h>
+#include <loader.h>
 
 typedef struct {
     const boot_ram_fs *ram_fs;
