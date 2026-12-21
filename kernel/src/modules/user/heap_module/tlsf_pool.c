@@ -5,7 +5,7 @@
 
 
 static tlsf_pool *tlsf_pool_reserve(const uint64_t pages_num) {
-    tlsf_pool *this = memory_module_reserve_pages(pages_num);
+    tlsf_pool *this = memory_module_allocate_pages(pages_num, false);
     if (!this) {
         return NULL;
     }
@@ -31,7 +31,7 @@ tlsf_pool *tlsf_pool_create(const uint64_t size) {
 
 
 bool tlsf_pool_destroy(tlsf_pool *this) {
-    return memory_module_free_pages(this, this->pages_num);
+    return memory_module_free_pages(this);
 }
 
 
