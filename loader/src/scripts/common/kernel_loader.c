@@ -3,7 +3,7 @@
 //
 
 #include "kernel_loader.h"
-#include "boot_info/ram_fs.h"
+#include "boot_info/boot_ram_fs.h"
 #include <shared/string.h>
 #include "modules/memory.h"
 #include "modules/printer.h"
