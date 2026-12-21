@@ -1,7 +1,7 @@
 function(simpleos_add_application name)
     add_executable(${name} ${ARGN})
     set_property(GLOBAL APPEND PROPERTY SIMPLEOS_APPLICATION_TARGETS ${name})
-    target_link_libraries(${name} PRIVATE simpleos_kernel_api)
+    target_link_libraries(${name} PRIVATE simpleos_runtime)
     simpleos_configure_elf_target(${name})
     set_target_properties(${name} PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/ram_fs"
