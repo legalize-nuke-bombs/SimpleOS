@@ -58,6 +58,7 @@ void engine_start() {
     engine_destroy();
     cpu_cli();
     boot_services_quitter_execute(engine.efi_context, &engine.boot_info.memory_map);
+    engine.boot_info.runtime.reset_system = (boot_reset_system)engine.efi_context->system_table->RuntimeServices->ResetSystem;
     elf_image_run(&engine.kernel_image, &engine.boot_info);
     cpu_hard_hlt();
 }

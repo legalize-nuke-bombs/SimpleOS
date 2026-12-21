@@ -5,6 +5,8 @@
 #ifndef SIMPLEOS_ENGINE_H
 #define SIMPLEOS_ENGINE_H
 
+#include <shared/types.h>
+
 struct engine_boot_context;
 
 void engine_create(struct engine_boot_context *context);
@@ -15,6 +17,6 @@ void engine_stop();
 
 struct engine_boot_context* engine_get_boot_context();
 
-void engine_mark_stop();
+void engine_mark_stop(uint32_t reset_type);
 
 #endif //SIMPLEOS_ENGINE_H
