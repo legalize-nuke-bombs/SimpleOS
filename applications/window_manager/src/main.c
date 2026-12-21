@@ -41,7 +41,7 @@ int main() {
         return 1;
     }
 
-    SDL_Surface *image = SDL_LoadPNG("A:/1.png");
+    SDL_Surface *image = SDL_LoadPNG("A:/wallpaper1.png");
     if (image == NULL) {
         state.api->console_print(state.pid, TAB, SDL_GetError(), 0xFFFFFFFF);
         state.api->console_flush(state.pid, TAB);
