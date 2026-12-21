@@ -103,7 +103,7 @@ static int integrity_module_handle_signature_entry(void* user, const char* secti
     return 1;
 }
 static void integrity_module_parse_signatures() {
-    file* f = disk_module_file_open((disk_path){.disk = 0, .path = "signatures.ini"}, file_mode_read);
+    file* f = disk_module_file_open("A:/signatures.ini", file_mode_read);
     if (f == NULL) {
         LOG(WARN, "Integrity module failed to open signatures file");
         return;

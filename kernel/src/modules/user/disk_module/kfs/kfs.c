@@ -6,6 +6,7 @@
 #include "modules/user/heap_module/heap_module.h"
 #include <shared/string.h>
 #include <shared/memory.h>
+#include <shared/limits.h>
 #include "modules/core/logger_module/logger_module.h"
 
 
@@ -84,6 +85,44 @@ static uint64_t kfs_file_read(filesystem *base, file *bf, const uint64_t size, v
     f->iterator += to_read;
     return to_read;
 }
+static int64_t kfs_file_seek(filesystem *base, file *bf, const int64_t offset, const file_seek_origin origin) {
+    kfs_file *f = (kfs_file*)bf;
+    uint64_t base_position;
+    switch (origin) {
+        case file_seek_set:
+            base_position = 0;
+            break;
+        case file_seek_current:
+            base_position = f->iterator;
+            break;
+        case file_seek_end:
+            base_position = f->record->size;
+            break;
+        default:
+            return -1;
+    }
+
+    uint64_t position;
+    if (offset < 0) {
+        const uint64_t decrement = (uint64_t)(-(offset + 1)) + 1;
+        if (decrement > base_position) {
+            return -1;
+        }
+        position = base_position - decrement;
+    } else {
+        const uint64_t increment = (uint64_t)offset;
+        if (increment > UINT64_MAX - base_position) {
+            return -1;
+        }
+        position = base_position + increment;
+    }
+    if (position > INT64_MAX) {
+        return -1;
+    }
+
+    f->iterator = position;
+    return (int64_t)position;
+}
 static const void* kfs_file_direct_read(filesystem *base, file *bf) {
     const kfs_file *f = (kfs_file*)bf;
     return f->record->data;
@@ -99,5 +138,6 @@ const filesystem_vtable kfs_vtable = {
     .file_close = kfs_file_close,
     .file_size = kfs_file_size,
     .file_read = kfs_file_read,
+    .file_seek = kfs_file_seek,
     .file_direct_read = kfs_file_direct_read
 };

@@ -6,12 +6,12 @@ _Noreturn void _exit(int status)
     }
 }
 
-Uint64 SDL_GetPerformanceCounter(void)
+Uint64 SDL_GetPerformanceCounter()
 {
     return 0;
 }
 
-Uint64 SDL_GetPerformanceFrequency(void)
+Uint64 SDL_GetPerformanceFrequency()
 {
     return 1000000;
 }

@@ -9,11 +9,11 @@
 #include "task.h"
 #include "modules/user/heap_module/heap_module.h"
 #include <shared/tlist.h>
-#include "kernel/task_start_args.h"
+#include "task_start_args.h"
 #include "modules/user/integrity_module/integrity_module.h"
 #include "modules/core/api_module/api_module.h"
 #include "modules/user/config_module/config_module.h"
-#include "kernel/mpage.h"
+#include "../memory_module/mpage.h"
 
 
 TLIST_DEFINE(tasks_list, struct task, MALLOC, FREE)

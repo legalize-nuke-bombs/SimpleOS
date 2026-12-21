@@ -3,7 +3,7 @@
 //
 
 #include <SDL3/SDL.h>
-#include <simpleos/runtime.h>
+#include <simple_runtime.h>
 #include <stdlib.h>
 
 
@@ -11,25 +11,25 @@ static const uint64_t TAB = 0;
 
 
 int main() {
-    if (!simpleos_display_book_tab(TAB)) {
+    if (!state.api->display_book_tab(state.pid, TAB)) {
         return 1;
     }
 
-    uint32_t *surface_data = malloc(simpleos_graphics_size());
+    uint32_t *surface_data = malloc(state.api->graphics_size());
     if (surface_data == NULL) {
-        simpleos_display_release_tab(TAB);
+        state.api->display_release_tab(state.pid, TAB);
         return 1;
     }
     SDL_Surface *surface = SDL_CreateSurfaceFrom(
-        (int)simpleos_graphics_width(),
-        (int)simpleos_graphics_height(),
+        (int)state.api->graphics_width(),
+        (int)state.api->graphics_height(),
         SDL_PIXELFORMAT_XRGB8888,
         surface_data,
-        (int)(simpleos_graphics_pitch() * sizeof(uint32_t))
+        (int)(state.api->graphics_pitch() * sizeof(uint32_t))
     );
     if (surface == NULL) {
         free(surface_data);
-        simpleos_display_release_tab(TAB);
+        state.api->display_release_tab(state.pid, TAB);
         return 1;
     }
 
@@ -37,21 +37,36 @@ int main() {
     if (renderer == NULL) {
         SDL_DestroySurface(surface);
         free(surface_data);
-        simpleos_display_release_tab(TAB);
+        state.api->display_release_tab(state.pid, TAB);
         return 1;
     }
 
-    SDL_SetRenderDrawColor(renderer, 24, 28, 40, 255);
-    SDL_RenderClear(renderer);
-    SDL_SetRenderDrawColor(renderer, 180, 80, 120, 255);
-    const SDL_FRect rect = { .x = 40.0f, .y = 40.0f, .w = 240.0f, .h = 140.0f };
-    SDL_RenderFillRect(renderer, &rect);
-    SDL_FlushRenderer(renderer);
-    simpleos_graphics_put_pixels(TAB, surface_data);
+    SDL_Surface *image = SDL_LoadPNG("A:/1.png");
+    if (image == NULL) {
+        state.api->console_print(state.pid, TAB, SDL_GetError(), 0xFFFFFFFF);
+        state.api->console_flush(state.pid, TAB);
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroySurface(surface);
+        free(surface_data);
+        state.api->display_release_tab(state.pid, TAB);
+        return 1;
+    }
 
+    SDL_RenderClear(renderer);
+    SDL_FlushRenderer(renderer);
+    int result = 0;
+    if (SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR)) {
+        state.api->graphics_put_pixels(state.pid, TAB, surface_data);
+    } else {
+        state.api->console_print(state.pid, TAB, SDL_GetError(), 0xFFFFFFFF);
+        state.api->console_flush(state.pid, TAB);
+        result = 1;
+    }
+
+    SDL_DestroySurface(image);
     SDL_DestroyRenderer(renderer);
     SDL_DestroySurface(surface);
     free(surface_data);
-    simpleos_display_release_tab(TAB);
-    return 0;
+    state.api->display_release_tab(state.pid, TAB);
+    return result;
 }

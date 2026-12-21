@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_KERNEL_H
 #define SIMPLEOS_KERNEL_H
 
-#include "task_start_args.h"
-#include "mpage.h"
+#include "../src/modules/user/scheduler_module/task_start_args.h"
+#include "../src/modules/user/memory_module/mpage.h"
 
 #endif //SIMPLEOS_KERNEL_H

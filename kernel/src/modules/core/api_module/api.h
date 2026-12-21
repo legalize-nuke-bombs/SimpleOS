@@ -6,6 +6,7 @@
 #define SIMPLEOS_API_H
 
 #include <shared/types.h>
+#include "../../user/disk_module/file_seek.h"
 
 #define API __attribute__((sysv_abi))
 
@@ -20,6 +21,11 @@ typedef struct {
     uint32_t (*graphics_pitch)() API;
     uint64_t (*graphics_size)() API;
     bool (*graphics_put_pixels)(uint64_t pid, uint64_t tab, const uint32_t *bb) API;
+
+    void* (*file_open)(const char *path) API;
+    bool (*file_close)(void *file) API;
+    uint64_t (*file_read)(void *file, uint64_t size, void *buffer) API;
+    int64_t (*file_seek)(void *file, int64_t offset, file_seek_origin origin) API;
 
     void* (*memory_allocate_pages)(uint64_t pages_num) API;
     void (*memory_free_pages)(void *ptr) API;

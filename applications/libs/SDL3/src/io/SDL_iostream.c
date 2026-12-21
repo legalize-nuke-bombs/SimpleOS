@@ -24,6 +24,7 @@
 #include "../core/windows/SDL_windows.h"
 #else
 #include <unistd.h>
+#include <errno.h>
 #endif
 
 #ifdef HAVE_STDIO_H
@@ -35,7 +36,7 @@
 #include <limits.h>
 #endif
 
-#ifdef SDL_PLATFORM_APPLE
+#if defined(SDL_PLATFORM_APPLE) || defined(SDL_PLATFORM_PRIVATE)
 #include <fcntl.h>
 #endif
 
@@ -371,8 +372,7 @@ SDL_IOStream *SDL_IOFromHandle(HANDLE handle, const char *mode, bool autoclose)
 }
 #endif // defined(SDL_PLATFORM_WINDOWS)
 
-// SimpleOS experiment: private platforms provide their own file backend.
-#if !defined(SDL_PLATFORM_WINDOWS) && !defined(SDL_PLATFORM_PRIVATE)
+#if !defined(SDL_PLATFORM_WINDOWS)
 
 // Functions to read/write file descriptors. Not used for windows.
 
@@ -998,6 +998,18 @@ SDL_IOStream *SDL_IOFromFile(const char *file, const char *mode)
     HANDLE handle = windows_file_open(file, mode);
     if (handle != INVALID_HANDLE_VALUE) {
         iostr = SDL_IOFromHandle(handle, mode, true);
+    }
+
+#elif defined(SDL_PLATFORM_PRIVATE)
+    if (SDL_strcmp(mode, "r") != 0 && SDL_strcmp(mode, "rb") != 0) {
+        SDL_SetError("SimpleOS files are read-only");
+    } else {
+        const int fd = open(file, O_RDONLY);
+        if (fd < 0) {
+            SDL_SetError("Couldn't open %s: %s", file, strerror(errno));
+        } else {
+            iostr = SDL_IOFromFD(fd, true);
+        }
     }
 
 #elif defined(HAVE_STDIO_H)

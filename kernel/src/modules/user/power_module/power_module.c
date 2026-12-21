@@ -6,7 +6,7 @@
 #include "modules/user/keyboard_module/keyboard_module.h"
 #include <shared/types.h>
 #include "core/engine.h"
-#include <loader/loader.h>
+#include <loader.h>
 
 
 static void power_module_on_create();

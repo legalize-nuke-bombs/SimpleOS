@@ -2,7 +2,7 @@
 // Created by nikita on 06.12.2026.
 //
 
-#include <loader/loader.h>
+#include <loader.h>
 #include "core/engine.h"
 #include "core/engine_boot_context.h"
 #include <shared/cpu.h>

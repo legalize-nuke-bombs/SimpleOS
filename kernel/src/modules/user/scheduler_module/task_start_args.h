@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_TASK_START_ARGS_H
 #define SIMPLEOS_TASK_START_ARGS_H
 
-#include "api.h"
+#include "../../core/api_module/api.h"
 
 #define TASK_START_ARGS_MAGIC 0x53494D504C454F54ULL
 #define TASK_START_ARGS_VERSION 2

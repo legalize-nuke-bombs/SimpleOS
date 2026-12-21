@@ -3,7 +3,7 @@
 #include "tlsf/tlsf.h"
 #include "modules/core/panic_module/panic_module.h"
 #include "modules/user/memory_module/memory_module.h"
-#include "kernel/mpage.h"
+#include "../memory_module/mpage.h"
 #include "tlsf_pool.h"
 #include <shared/memory.h>
 
