@@ -3,6 +3,7 @@
 //
 
 #include "main.h"
+#include <SDL3/SDL.h>
 
 
 static const uint64_t TAB = 0;
