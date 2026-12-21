@@ -8,7 +8,7 @@
 #include "boot_runtime.h"
 
 #define BOOT_INFO_MAGIC 0x53494D504C454F53ULL
-#define BOOT_INFO_VERSION 1
+#define BOOT_INFO_VERSION 2
 
 typedef struct {
     uint64_t magic;

@@ -6,6 +6,7 @@
 #include "modules/user/keyboard_module/keyboard_module.h"
 #include <shared/types.h>
 #include "core/engine.h"
+#include <loader.h>
 
 
 static void power_module_on_create();
@@ -34,18 +35,14 @@ static void power_module_on_destroy() {
 static void power_module_handle_key_pressed(void *listener, void *context) {
     const struct keyboard_key_pressed_callback_args *cnt = context;
 
-    // TODO REMOVE (DEBUG)
-    {
-        if (cnt->code == KEY_INSERT) {
-            volatile uint64_t a = 0;
-            volatile uint64_t b = 0;
-            volatile uint64_t c = a / b;
-        }
-    }
-
-    if (cnt->code != KEY_DELETE || !keyboard_module_is_key_pressed(KEY_LCTRL) || !keyboard_module_is_key_pressed(KEY_LALT)) {
+    if (!keyboard_module_is_key_pressed(KEY_LCTRL) || !keyboard_module_is_key_pressed(KEY_LALT)) {
         return;
     }
 
-    engine_mark_stop();
+    if (cnt->code == KEY_BACKSPACE) {
+        engine_mark_stop(BOOT_RESET_SHUTDOWN);
+    }
+    if (cnt->code == KEY_DELETE) {
+        engine_mark_stop(BOOT_RESET_COLD);
+    }
 }

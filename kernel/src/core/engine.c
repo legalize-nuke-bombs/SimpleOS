@@ -14,16 +14,18 @@
 static struct engine {
     const char *name;
     struct engine_boot_context *boot_context;
+    uint32_t reset_type;
     volatile bool running;
 } engine;
 
 
-static void engine_power_off_system();
+static void engine_reset_system();
 
 
 void engine_create(struct engine_boot_context *context) {
     engine.name = "engine";
     engine.boot_context = context;
+    engine.reset_type = BOOT_RESET_SHUTDOWN;
     LOG(INFO, "SimpleOS kernel %s is creating...", VERSION_STR);
     cpu_cli();
     module_manager_create();
@@ -31,7 +33,7 @@ void engine_create(struct engine_boot_context *context) {
 void engine_destroy() {
     LOG(INFO, "Engine is destroying...");
     module_manager_destroy();
-    engine_power_off_system();
+    engine_reset_system();
 }
 
 
@@ -64,18 +66,19 @@ void engine_stop() {
 struct engine_boot_context* engine_get_boot_context() {
     return engine.boot_context;
 }
-void engine_mark_stop() {
+void engine_mark_stop(const uint32_t reset_type) {
+    engine.reset_type = reset_type;
     engine.running = false;
 }
 
 
 
 
-static void engine_power_off_system() {
-    LOG(INFO, "Engine is powering off...");
+static void engine_reset_system() {
+    LOG(INFO, "Engine is resetting...");
     const boot_reset_system reset_system = engine.boot_context->info->runtime.reset_system;
     if (reset_system != NULL) {
-        reset_system(BOOT_RESET_SHUTDOWN, 0, 0, NULL);
+        reset_system(engine.reset_type, 0, 0, NULL);
     }
-    PANIC(engine.name, "Poweroff failed")
+    PANIC(engine.name, "ResetSystem failed")
 }
