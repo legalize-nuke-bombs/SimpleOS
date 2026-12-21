@@ -2,7 +2,7 @@
 // Created by nikita on 09.12.2026.
 //
 
-#include "cpu.h"
+#include "shared/cpu.h"
 
 
 void cpu_outw(uint16_t port, uint16_t val) {

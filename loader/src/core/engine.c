@@ -5,7 +5,7 @@
 #include "engine.h"
 #include <shared/cpu.h>
 #include "modules/printer.h"
-#include "loader.h"
+#include "loader/loader.h"
 #include "modules/disk.h"
 #include "modules/memory.h"
 #include <shared/elf/elf.h>

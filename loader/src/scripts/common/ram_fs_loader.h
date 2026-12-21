@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_RAM_FS_LOADER_H
 #define SIMPLEOS_RAM_FS_LOADER_H
 
-#include "boot_info/boot_ram_fs.h"
+#include "loader/boot_info/boot_ram_fs.h"
 
 void ram_fs_loader_execute(boot_ram_fs *ram_fs);
 
