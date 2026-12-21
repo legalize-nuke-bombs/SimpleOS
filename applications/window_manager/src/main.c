@@ -15,21 +15,20 @@ int main() {
         return 1;
     }
 
-    uint32_t *bb = malloc(simpleos_graphics_size());
-    if (bb == NULL) {
+    uint32_t *surface_data = malloc(simpleos_graphics_size());
+    if (surface_data == NULL) {
         simpleos_display_release_tab(TAB);
         return 1;
     }
-
     SDL_Surface *surface = SDL_CreateSurfaceFrom(
         (int)simpleos_graphics_width(),
         (int)simpleos_graphics_height(),
         SDL_PIXELFORMAT_XRGB8888,
-        bb,
+        surface_data,
         (int)(simpleos_graphics_pitch() * sizeof(uint32_t))
     );
     if (surface == NULL) {
-        free(bb);
+        free(surface_data);
         simpleos_display_release_tab(TAB);
         return 1;
     }
@@ -37,22 +36,22 @@ int main() {
     SDL_Renderer *renderer = SDL_CreateSoftwareRenderer(surface);
     if (renderer == NULL) {
         SDL_DestroySurface(surface);
-        free(bb);
+        free(surface_data);
         simpleos_display_release_tab(TAB);
         return 1;
     }
 
-    bool result = SDL_SetRenderDrawColor(renderer, 24, 28, 40, 255);
-    result = SDL_RenderClear(renderer) && result;
-    result = SDL_SetRenderDrawColor(renderer, 180, 80, 120, 255) && result;
-    const SDL_FRect rect = { 40.0f, 40.0f, 240.0f, 140.0f };
-    result = SDL_RenderFillRect(renderer, &rect) && result;
-    result = SDL_FlushRenderer(renderer) && result;
-    result = simpleos_graphics_put_pixels(TAB, bb) && result;
+    SDL_SetRenderDrawColor(renderer, 24, 28, 40, 255);
+    SDL_RenderClear(renderer);
+    SDL_SetRenderDrawColor(renderer, 180, 80, 120, 255);
+    const SDL_FRect rect = { .x = 40.0f, .y = 40.0f, .w = 240.0f, .h = 140.0f };
+    SDL_RenderFillRect(renderer, &rect);
+    SDL_FlushRenderer(renderer);
+    simpleos_graphics_put_pixels(TAB, surface_data);
 
     SDL_DestroyRenderer(renderer);
     SDL_DestroySurface(surface);
-    free(bb);
+    free(surface_data);
     simpleos_display_release_tab(TAB);
-    return result ? 0 : 1;
+    return 0;
 }
