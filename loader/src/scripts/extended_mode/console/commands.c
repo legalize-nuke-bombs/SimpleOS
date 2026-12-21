@@ -18,6 +18,8 @@ static void commands_help(const char *args);
 static void commands_ls(const char *args);
 static void commands_cat(const char *args);
 static void commands_touch(const char *args);
+static void commands_cp(const char *args);
+static void commands_mv(const char *args);
 static void commands_rm(const char *args);
 static void commands_poweroff(const char *args);
 static void commands_reboot(const char *args);
@@ -29,6 +31,8 @@ static const cmd commands[] = {
     {.name = "cat", .description = "Print text file content", .execute = commands_cat},
     {.name = "edit", .description = "Edit a text file", .execute = editor_execute},
     {.name = "touch", .description = "Create an empty file", .execute = commands_touch},
+    {.name = "cp", .description = "Copy a file", .execute = commands_cp},
+    {.name = "mv", .description = "Move or rename a file", .execute = commands_mv},
     {.name = "rm", .description = "Delete a file", .execute = commands_rm},
     {.name = "poweroff", .description = "Power off the machine", .execute = commands_poweroff},
     {.name = "reboot", .description = "Reboot the machine", .execute = commands_reboot},
@@ -43,6 +47,47 @@ static bool commands_file_name(const char *args, char16_t *file_name) {
     }
     if (!string16_from_ascii(args, file_name, DISK_FILE_NAME_SIZE)) {
         printer_println("Invalid file name.");
+        return false;
+    }
+    return true;
+}
+
+
+static bool commands_next_file_name(const char **args, char16_t *file_name) {
+    while (is_space(**args)) {
+        (*args)++;
+    }
+    const char *start = *args;
+    while (**args != '\0' && !is_space(**args)) {
+        (*args)++;
+    }
+
+    const uint64_t size = (uint64_t)(*args - start);
+    if (size == 0 || size >= DISK_FILE_NAME_SIZE) {
+        return false;
+    }
+    for (uint64_t i = 0; i < size; i++) {
+        const uint8_t c = (uint8_t)start[i];
+        if (c > 127) {
+            return false;
+        }
+        file_name[i] = (char16_t)c;
+    }
+    file_name[size] = u'\0';
+    return true;
+}
+
+
+static bool commands_file_names(const char *args, char16_t *source, char16_t *destination) {
+    if (!commands_next_file_name(&args, source) || !commands_next_file_name(&args, destination)) {
+        printer_println("Expected source and destination ASCII file names.");
+        return false;
+    }
+    while (is_space(*args)) {
+        args++;
+    }
+    if (*args != '\0') {
+        printer_println("Too many arguments.");
         return false;
     }
     return true;
@@ -113,6 +158,30 @@ static void commands_touch(const char *args) {
     }
     if (!disk_file_touch(file_name)) {
         printer_println("Failed to create file.");
+    }
+}
+
+
+static void commands_cp(const char *args) {
+    char16_t source[DISK_FILE_NAME_SIZE];
+    char16_t destination[DISK_FILE_NAME_SIZE];
+    if (!commands_file_names(args, source, destination)) {
+        return;
+    }
+    if (!disk_file_copy(source, destination)) {
+        printer_println("Failed to copy file.");
+    }
+}
+
+
+static void commands_mv(const char *args) {
+    char16_t source[DISK_FILE_NAME_SIZE];
+    char16_t destination[DISK_FILE_NAME_SIZE];
+    if (!commands_file_names(args, source, destination)) {
+        return;
+    }
+    if (!disk_file_rename(source, destination)) {
+        printer_println("Failed to move file.");
     }
 }
 
