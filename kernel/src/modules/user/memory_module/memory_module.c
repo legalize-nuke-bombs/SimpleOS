@@ -8,7 +8,7 @@
 #include "modules/core/panic_module/panic_module.h"
 #include <shared/algorithms.h>
 #include "page_region.h"
-#include "mpage.h"
+#include "kernel/mpage.h"
 #include <shared/string.h>
 #include "core/engine_boot_context.h"
 #include "modules/core/api_module/api_module.h"

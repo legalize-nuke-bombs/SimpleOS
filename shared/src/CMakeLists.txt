@@ -1,2 +1,5 @@
+add_library(simpleos_shared INTERFACE)
+target_include_directories(simpleos_shared INTERFACE "${CMAKE_SOURCE_DIR}/shared/include")
+
 file(GLOB_RECURSE SIMPLEOS_SHARED_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.c")
 set(SIMPLEOS_SHARED_SOURCES ${SIMPLEOS_SHARED_SOURCES} PARENT_SCOPE)

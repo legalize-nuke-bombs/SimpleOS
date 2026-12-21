@@ -5,7 +5,7 @@
 #ifndef SIMPLEOS_FRAMEBUFFER_LOADER_H
 #define SIMPLEOS_FRAMEBUFFER_LOADER_H
 
-#include "boot_info/boot_framebuffer.h"
+#include "loader/boot_info/boot_framebuffer.h"
 #include "core/efi_context.h"
 
 void framebuffer_loader_execute(const efi_context *efi_context, boot_framebuffer *framebuffer);

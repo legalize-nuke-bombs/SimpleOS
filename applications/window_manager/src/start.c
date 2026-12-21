@@ -2,7 +2,7 @@
 // Created by nikita on 21.12.2026.
 //
 
-#include <kernel.h>
+#include <kernel/kernel.h>
 #include "main.h"
 
 void _start(const struct task_start_args *args) {

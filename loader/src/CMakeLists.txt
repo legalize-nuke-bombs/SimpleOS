@@ -8,9 +8,14 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(gnu_efi)
 
+add_library(simpleos_loader_api INTERFACE)
+target_include_directories(simpleos_loader_api INTERFACE "${CMAKE_SOURCE_DIR}/loader/include")
+target_link_libraries(simpleos_loader_api INTERFACE simpleos_shared)
+
 file(GLOB_RECURSE LOADER_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.c")
 add_executable(loader ${LOADER_SOURCES} ${SIMPLEOS_SHARED_SOURCES})
-target_include_directories(loader PRIVATE "." "${CMAKE_SOURCE_DIR}/shared/src")
+target_include_directories(loader PRIVATE ".")
+target_link_libraries(loader PRIVATE simpleos_loader_api)
 simpleos_set_freestanding_options(loader)
 
 target_compile_definitions(loader PRIVATE
