@@ -4,6 +4,7 @@
 #include "SDL_build_config_minimal.h"
 
 #define SDL_PLATFORM_PRIVATE_NAME "SimpleOS"
+#define SDL_LEAN_AND_MEAN 1
 #define SDL_VIDEO_RENDER_SW 1
 #define SDL_DISABLE_ALLOCA 1
 
