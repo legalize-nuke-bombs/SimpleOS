@@ -11,8 +11,7 @@
 extern const struct user_module_vtable memory_module_vtable;
 extern struct memory_module memory_module;
 
-void* memory_module_reserve_pages(uint64_t pages_num);
-bool memory_module_free_pages(void *ptr, uint64_t pages_num);
-bool memory_module_release(void *ptr);
+void* memory_module_allocate_pages(uint64_t pages_num, bool wipe);
+bool memory_module_free_pages(void *ptr);
 
 #endif //SIMPLEOS_MEMORY_MODULE_H

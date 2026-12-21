@@ -21,8 +21,8 @@ typedef struct {
     uint64_t (*graphics_size)() API;
     bool (*graphics_put_pixels)(uint64_t pid, uint64_t tab, const uint32_t *bb) API;
 
-    void* (*memory_allocate)(uint64_t size) API;
-    void (*memory_free)(void *ptr) API;
+    void* (*memory_allocate_pages)(uint64_t pages_num) API;
+    void (*memory_free_pages)(void *ptr) API;
 
     void (*random_next)(uint64_t size, void *output) API;
 } api;

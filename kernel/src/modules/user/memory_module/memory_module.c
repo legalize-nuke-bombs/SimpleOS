@@ -10,8 +10,9 @@
 #include "page_region.h"
 #include "mpage.h"
 #include <shared/string.h>
-
 #include "core/engine_boot_context.h"
+#include "modules/core/api_module/api_module.h"
+#include <shared/memory.h>
 
 
 #define USABLE_REGIONS_MAX_NUM (1024)
@@ -36,10 +37,13 @@ struct memory_module {
 
 
 static void memory_module_parse_memory_map();
+static void memory_module_set_api(bool state);
 static void memory_module_on_create() {
     memory_module_parse_memory_map();
+    memory_module_set_api(true);
 }
 static void memory_module_on_destroy() {
+    memory_module_set_api(false);
     if (memory_module.allocated_pages == memory_module.released_pages) {
         LOG(INFO, "Memory module stopped with no leaks detected (allocated %llu pages, released %llu pages)", memory_module.allocated_pages, memory_module.released_pages);
     }
@@ -101,59 +105,68 @@ static void memory_module_parse_memory_map() {
 
 
 
-void* memory_module_reserve_pages(const uint64_t pages_num) {
+void* memory_module_allocate_pages(const uint64_t pages_num, bool wipe) {
     if (memory_module.uregions_num == 0 || pages_num == 0) {
         return NULL;
     }
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
         const page_region *region = &memory_module.uregions[i];
         void *ptr = page_region_reserve_pages(region, pages_num);
-        if (ptr) {
-            memory_module.allocated_pages += page_region_allocated_size(region, ptr) / MPAGE_SIZE;
-            return ptr;
+        if (ptr == NULL) {
+            continue;
         }
+        const uint64_t size = page_region_allocated_size(region, ptr);
+        memory_module.allocated_pages += size / MPAGE_SIZE;
+        if (wipe) {
+            memset(ptr, 0, size);
+        }
+        return ptr;
     }
     return NULL;
 }
-bool memory_module_free_pages(void *ptr, const uint64_t pages_num) {
-    if (memory_module.uregions_num == 0 || ptr == NULL || pages_num == 0) {
-        return false;
-    }
-    const uint64_t addr = (uint64_t)ptr;
-    for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
-        const page_region *region = &memory_module.uregions[i];
-        const uint64_t region_begin = page_region_begin(region);
-        const uint64_t region_end = page_region_begin(region) + page_region_size(region);
-        if (addr >= region_begin && addr < region_end) {
-            const uint64_t allocated_pages = page_region_allocated_size(region, ptr) / MPAGE_SIZE;
-            if (page_region_free_pages(region, ptr, pages_num)) {
-                memory_module.released_pages += allocated_pages;
-                return true;
-            }
-            return false;
-        }
-    }
-    return false;
-}
-
-bool memory_module_release(void *ptr) {
+bool memory_module_free_pages(void *ptr) {
     if (memory_module.uregions_num == 0 || ptr == NULL) {
         return false;
     }
 
+    const uint64_t addr = (uint64_t)ptr;
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
         const page_region *region = &memory_module.uregions[i];
-        const uint64_t allocated_size = page_region_allocated_size(region, ptr);
-        if (!allocated_size) {
+        const uint64_t region_begin = page_region_begin(region);
+        const uint64_t region_end = region_begin + page_region_size(region);
+        if (addr < region_begin || addr >= region_end) {
             continue;
         }
 
-        const uint64_t allocated_pages = allocated_size / MPAGE_SIZE;
-        if (!page_region_free_pages(region, ptr, allocated_pages)) {
+        const uint64_t allocated_pages = page_region_allocated_size(region, ptr) / MPAGE_SIZE;
+        if (allocated_pages == 0 || !page_region_free_pages(region, ptr, allocated_pages)) {
             return false;
         }
         memory_module.released_pages += allocated_pages;
         return true;
     }
     return false;
+}
+
+
+
+static void* API memory_module_api_allocate_pages(const uint64_t pages_num) {
+    // Allocated memory for user processes always must be zeroed for security reasons
+    return memory_module_allocate_pages(pages_num, true);
+}
+static void API memory_module_api_free_pages(void *ptr) {
+    memory_module_free_pages(ptr);
+}
+
+
+static void memory_module_set_api(const bool state) {
+    api *api = api_module_get_api();
+    if (state) {
+        api->memory_allocate_pages = memory_module_api_allocate_pages;
+        api->memory_free_pages = memory_module_api_free_pages;
+    }
+    else {
+        api->memory_allocate_pages = NULL;
+        api->memory_free_pages = NULL;
+    }
 }

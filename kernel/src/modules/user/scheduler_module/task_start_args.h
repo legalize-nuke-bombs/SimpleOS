@@ -8,7 +8,7 @@
 #include "modules/core/api_module/api.h"
 
 #define TASK_START_ARGS_MAGIC 0x53494D504C454F54ULL
-#define TASK_START_ARGS_VERSION 1
+#define TASK_START_ARGS_VERSION 2
 
 struct task_start_args {
     uint64_t magick;
