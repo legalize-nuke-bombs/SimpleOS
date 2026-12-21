@@ -232,8 +232,13 @@ bool disk_file_write_simple(const char16_t *file_name, const void *data, const u
 
     EFI_FILE_HANDLE file = disk_open_file(file_name, EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE);
     if (file != NULL) {
+        if (!disk_file_is_regular(file)) {
+            file->Close(file);
+            return false;
+        }
         const EFI_STATUS status = file->Delete(file);
         if (EFI_ERROR(status)) {
+            file->Close(file);
             return false;
         }
     }
@@ -254,6 +259,59 @@ bool disk_file_write_simple(const char16_t *file_name, const void *data, const u
     if (!EFI_ERROR(status) && written != size) {
         status = EFI_DEVICE_ERROR;
     }
+    if (!EFI_ERROR(status)) {
+        status = file->Flush(file);
+    }
+    file->Close(file);
+    return !EFI_ERROR(status);
+}
+
+
+bool disk_file_copy(const char16_t *source_file_name, const char16_t *destination_file_name) {
+    void *data = NULL;
+    uint64_t size = 0;
+    if (!disk_file_read_simple(source_file_name, &data, &size, &memory_loader)) {
+        return false;
+    }
+
+    const bool copied = disk_file_write_simple(destination_file_name, data, size);
+    const bool released = data == NULL || memory_free_heaped(&memory_loader, data);
+    return copied && released;
+}
+
+
+bool disk_file_rename(const char16_t *source_file_name, const char16_t *destination_file_name) {
+    if (!disk_file_name_is_valid(destination_file_name)) {
+        return false;
+    }
+
+    EFI_FILE_HANDLE file = disk_open_file(source_file_name, EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE);
+    if (file == NULL) {
+        return false;
+    }
+
+    union {
+        EFI_FILE_INFO info;
+        uint8_t bytes[4096];
+    } buffer;
+    EFI_GUID info_guid = EFI_FILE_INFO_ID;
+    UINTN info_size = sizeof(buffer);
+    EFI_STATUS status = file->GetInfo(file, &info_guid, &info_size, buffer.bytes);
+    if (EFI_ERROR(status) || (buffer.info.Attribute & EFI_FILE_DIRECTORY) != 0) {
+        file->Close(file);
+        return false;
+    }
+    if (!disk_build_file_path(destination_file_name, buffer.info.FileName)) {
+        file->Close(file);
+        return false;
+    }
+
+    uint64_t file_name_length = 0;
+    while (buffer.info.FileName[file_name_length] != u'\0') {
+        file_name_length++;
+    }
+    buffer.info.Size = SIZE_OF_EFI_FILE_INFO + (file_name_length + 1) * sizeof(char16_t);
+    status = file->SetInfo(file, &info_guid, (UINTN)buffer.info.Size, buffer.bytes);
     if (!EFI_ERROR(status)) {
         status = file->Flush(file);
     }
