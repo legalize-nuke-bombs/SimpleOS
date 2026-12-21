@@ -68,6 +68,8 @@ target_compile_options(simpleos_sdl PRIVATE
     --target=x86_64-unknown-elf
     -ffreestanding
     -fPIE
+    -ffunction-sections
+    -fdata-sections
     -fno-stack-protector
     -fno-stack-check
     -mno-stack-arg-probe
