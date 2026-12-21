@@ -6,8 +6,6 @@
 
 
 static const uint64_t TAB = 0;
-
-
 static const uint32_t color_white32 = 0xFFFFFFFF;
 static const uint32_t color_black32 = 0;
 

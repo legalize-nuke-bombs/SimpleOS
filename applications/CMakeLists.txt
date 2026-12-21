@@ -4,3 +4,4 @@ include(simpleos_application.cmake)
 
 add_subdirectory(hello_world)
 add_subdirectory(entropy)
+add_subdirectory(window_manager)
