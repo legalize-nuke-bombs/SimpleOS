@@ -7,6 +7,7 @@
 #include "console_tab.h"
 #include "modules/core/api_module/api_module.h"
 #include <shared/colors.h>
+#include <shared/cpu.h>
 
 
 static void display_module_on_create();
@@ -31,91 +32,110 @@ static bool display_module_valid_tab(const uint64_t tab) {
 
 
 void display_module_set_tab(const uint16_t tab) {
-    if (!display_module_valid_tab(tab)) {
-        return;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    if (display_module_valid_tab(tab)) {
+        display_module.current_tab = tab;
+        console_tab_present(&display_module.tabs[tab]);
     }
-    display_module.current_tab = tab;
-    display_module_flush(display_module.current_tab);
+    cpu_interrupts_restore(interrupt_flags);
 }
 uint16_t display_module_get_tab() {
-    return display_module.current_tab;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const uint16_t tab = display_module.current_tab;
+    cpu_interrupts_restore(interrupt_flags);
+    return tab;
 }
 
 void display_module_clear(const uint16_t tab) {
-    if (!display_module_valid_tab(tab)) {
-        return;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    if (display_module_valid_tab(tab)) {
+        console_tab_clear(&display_module.tabs[tab]);
     }
-    console_tab_clear(&display_module.tabs[tab]);
+    cpu_interrupts_restore(interrupt_flags);
 }
 
 void display_module_flush(const uint16_t tab) {
-    if (!display_module_valid_tab(tab) || display_module.current_tab != tab) {
-        return;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    if (display_module_valid_tab(tab) && display_module.current_tab == tab) {
+        console_tab_present(&display_module.tabs[tab]);
     }
-    console_tab_present(&display_module.tabs[tab]);
+    cpu_interrupts_restore(interrupt_flags);
 }
 
 void display_module_put_char(const uint16_t tab, const char c, const uint32_t color) {
-    if (!display_module_valid_tab(tab)) {
-        return;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    if (display_module_valid_tab(tab)) {
+        console_tab_put_char(&display_module.tabs[tab], c, color);
     }
-    console_tab_put_char(&display_module.tabs[tab], c, color);
+    cpu_interrupts_restore(interrupt_flags);
 }
 void display_module_print(const uint16_t tab, const uint32_t color, const char *message) {
-    if (!display_module_valid_tab(tab)) {
-        return;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    if (display_module_valid_tab(tab)) {
+        while (*message != '\0') {
+            console_tab_put_char(&display_module.tabs[tab], *message, color);
+            message++;
+        }
     }
-    while (*message != '\0') {
-        display_module_put_char(tab, *message, color);
-        message++;
-    }
+    cpu_interrupts_restore(interrupt_flags);
 }
 void display_module_vprintf(const uint16_t tab, const uint32_t color, const char *fmt, va_list args) {
-    if (!display_module_valid_tab(tab)) {
-        return;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    if (display_module_valid_tab(tab)) {
+        console_tab_vprintf(&display_module.tabs[tab], color, fmt, args);
     }
-    console_tab_vprintf(&display_module.tabs[tab], color, fmt, args);
+    cpu_interrupts_restore(interrupt_flags);
 }
 void display_module_set_bg_color(const uint16_t tab, const uint32_t color) {
-    if (!display_module_valid_tab(tab)) {
-        return;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    if (display_module_valid_tab(tab)) {
+        console_tab_set_bg_color(&display_module.tabs[tab], color);
     }
-    console_tab_set_bg_color(&display_module.tabs[tab], color);
+    cpu_interrupts_restore(interrupt_flags);
 }
 
 
 static bool API display_module_api_book_tab(const uint64_t pid, const uint64_t tab) {
-    if (!display_module_valid_tab(tab)) {
-        return false;
-    }
-    return console_tab_try_book(&display_module.tabs[tab], pid);
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const bool result = display_module_valid_tab(tab) && console_tab_try_book(&display_module.tabs[tab], pid);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 static bool API display_module_api_release_tab(const uint64_t pid, const uint64_t tab) {
-    if (!display_module_valid_tab(tab)) {
-        return false;
-    }
-    return console_tab_try_release(&display_module.tabs[tab], pid);
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const bool result = display_module_valid_tab(tab) && console_tab_try_release(&display_module.tabs[tab], pid);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 static bool API display_module_api_console_print(const uint64_t pid, const uint64_t tab, const char *message, const uint32_t color) {
-    if (!display_module_valid_tab(tab) || !console_tab_has_access(&display_module.tabs[tab], pid)) {
-        return false;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    bool result = false;
+    if (display_module_valid_tab(tab) && console_tab_has_access(&display_module.tabs[tab], pid)) {
+        display_module_print(tab, color, message);
+        result = true;
     }
-    display_module_print(tab, color, message);
-    return true;
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 static bool API display_module_api_console_set_bg_color(const uint64_t pid, const uint64_t tab, const uint32_t color) {
-    if (!display_module_valid_tab(tab) || !console_tab_has_access(&display_module.tabs[tab], pid)) {
-        return false;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    bool result = false;
+    if (display_module_valid_tab(tab) && console_tab_has_access(&display_module.tabs[tab], pid)) {
+        display_module_set_bg_color(tab, color);
+        result = true;
     }
-    display_module_set_bg_color(tab, color);
-    return true;
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 static bool API display_module_api_console_flush(const uint64_t pid, const uint64_t tab) {
-    if (!display_module_valid_tab(tab) || !console_tab_has_access(&display_module.tabs[tab], pid)) {
-        return false;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    bool result = false;
+    if (display_module_valid_tab(tab) && console_tab_has_access(&display_module.tabs[tab], pid)) {
+        display_module_flush(tab);
+        result = true;
     }
-    display_module_flush(tab);
-    return true;
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 
 static uint32_t API display_module_api_graphics_width() {
@@ -131,12 +151,15 @@ static uint64_t API display_module_api_graphics_size() {
     return graphics_module_fb_size();
 }
 static bool API display_module_api_graphics_put_pixels(const uint64_t pid, const uint64_t tab, const uint32_t *bb) {
-    if (bb == NULL || !display_module_valid_tab(tab) || display_module.current_tab != tab ||
-        !console_tab_has_access(&display_module.tabs[tab], pid)) {
-        return false;
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    bool result = false;
+    if (bb != NULL && display_module_valid_tab(tab) && display_module.current_tab == tab &&
+        console_tab_has_access(&display_module.tabs[tab], pid)) {
+        graphics_module_put_pixels(bb);
+        result = true;
     }
-    graphics_module_put_pixels(bb);
-    return true;
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 
 static void display_module_on_create() {

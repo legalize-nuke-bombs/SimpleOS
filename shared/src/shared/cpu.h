@@ -15,7 +15,7 @@ uint16_t cpu_code_selector();
 
 void cpu_cli();
 void cpu_sti();
-uint64_t cpu_interrupts_save();
+uint64_t cpu_interrupts_disable();
 void cpu_interrupts_restore(uint64_t flags);
 
 void cpu_hlt();

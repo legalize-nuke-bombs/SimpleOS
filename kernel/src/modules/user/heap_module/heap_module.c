@@ -6,6 +6,7 @@
 #include "../memory_module/mpage.h"
 #include "tlsf_pool.h"
 #include <shared/memory.h>
+#include <shared/cpu.h>
 
 
 #define HEAP_MODULE_POOL_SIZE (16 * MPAGE_SIZE)
@@ -67,23 +68,22 @@ void* heap_module_allocate(const uint64_t size) {
     if (size == 0) {
         return NULL;
     }
+
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    void *pointer = NULL;
     if (size >= MPAGE_SIZE) {
         const uint64_t pages_num = size / MPAGE_SIZE + (size % MPAGE_SIZE != 0);
-        return memory_module_allocate_pages(pages_num, false);
-    }
-
-    void *pointer = tlsf_malloc(heap_module.tlsf, size);
-    if (pointer) {
-        return pointer;
-    }
-    if (!heap_module_add_pool()) {
-        return NULL;
+        pointer = memory_module_allocate_pages(pages_num, false);
+        goto done;
     }
 
     pointer = tlsf_malloc(heap_module.tlsf, size);
-    if (!pointer) {
-        return NULL;
+    if (pointer == NULL && heap_module_add_pool()) {
+        pointer = tlsf_malloc(heap_module.tlsf, size);
     }
+
+done:
+    cpu_interrupts_restore(interrupt_flags);
     return pointer;
 }
 void* heap_module_allocate0(const uint64_t size) {
@@ -95,13 +95,15 @@ void* heap_module_allocate0(const uint64_t size) {
     return ptr;
 }
 void heap_module_free(void *pointer) {
-    if (!pointer) {
+    if (pointer == NULL) {
         return;
     }
-    if (memory_module_free_pages(pointer)) {
-        return;
+
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    if (!memory_module_free_pages(pointer)) {
+        tlsf_free(heap_module.tlsf, pointer);
     }
-    tlsf_free(heap_module.tlsf, pointer);
+    cpu_interrupts_restore(interrupt_flags);
 }
 
 

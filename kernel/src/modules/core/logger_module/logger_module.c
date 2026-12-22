@@ -5,6 +5,7 @@
 #include "logger_module.h"
 #include <shared/colors.h>
 #include <shared/string.h>
+#include <shared/cpu.h>
 #include "modules/core/display_module/display_module.h"
 
 
@@ -18,11 +19,13 @@ struct logger_module {
 } logger_module;
 
 void logger_module_log(const uint8_t color, const char *fmt, ...) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
     va_list args;
     va_start(args, fmt);
     display_module_vprintf(DISPLAY_MODULE_KERNEL_TAB, color, fmt, args);
     va_end(args);
     display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color);
+    cpu_interrupts_restore(interrupt_flags);
 }
 void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
     const char *name;
@@ -33,6 +36,7 @@ void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
         default:      name = "UNKNOWN"; color = color_yellow8; break;
     }
 
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
     const uint16_t name_len = (uint16_t)strlen(name);
     const uint16_t offset = (8 > name_len) ? (8 - name_len) : 0;
 
@@ -51,6 +55,7 @@ void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
     va_end(args);
 
     display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color_white8);
+    cpu_interrupts_restore(interrupt_flags);
 }
 
 
