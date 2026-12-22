@@ -32,7 +32,7 @@ struct scheduler_module {
     tasks_list tasks;
     uint64_t tasks_counter;
     uint64_t current_pid;
-    void *idle_context;
+    void *idle_frame;
     bool block_untrusted;
 } scheduler_module;
 
@@ -69,7 +69,7 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
     }
 
     if (scheduler_module.current_pid == 0) {
-        scheduler_module.idle_context = interrupted;
+        scheduler_module.idle_frame = interrupted;
     }
     else {
         struct task *current = NULL;
@@ -84,7 +84,8 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
             PANIC(scheduler_module_vtable.base.name, "Current task not found");
         }
 
-        task_context_save(current->context, interrupted);
+        current->frame = interrupted;
+        task_save_fpu(current);
         current->state = current->exit_code_passed ? task_state_done : task_state_interrupted;
     }
 
@@ -122,7 +123,7 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
 
     if (next == NULL) {
         scheduler_module.current_pid = 0;
-        *args->next_context = scheduler_module.idle_context;
+        *args->next_context = scheduler_module.idle_frame;
         *args->next_context_is_initial = false;
         return;
     }
@@ -130,11 +131,12 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
     const bool initial = next->state == task_state_created;
     next->state = task_state_running;
     scheduler_module.current_pid = next->pid;
+    task_restore_fpu(next);
     *args->next_context_is_initial = initial;
     if (initial) {
         LOG(INFO, "Scheduler module starting task: pid=%llu", next->pid);
     }
-    *args->next_context = task_context_prepare_resume(next->context, initial);
+    *args->next_context = next->frame;
 }
 
 
