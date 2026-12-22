@@ -14,7 +14,7 @@ enum elf_status {
 
 struct elf_allocator {
     void *(*allocate)(uint64_t size);
-    bool (*free)(void *memory, uint64_t size);
+    void (*free)(void *memory, uint64_t size);
 };
 
 struct elf_image {
@@ -35,6 +35,6 @@ struct elf_image {
 
 enum elf_status elf_image_create(struct elf_image *image, const void *data, uint64_t size, uint64_t alignment, struct elf_allocator allocator);
 void elf_image_run(const struct elf_image *image, const void *args);
-bool elf_image_destroy(struct elf_image *image);
+void elf_image_destroy(struct elf_image *image);
 
 #endif //LIBELF_ELF_H

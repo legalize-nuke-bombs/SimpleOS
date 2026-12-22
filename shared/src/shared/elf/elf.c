@@ -381,15 +381,12 @@ void elf_image_run(const struct elf_image *image, const void *args) {
     entry(args);
 }
 
-bool elf_image_destroy(struct elf_image *image) {
+void elf_image_destroy(struct elf_image *image) {
     if (image == NULL || image->memory == NULL || image->allocator.free == NULL) {
-        return false;
+        return;
     }
 
     const uint64_t memory_size = image->max_vaddr - image->min_vaddr;
-    if (!image->allocator.free(image->memory, memory_size)) {
-        return false;
-    }
+    image->allocator.free(image->memory, memory_size);
     *image = (struct elf_image){0};
-    return true;
 }

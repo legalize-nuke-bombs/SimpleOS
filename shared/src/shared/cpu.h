@@ -19,7 +19,7 @@ uint64_t cpu_interrupts_save();
 void cpu_interrupts_restore(uint64_t flags);
 
 void cpu_hlt();
-void cpu_hard_hlt();
+_Noreturn void cpu_hard_hlt();
 
 void cpu_div0();
 

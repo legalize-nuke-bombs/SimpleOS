@@ -61,33 +61,28 @@ static void scheduler_module_on_destroy() {
 }
 
 
-static void scheduler_module_handle_tick(void *listener, void *context) {
-    const struct timer_callback_args *args = context;
-    void *interrupted = args->interrupted_context;
-    if (interrupted == NULL) {
-        PANIC(scheduler_module_vtable.base.name, "Timer tick has no interrupted context");
-    }
-
+static void scheduler_module_save_current(void *interrupted_frame) {
     if (scheduler_module.current_pid == 0) {
-        scheduler_module.idle_frame = interrupted;
-    }
-    else {
-        struct task *current = NULL;
-        for (uint64_t i = 0; i < tasks_list_count(&scheduler_module.tasks); i++) {
-            struct task *task = tasks_list_get(&scheduler_module.tasks, i);
-            if (task->pid == scheduler_module.current_pid) {
-                current = task;
-                break;
-            }
-        }
-        if (current == NULL) {
-            PANIC(scheduler_module_vtable.base.name, "Current task not found");
-        }
-
-        task_save_state(current, interrupted);
-        current->state = current->exit_code_passed ? task_state_done : task_state_interrupted;
+        scheduler_module.idle_frame = interrupted_frame;
+        return;
     }
 
+    struct task *current = NULL;
+    for (uint64_t i = 0; i < tasks_list_count(&scheduler_module.tasks); i++) {
+        struct task *task = tasks_list_get(&scheduler_module.tasks, i);
+        if (task->pid == scheduler_module.current_pid) {
+            current = task;
+            break;
+        }
+    }
+    if (current == NULL) {
+        PANIC(scheduler_module_vtable.base.name, "Current task not found");
+    }
+
+    task_save_state(current, interrupted_frame);
+    current->state = current->exit_code_passed ? task_state_done : task_state_interrupted;
+}
+static void scheduler_module_reap_done() {
     for (uint64_t i = 0; i < tasks_list_count(&scheduler_module.tasks);) {
         struct task *task = tasks_list_get(&scheduler_module.tasks, i);
         if (task->state != task_state_done || task->pid == scheduler_module.current_pid) {
@@ -100,7 +95,8 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
         tasks_list_set(&scheduler_module.tasks, i, *tasks_list_back(&scheduler_module.tasks));
         tasks_list_pop_back(&scheduler_module.tasks);
     }
-
+}
+static struct task *scheduler_module_find_next() {
     uint64_t current_index = tasks_list_count(&scheduler_module.tasks);
     for (uint64_t i = 0; i < tasks_list_count(&scheduler_module.tasks); i++) {
         if (tasks_list_get(&scheduler_module.tasks, i)->pid == scheduler_module.current_pid) {
@@ -110,37 +106,52 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
     }
 
     const uint64_t tasks_num = tasks_list_count(&scheduler_module.tasks);
-    struct task *next = NULL;
     for (uint64_t offset = 0; offset < tasks_num; offset++) {
         const uint64_t index = current_index < tasks_num ? (current_index + 1 + offset) % tasks_num : offset;
         struct task *task = tasks_list_get(&scheduler_module.tasks, index);
         if (task->state == task_state_created || task->state == task_state_interrupted) {
-            next = task;
-            break;
+            return task;
         }
     }
-
+    return NULL;
+}
+static void scheduler_module_resume_next(struct task *next, const struct timer_callback_args *args) {
     if (next == NULL) {
         scheduler_module.current_pid = 0;
-        *args->next_context = scheduler_module.idle_frame;
-        *args->next_context_is_initial = false;
+        *args->next_frame = scheduler_module.idle_frame;
+        *args->next_frame_is_initial = false;
         return;
     }
 
     const bool initial = next->state == task_state_created;
     next->state = task_state_running;
     scheduler_module.current_pid = next->pid;
-    *args->next_context_is_initial = initial;
+    *args->next_frame_is_initial = initial;
     if (initial) {
         LOG(INFO, "Scheduler module starting task: pid=%llu", next->pid);
     }
-    *args->next_context = task_prepare_resume(next);
+    *args->next_frame = task_prepare_resume(next);
 }
 
 
-static bool scheduler_module_elf_free(void *memory, const uint64_t size) {
+static void scheduler_module_handle_tick(void *listener, void *context) {
+    const struct timer_callback_args *args = context;
+    if (args->interrupted_frame == NULL) {
+        PANIC(scheduler_module_vtable.base.name, "Timer tick has no interrupted frame");
+    }
+
+    scheduler_module_save_current(args->interrupted_frame);
+    scheduler_module_reap_done();
+    struct task *next = scheduler_module_find_next();
+    scheduler_module_resume_next(next, args);
+}
+
+
+static void* scheduler_module_elf_allocate(const uint64_t size) {
+    return heap_module_allocate(size);
+}
+static void scheduler_module_elf_free(void *memory, const uint64_t size) {
     heap_module_free(memory);
-    return true;
 }
 
 
@@ -160,7 +171,7 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
     }
 
     const struct elf_allocator allocator = {
-        .allocate = heap_module_allocate,
+        .allocate = scheduler_module_elf_allocate,
         .free = scheduler_module_elf_free,
     };
     struct elf_image image;

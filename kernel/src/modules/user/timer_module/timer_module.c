@@ -40,9 +40,9 @@ static void timer_module_handle_pit(void *listener, void *context) {
     const struct pic_timer_callback_args *cnt = context;
     struct timer_callback_args args = {
         .nanoseconds = cnt->nanoseconds,
-        .interrupted_context = cnt->interrupted_context,
-        .next_context = cnt->next_context,
-        .next_context_is_initial = cnt->next_context_is_initial,
+        .interrupted_frame = cnt->interrupted_frame,
+        .next_frame = cnt->next_frame,
+        .next_frame_is_initial = cnt->next_frame_is_initial,
     };
     saction_invoke(&timer_module.on_tick, &args);
 }

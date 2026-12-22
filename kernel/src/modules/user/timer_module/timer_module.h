@@ -13,9 +13,9 @@ extern struct timer_module timer_module;
 
 struct timer_callback_args {
     uint64_t nanoseconds;
-    void *interrupted_context;
-    void **next_context;
-    bool *next_context_is_initial;
+    void *interrupted_frame;
+    void **next_frame;
+    bool *next_frame_is_initial;
 };
 bool timer_module_subscribe(void *listener, void (*f)(void *listener, void *context));
 bool timer_module_unsubscribe(void *listener);
