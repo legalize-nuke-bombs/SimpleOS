@@ -32,6 +32,9 @@ int main(const int argc, char** argv) {
 
     state.api->console_print(state.pid, tab, buffer, color_white32);
     state.api->console_flush(state.pid, tab);
+
+    while (true) {}
+
     state.api->display_release_tab(state.pid, tab);
     return 0;
 }
