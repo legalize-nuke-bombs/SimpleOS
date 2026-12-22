@@ -84,8 +84,7 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
             PANIC(scheduler_module_vtable.base.name, "Current task not found");
         }
 
-        current->frame = interrupted;
-        task_save_fpu(current);
+        task_save_state(current, interrupted);
         current->state = current->exit_code_passed ? task_state_done : task_state_interrupted;
     }
 
@@ -131,12 +130,11 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
     const bool initial = next->state == task_state_created;
     next->state = task_state_running;
     scheduler_module.current_pid = next->pid;
-    task_restore_fpu(next);
     *args->next_context_is_initial = initial;
     if (initial) {
         LOG(INFO, "Scheduler module starting task: pid=%llu", next->pid);
     }
-    *args->next_context = next->frame;
+    *args->next_context = task_prepare_resume(next);
 }
 
 

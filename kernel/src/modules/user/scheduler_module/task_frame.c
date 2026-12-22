@@ -59,7 +59,7 @@ _Static_assert(task_frame_return_address * sizeof(uint64_t) == 144, "Invalid tas
 _Static_assert(sizeof(struct task_start_args) % TASK_STACK_ALIGNMENT == 0, "Invalid task start arguments size");
 
 
-static void frame_write(void *frame, const struct task_register_values *values) {
+static void task_frame_write(void *frame, const struct task_register_values *values) {
     uint64_t *slots = frame;
     slots[task_frame_r15] = values->r15;
     slots[task_frame_r14] = values->r14;
@@ -110,6 +110,6 @@ void *task_frame_create(void *stack, const uint64_t stack_size, const uint64_t e
         .return_address = return_address,
     };
     memcpy((void*)start_args_address, start_args, sizeof(*start_args));
-    frame_write(frame, &values);
+    task_frame_write(frame, &values);
     return frame;
 }
