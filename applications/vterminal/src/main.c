@@ -28,7 +28,7 @@ int main(const int argc, char** argv) {
     const char* os_name = state.api->os_name();
     const char* os_version = state.api->os_version();
     char buffer[1024];
-    snprintf(buffer, sizeof(buffer), "%s %s tty%llu\n\n", os_name, os_version, (unsigned long long)tab);
+    snprintf(buffer, sizeof(buffer), "%s %s tty%llu\n\n", os_name, os_version, (unsigned long long)(tab + 1));
 
     state.api->console_print(state.pid, tab, buffer, color_white32);
     state.api->console_flush(state.pid, tab);
