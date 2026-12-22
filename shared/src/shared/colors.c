@@ -2,7 +2,7 @@
 // Created by nikita on 08.12.2026.
 //
 
-#include "shared/colors.h"
+#include "colors.h"
 
 
 const uint32_t color_black32 = 0x00000000;

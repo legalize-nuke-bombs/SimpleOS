@@ -2,7 +2,7 @@
 // Created by nikita on 10.12.2026.
 //
 
-#include "shared/memory.h"
+#include "memory.h"
 
 static void *memset8_raw(void *output, const uint8_t u8, uint64_t len) {
     void *ret = output;

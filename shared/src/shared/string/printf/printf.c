@@ -33,7 +33,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "shared/string/printf/printf.h"
+#include "printf.h"
 
 
 #define PRINTF_DISABLE_SUPPORT_FLOAT 1

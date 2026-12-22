@@ -2,9 +2,9 @@
 // Created by nikita on 06.12.2026.
 //
 
-#include "shared/string.h"
-#include "shared/memory.h"
-#include "shared/limits.h"
+#include "string.h"
+#include "memory.h"
+#include "limits.h"
 #include <stdarg.h>
 
 uint64_t strlen(const char* input) {
