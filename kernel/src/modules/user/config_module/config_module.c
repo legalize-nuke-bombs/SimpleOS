@@ -122,6 +122,31 @@ setting_status config_module_get_bool(const char* key, const bool fallback, bool
 }
 
 
+setting_status config_module_get_u64(const char* key, const uint64_t fallback, uint64_t *output) {
+    const char** p = settings_get_ptr(&config_module.settings, &key);
+    if (p == NULL) {
+        *output = fallback;
+        return setting_status_not_found;
+    }
+
+    const char *value = *p;
+    while (is_space(*value)) value++;
+    if (*value == '-') {
+        *output = fallback;
+        return setting_status_type_error;
+    }
+
+    char *end = NULL;
+    const uint64_t number = strtoull(value, &end, 10);
+    if (end == value || *end != '\0') {
+        *output = fallback;
+        return setting_status_type_error;
+    }
+    *output = number;
+    return setting_status_ok;
+}
+
+
 setting_status config_module_get_string(const char* key, const char* fallback, const char **output) {
     const char** p = settings_get_ptr(&config_module.settings, &key);
     if (p == NULL) {

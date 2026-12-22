@@ -18,6 +18,8 @@ typedef enum {
 
 setting_status config_module_get_bool(const char* key, bool fallback, bool *output);
 
+setting_status config_module_get_u64(const char* key, uint64_t fallback, uint64_t *output);
+
 setting_status config_module_get_string(const char* key, const char* fallback, const char **output);
 
 #endif //SIMPLEOS_CONFIG_MODULE_H
