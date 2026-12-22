@@ -129,9 +129,14 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
         return;
     }
 
-    LOG(INFO, "Scheduler module registered task name=%s pid=%llu trusted=%s args_num=%llu", name, pid, integrity_result.trusted ? integrity_result.trusted_name : "untrusted", args_num);
+    if (!task_create(tasks_list_back(&scheduler_module.tasks), pid, name, image, integrity_result, args_num, args)) {
+        LOG(WARN, "Scheduler module failed to create task %s: out of memory", name);
+        tasks_list_pop_back(&scheduler_module.tasks);
+        elf_image_destroy(&image);
+        return;
+    }
 
-    task_create(tasks_list_back(&scheduler_module.tasks), pid, name, image, integrity_result, args_num, args);
+    LOG(INFO, "Scheduler module registered task name=%s pid=%llu trusted=%s args_num=%llu", name, pid, integrity_result.trusted ? integrity_result.trusted_name : "untrusted", args_num);
     scheduler_module.tasks_counter++;
 }
 
