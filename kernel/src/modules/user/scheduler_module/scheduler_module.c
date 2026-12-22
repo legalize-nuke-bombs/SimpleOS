@@ -8,7 +8,8 @@
 #include "modules/core/panic_module/panic_module.h"
 #include "task.h"
 #include "modules/user/heap_module/heap_module.h"
-#include <shared/tlist.h>
+#include <shared/tdict.h>
+#include <shared/hash.h>
 #include "modules/user/integrity_module/integrity_module.h"
 #include "modules/core/api_module/api_module.h"
 #include "modules/user/config_module/config_module.h"
@@ -16,7 +17,13 @@
 #include <shared/cpu.h>
 
 
-TLIST_DEFINE(tasks_list, struct task, MALLOC, FREE)
+static uint64_t tasks_hash_fn(const uint64_t *key) {
+    return hash_u64(*key);
+}
+static bool tasks_equals_fn(const uint64_t *a, const uint64_t *b) {
+    return *a == *b;
+}
+DEFINE_TDICT(tasks, uint64_t, struct task, tasks_hash_fn, tasks_equals_fn, heap_module_allocate, heap_module_free);
 
 
 static void scheduler_module_on_create();
@@ -29,7 +36,7 @@ const struct user_module_vtable scheduler_module_vtable = {
 };
 struct scheduler_module {
     struct user_module base;
-    tasks_list tasks;
+    tasks tasks;
     uint64_t tasks_counter;
     uint64_t current_pid;
     void *idle_frame;
@@ -48,7 +55,7 @@ static void scheduler_module_resume_next(struct task *next, const struct timer_c
 
 
 static void scheduler_module_on_create() {
-    tasks_list_create(&scheduler_module.tasks);
+    tasks_create(&scheduler_module.tasks);
     if (config_module_get_bool("block_untrusted", false, &scheduler_module.block_untrusted) != setting_status_ok) {
         LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
     }
@@ -59,11 +66,13 @@ static void scheduler_module_on_create() {
 static void scheduler_module_on_destroy() {
     timer_module_unsubscribe(&scheduler_module);
     scheduler_module_set_api(false);
-    for (uint64_t i = 0; i < tasks_list_count(&scheduler_module.tasks); i++) {
-        struct task *task = tasks_list_get(&scheduler_module.tasks, i);
-        task_destroy(task);
+    for (uint64_t i = 0; i < scheduler_module.tasks.used; i++) {
+        tasks_entry *entry = &scheduler_module.tasks.entries[i];
+        if (entry->occupied) {
+            task_destroy(&entry->value);
+        }
     }
-    tasks_list_destroy(&scheduler_module.tasks);
+    tasks_destroy(&scheduler_module.tasks);
 }
 
 
@@ -93,15 +102,16 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
         goto done;
     }
 
-    if (!tasks_list_add(&scheduler_module.tasks, (struct task){0})) {
+    if (!tasks_try_add(&scheduler_module.tasks, &pid, (struct task){0})) {
         LOG(WARN, "Scheduler module failed to register task %s: out of memory", name);
         elf_image_destroy(&image);
         goto done;
     }
 
-    if (!task_create(tasks_list_back(&scheduler_module.tasks), pid, name, image, integrity_result, args_num, args)) {
+    struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
+    if (!task_create(task, pid, name, image, integrity_result, args_num, args)) {
         LOG(WARN, "Scheduler module failed to create task %s: out of memory", name);
-        tasks_list_pop_back(&scheduler_module.tasks);
+        tasks_remove(&scheduler_module.tasks, &pid);
         elf_image_destroy(&image);
         goto done;
     }
@@ -133,14 +143,7 @@ static void scheduler_module_save_current(void *interrupted_frame) {
         return;
     }
 
-    struct task *current = NULL;
-    for (uint64_t i = 0; i < tasks_list_count(&scheduler_module.tasks); i++) {
-        struct task *task = tasks_list_get(&scheduler_module.tasks, i);
-        if (task->pid == scheduler_module.current_pid) {
-            current = task;
-            break;
-        }
-    }
+    struct task *current = tasks_get_ptr(&scheduler_module.tasks, &scheduler_module.current_pid);
     if (current == NULL) {
         PANIC(scheduler_module_vtable.base.name, "Current task not found");
     }
@@ -149,34 +152,37 @@ static void scheduler_module_save_current(void *interrupted_frame) {
     current->state = current->exit_code_passed ? task_state_done : task_state_interrupted;
 }
 static void scheduler_module_reap_done() {
-    for (uint64_t i = 0; i < tasks_list_count(&scheduler_module.tasks);) {
-        struct task *task = tasks_list_get(&scheduler_module.tasks, i);
-        if (task->state != task_state_done || task->pid == scheduler_module.current_pid) {
-            i++;
+    for (uint64_t i = 0; i < scheduler_module.tasks.used; i++) {
+        tasks_entry *entry = &scheduler_module.tasks.entries[i];
+        if (!entry->occupied || entry->value.state != task_state_done || entry->value.pid == scheduler_module.current_pid) {
             continue;
         }
 
+        struct task *task = &entry->value;
         LOG(INFO, "Scheduler module finished task pid=%llu with exit code %llu", task->pid, task->exit_code);
+        const uint64_t pid = task->pid;
         task_destroy(task);
-        tasks_list_set(&scheduler_module.tasks, i, *tasks_list_back(&scheduler_module.tasks));
-        tasks_list_pop_back(&scheduler_module.tasks);
+        tasks_remove(&scheduler_module.tasks, &pid);
     }
 }
 static struct task *scheduler_module_find_next() {
-    uint64_t current_index = tasks_list_count(&scheduler_module.tasks);
-    for (uint64_t i = 0; i < tasks_list_count(&scheduler_module.tasks); i++) {
-        if (tasks_list_get(&scheduler_module.tasks, i)->pid == scheduler_module.current_pid) {
-            current_index = i;
-            break;
+    uint64_t start = 0;
+    if (scheduler_module.current_pid != 0) {
+        const int32_t current = tasks_find_position(&scheduler_module.tasks, &scheduler_module.current_pid);
+        if (current != TDICT_NONE) {
+            start = (uint64_t)current + 1;
         }
     }
 
-    const uint64_t tasks_num = tasks_list_count(&scheduler_module.tasks);
-    for (uint64_t offset = 0; offset < tasks_num; offset++) {
-        const uint64_t index = current_index < tasks_num ? (current_index + 1 + offset) % tasks_num : offset;
-        struct task *task = tasks_list_get(&scheduler_module.tasks, index);
-        if (task->state == task_state_created || task->state == task_state_interrupted) {
-            return task;
+    const uint64_t used = scheduler_module.tasks.used;
+    for (uint64_t offset = 0; offset < used; offset++) {
+        const uint64_t position = (start + offset) % used;
+        tasks_entry *entry = &scheduler_module.tasks.entries[position];
+        if (!entry->occupied) {
+            continue;
+        }
+        if (entry->value.state == task_state_created || entry->value.state == task_state_interrupted) {
+            return &entry->value;
         }
     }
     return NULL;
@@ -210,14 +216,10 @@ static void scheduler_module_elf_free(void *memory, const uint64_t size) {
 
 static API void scheduler_module_api_exit(const uint64_t pid, const int64_t code) {
     const uint64_t interrupt_flags = cpu_interrupts_save();
-    for (uint64_t i = 0; i < tasks_list_count(&scheduler_module.tasks); i++) {
-        struct task *task = tasks_list_get(&scheduler_module.tasks, i);
-        if (task->pid != pid || task->exit_code_passed) {
-            continue;
-        }
+    struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
+    if (task != NULL && !task->exit_code_passed) {
         task->exit_code = code;
         task->exit_code_passed = true;
-        break;
     }
     cpu_interrupts_restore(interrupt_flags);
 }

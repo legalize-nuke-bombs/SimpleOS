@@ -5,6 +5,7 @@
 #include "../src/shared/limits.h"
 #include "../src/shared/algorithms.h"
 #include "../src/shared/colors.h"
+#include "../src/shared/hash.h"
 #include "../src/shared/cpu.h"
 #include "../src/shared/ini.h"
 #include "../src/shared/math.h"

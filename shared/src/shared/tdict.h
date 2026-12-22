@@ -162,10 +162,14 @@ static inline bool NAME##_try_add(NAME *this, const KEY_T *key, VAL_T value) { \
     return true; \
 } \
 \
-static inline VAL_T* NAME##_get_ptr(const NAME *this, const KEY_T *key) { \
+static inline int32_t NAME##_find_position(const NAME *this, const KEY_T *key) { \
     const int32_t slot = NAME##_find_slot(this, key, HASH_FN(key)); \
-    if (slot == TDICT_NONE) return NULL; \
-    return &this->entries[this->index[slot]].value; \
+    return slot == TDICT_NONE ? TDICT_NONE : (int32_t)this->index[slot]; \
+} \
+\
+static inline VAL_T* NAME##_get_ptr(const NAME *this, const KEY_T *key) { \
+    const int32_t position = NAME##_find_position(this, key); \
+    return position == TDICT_NONE ? NULL : &this->entries[position].value; \
 } \
 \
 static inline bool NAME##_remove(NAME *this, const KEY_T *key) { \
