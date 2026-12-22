@@ -4,9 +4,9 @@
 #include "modules/core/api_module/api_module.h"
 #include <shared/string.h>
 #include <shared/memory.h>
+#include <shared/cpu.h>
 
 #define TASK_STACK_SIZE (64 * 1024)
-#define TASK_FPU_STATE_SIZE 512
 #define TASK_FPU_MXCSR_OFFSET 24
 
 __attribute__((naked)) static void task_return() {
@@ -48,7 +48,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
 
     const uint64_t fpu_state_address = ((uint64_t)stack + TASK_STACK_ALIGNMENT - 1) / TASK_STACK_ALIGNMENT * TASK_STACK_ALIGNMENT;
     void *fpu_state = (void*)fpu_state_address;
-    memset(fpu_state, 0, TASK_FPU_STATE_SIZE);
+    memset(fpu_state, 0, CPU_FPU_STATE_SIZE);
     *(uint16_t*)fpu_state = 0x037F;
     *(uint32_t*)((uint8_t*)fpu_state + TASK_FPU_MXCSR_OFFSET) = 0x1F80;
 
@@ -61,7 +61,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .args = (const char**)copied_args,
     };
     const uint64_t entry = (uint64_t)(image.memory + (image.entry - image.min_vaddr));
-    void *frame_stack = (void*)(fpu_state_address + TASK_FPU_STATE_SIZE);
+    void *frame_stack = (void*)(fpu_state_address + CPU_FPU_STATE_SIZE);
     const uint64_t frame_stack_size = TASK_STACK_SIZE - ((uint64_t)frame_stack - (uint64_t)stack);
     void *frame = task_frame_create(frame_stack, frame_stack_size, entry, (uint64_t)task_return, &start_args);
     if (frame == NULL) {
@@ -127,9 +127,11 @@ void task_destroy(struct task *this) {
     elf_image_destroy(&this->image);
 }
 
-void task_save_fpu(struct task *this) {
-    __asm__ volatile("fxsave64 %0" : "=m"(*(uint8_t (*)[TASK_FPU_STATE_SIZE])this->fpu_state) : : "memory");
+void task_save_state(struct task *this, void *interrupted_frame) {
+    this->frame = interrupted_frame;
+    cpu_fpu_save(this->fpu_state);
 }
-void task_restore_fpu(struct task *this) {
-    __asm__ volatile("fxrstor64 %0" : : "m"(*(uint8_t (*)[TASK_FPU_STATE_SIZE])this->fpu_state) : "memory");
+void *task_prepare_resume(struct task *this) {
+    cpu_fpu_restore(this->fpu_state);
+    return this->frame;
 }

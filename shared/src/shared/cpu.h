@@ -25,6 +25,11 @@ void cpu_div0();
 
 void cpu_pause();
 
+#define CPU_FPU_STATE_SIZE 512
+// The buffer must be aligned to 16 bytes.
+void cpu_fpu_save(void *state);
+void cpu_fpu_restore(const void *state);
+
 void cpu_rdtscp(uint64_t *output, uint32_t *aux);
 
 bool cpu_rdseed(uint64_t *output);

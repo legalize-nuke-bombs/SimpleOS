@@ -66,6 +66,16 @@ void cpu_pause() {
 }
 
 
+void cpu_fpu_save(void *state) {
+    if (state == NULL) return;
+    __asm__ volatile("fxsave64 %0" : "=m"(*(uint8_t (*)[CPU_FPU_STATE_SIZE])state) : : "memory");
+}
+void cpu_fpu_restore(const void *state) {
+    if (state == NULL) return;
+    __asm__ volatile("fxrstor64 %0" : : "m"(*(const uint8_t (*)[CPU_FPU_STATE_SIZE])state) : "memory");
+}
+
+
 void cpu_rdtscp(uint64_t *output, uint32_t *aux) {
     if (output == NULL) return;
     uint32_t lo, hi, ecx;
