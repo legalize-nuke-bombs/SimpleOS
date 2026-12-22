@@ -369,7 +369,7 @@ static __attribute__((noinline)) void *interruption_handler_handle(const enum in
 
 INTERRUPTION_VECTORS(INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE, INTERRUPTION_HANDLER_DEFINE_ERROR_CODE)
 
-// IRQ0 can return through a different saved ring0 context. Keep this layout synchronized with task_context.
+// IRQ0 preserves the raw frame consumed by task_context.c.
 __attribute__((naked, sysv_abi)) static void interruption_handler_handle_32() {
     __asm__ volatile(
         "cld;"
