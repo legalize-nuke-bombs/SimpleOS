@@ -3,9 +3,9 @@
 //
 
 
-#include "shared/saction.h"
+#include "saction.h"
 
-#include "shared/memory.h"
+#include "memory.h"
 
 
 void saction_create(struct saction *this) {

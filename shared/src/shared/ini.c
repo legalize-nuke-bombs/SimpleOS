@@ -1,5 +1,5 @@
-#include "shared/ini.h"
-#include "shared/string.h"
+#include "ini.h"
+#include "string.h"
 
 #define INI_MAX_SECTION 512
 #define INI_MAX_KEY     512

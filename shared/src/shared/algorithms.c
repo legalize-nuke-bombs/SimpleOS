@@ -3,8 +3,8 @@
 //
 
 
-#include "shared/algorithms.h"
-#include "shared/memory.h"
+#include "algorithms.h"
+#include "memory.h"
 
 
 static void qsort_swap(void *a, void *b, const uint64_t element_size) {
