@@ -39,7 +39,9 @@ static void timer_module_on_destroy() {
 static void timer_module_handle_pit(void *listener, void *context) {
     const struct pic_timer_callback_args *cnt = context;
     struct timer_callback_args args = {
-        .nanoseconds = cnt->nanoseconds
+        .nanoseconds = cnt->nanoseconds,
+        .interrupted_context = cnt->interrupted_context,
+        .next_context = cnt->next_context,
     };
     saction_invoke(&timer_module.on_tick, &args);
 }
