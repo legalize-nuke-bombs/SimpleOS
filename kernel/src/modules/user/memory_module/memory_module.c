@@ -13,6 +13,7 @@
 #include "core/engine_boot_context.h"
 #include "modules/core/api_module/api_module.h"
 #include <shared/memory.h>
+#include <shared/cpu.h>
 
 
 #define USABLE_REGIONS_MAX_NUM (1024)
@@ -106,8 +107,10 @@ static void memory_module_parse_memory_map() {
 
 
 void* memory_module_allocate_pages(const uint64_t pages_num, bool wipe) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    void *result = NULL;
     if (memory_module.uregions_num == 0 || pages_num == 0) {
-        return NULL;
+        goto done;
     }
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
         const page_region *region = &memory_module.uregions[i];
@@ -120,13 +123,19 @@ void* memory_module_allocate_pages(const uint64_t pages_num, bool wipe) {
         if (wipe) {
             memset(ptr, 0, size);
         }
-        return ptr;
+        result = ptr;
+        break;
     }
-    return NULL;
+
+done:
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 bool memory_module_free_pages(void *ptr) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    bool result = false;
     if (memory_module.uregions_num == 0 || ptr == NULL) {
-        return false;
+        goto done;
     }
 
     const uint64_t addr = (uint64_t)ptr;
@@ -140,12 +149,16 @@ bool memory_module_free_pages(void *ptr) {
 
         const uint64_t allocated_pages = page_region_allocated_size(region, ptr) / MPAGE_SIZE;
         if (allocated_pages == 0 || !page_region_free_pages(region, ptr, allocated_pages)) {
-            return false;
+            goto done;
         }
         memory_module.released_pages += allocated_pages;
-        return true;
+        result = true;
+        break;
     }
-    return false;
+
+done:
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 
 

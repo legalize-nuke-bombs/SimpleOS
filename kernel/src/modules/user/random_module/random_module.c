@@ -69,17 +69,21 @@ static void random_module_on_destroy() {
 
 
 static void random_module_handle_timer(void *listener, void *context) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct timer_callback_args *cnt = context;
     random_module.reseed_prepare_timer += cnt->nanoseconds;
     if (random_module.reseed_prepare_timer < RESEED_PREPARE_INTERVAL) {
-        return;
+        goto done;
     }
     random_module.reseed_prepare_timer -= RESEED_PREPARE_INTERVAL;
     if (jitter_is_ready(&random_module.jitter)) {
         random_module_reseed();
-        return;
+        goto done;
     }
     jitter_prepare(&random_module.jitter, JITTER_PREPARE_SAMPLES);
+
+done:
+    cpu_interrupts_restore(interrupt_flags);
 }
 
 
@@ -87,9 +91,9 @@ static void random_module_handle_timer(void *listener, void *context) {
 
 
 void random_module_next(uint8_t *output, const uint64_t len) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
     if (!random_module.ready) {
         PANIC(random_module_vtable.base.name, "Random is not ready");
-        return;
     }
 
     random_module.counter = crypto_chacha20_djb(
@@ -113,6 +117,7 @@ void random_module_next(uint8_t *output, const uint64_t len) {
 
     memcpy(&random_module.key, &next_key, sizeof(next_key));
     memset(&next_key, 0, sizeof(next_key));
+    cpu_interrupts_restore(interrupt_flags);
 }
 
 

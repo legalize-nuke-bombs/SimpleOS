@@ -12,6 +12,7 @@
 #include "modules/core/api_module/api_module.h"
 #include "core/engine.h"
 #include "core/engine_boot_context.h"
+#include <shared/cpu.h>
 
 
 TLIST_DEFINE(fs_list, filesystem*, MALLOC, FREE);
@@ -53,29 +54,50 @@ static void disk_module_on_destroy() {
 }
 
 file* disk_module_file_open(const char *path, const file_mode mode) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    file *result = NULL;
     disk_path parsed;
     if (!disk_path_parse(path, &parsed) || parsed.disk >= fs_list_count(&disk_module.fss)) {
-        return NULL;
+        goto done;
     }
     filesystem* fs = *fs_list_get(&disk_module.fss, parsed.disk);
-    return filesystem_file_open(fs, parsed.path, mode);
+    result = filesystem_file_open(fs, parsed.path, mode);
+
+done:
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 bool disk_module_file_close(file *file) {
-    return filesystem_file_close(file);
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const bool result = filesystem_file_close(file);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 
 uint64_t disk_module_file_size(file *file) {
-    return filesystem_file_size(file);
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const uint64_t result = filesystem_file_size(file);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 
 uint64_t disk_module_file_read(file *file, const uint64_t size, void *buffer) {
-    return filesystem_file_read(file, size, buffer);
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const uint64_t result = filesystem_file_read(file, size, buffer);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 int64_t disk_module_file_seek(file *file, const int64_t offset, const file_seek_origin origin) {
-    return filesystem_file_seek(file, offset, origin);
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const int64_t result = filesystem_file_seek(file, offset, origin);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 const void* disk_module_file_direct_read(file *file) {
-    return filesystem_file_direct_read(file);
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const void *result = filesystem_file_direct_read(file);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 
 

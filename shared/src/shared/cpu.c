@@ -30,7 +30,7 @@ void cpu_sti() {
     __asm__ volatile ("sti");
 }
 
-uint64_t cpu_interrupts_save() {
+uint64_t cpu_interrupts_disable() {
     uint64_t flags;
     __asm__ volatile("pushfq; pop %0" : "=r"(flags));
     cpu_cli();

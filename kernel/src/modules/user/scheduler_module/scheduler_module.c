@@ -77,7 +77,7 @@ static void scheduler_module_on_destroy() {
 
 
 void scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const bool block_untrusted, const uint64_t args_num, const char **args) {
-    const uint64_t interrupt_flags = cpu_interrupts_save();
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
     if (name == NULL) {
         name = "(null)";
     }
@@ -215,7 +215,7 @@ static void scheduler_module_elf_free(void *memory, const uint64_t size) {
 
 
 static API void scheduler_module_api_exit(const uint64_t pid, const int64_t code) {
-    const uint64_t interrupt_flags = cpu_interrupts_save();
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
     if (task != NULL && !task->exit_code_passed) {
         task->exit_code = code;
