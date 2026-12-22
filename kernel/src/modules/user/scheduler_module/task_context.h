@@ -23,8 +23,10 @@ struct task_context {
     uint64_t rip;
     uint64_t cs;
     uint64_t rflags;
+    // Used only by the synthetic first entry; IRQ0 does not write this field.
+    uint64_t return_address;
 };
 
-struct task_context *task_context_initialize(void *stack, uint64_t stack_size, uint64_t entry, uint64_t return_address, const void *args, uint64_t args_size);
+struct task_context *task_context_create(void *stack, uint64_t stack_size, uint64_t entry, uint64_t return_address, const void *args, uint64_t args_size);
 
 #endif //SIMPLEOS_TASK_CONTEXT_H
