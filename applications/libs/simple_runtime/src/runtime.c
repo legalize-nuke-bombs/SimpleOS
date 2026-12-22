@@ -17,7 +17,11 @@ void _start(const struct task_start_args *args)
 
     state.api = args->api;
     state.pid = args->pid;
-    main();
+
+    int exit_code = main();
+
     files_close_all();
     memory_release_all();
+
+    state.api->exit(state.pid, exit_code);
 }

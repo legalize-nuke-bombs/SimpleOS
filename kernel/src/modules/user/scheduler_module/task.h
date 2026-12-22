@@ -16,6 +16,7 @@ struct task {
     struct elf_image image;
     enum task_state state;
     struct integrity_result integrity_result;
+    int64_t exit_code; bool exit_code_passed;
 };
 
 void task_create(struct task *this, uint64_t pid, const char* name, struct elf_image image, struct integrity_result integrity_result);
