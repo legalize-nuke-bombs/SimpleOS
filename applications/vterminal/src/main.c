@@ -4,22 +4,34 @@
 
 #include <simple_runtime.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 
-static const uint64_t TAB = 0;
 static const uint32_t color_white32 = 0xFFFFFFFF;
 
 
-int main() {
-    if (!state.api->display_book_tab(state.pid, TAB)) {
+int main(const int argc, char** argv) {
+    if (argc < 1 || argv[0] == NULL) {
         return 1;
     }
+
+    char* end = NULL;
+    const uint64_t tab = strtoull(argv[0], &end, 10);
+    if (end == argv[0] || *end != '\0') {
+        return 1;
+    }
+
+    if (!state.api->display_book_tab(state.pid, tab)) {
+        return 1;
+    }
+
     const char* os_name = state.api->os_name();
     const char* os_version = state.api->os_version();
     char buffer[1024];
-    snprintf(buffer, sizeof(buffer), "%s %s tty%llu\n\n", os_name, os_version, (unsigned long long)TAB);
-    state.api->console_print(state.pid, TAB, buffer, color_white32);
-    state.api->console_flush(state.pid, TAB);
-    state.api->display_release_tab(state.pid, TAB);
+    snprintf(buffer, sizeof(buffer), "%s %s tty%llu\n\n", os_name, os_version, (unsigned long long)tab);
+
+    state.api->console_print(state.pid, tab, buffer, color_white32);
+    state.api->console_flush(state.pid, tab);
+    state.api->display_release_tab(state.pid, tab);
     return 0;
 }
