@@ -11,6 +11,9 @@
 #define API __attribute__((sysv_abi))
 
 typedef struct {
+    const char* (*os_name)() API;
+    const char* (*os_version)() API;
+
     void (*exit)(uint64_t pid, int64_t code) API;
 
     bool (*display_book_tab)(uint64_t pid, uint64_t tab) API;
