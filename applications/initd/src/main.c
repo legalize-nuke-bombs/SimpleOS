@@ -65,7 +65,7 @@ int main() {
         return 1;
     }
 
-    state.api->start_task(state.pid, "window_manager",window_manager, window_manager_size, false, 0, NULL);
+    state.api->execute(state.pid, "window_manager",window_manager, window_manager_size, false, 0, NULL);
 
     char arg[32];
     char* args[1];
@@ -75,7 +75,7 @@ int main() {
             continue;
         }
         snprintf(args[0], sizeof(arg), "%llu", (unsigned long long)i);
-        state.api->start_task(state.pid, "vterminal", vterminal, vterminal_size, false, 1, args);
+        state.api->execute(state.pid, "vterminal", vterminal, vterminal_size, false, 1, args);
     }
 
     free(window_manager);

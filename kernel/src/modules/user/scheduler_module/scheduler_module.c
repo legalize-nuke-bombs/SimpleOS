@@ -221,17 +221,17 @@ static API void scheduler_module_api_exit(const uint64_t pid, const int64_t code
     }
     cpu_interrupts_restore(interrupt_flags);
 }
-static API void scheduler_module_api_start(uint64_t pid, const char* name, const char* script, uint64_t script_size, bool block_untrusted, const uint64_t args_num, const char** args) {
+static API void scheduler_module_api_execute(uint64_t pid, const char* name, const char* script, uint64_t script_size, bool block_untrusted, const uint64_t args_num, const char** args) {
     scheduler_module_register_task(name, script, script_size, block_untrusted, args_num, args);
 }
 static void scheduler_module_set_api(const bool state) {
     api *api = api_module_get_api();
     if (state) {
         api->exit = scheduler_module_api_exit;
-        api->start_task = scheduler_module_api_start;
+        api->execute = scheduler_module_api_execute;
     }
     else {
         api->exit = NULL;
-        api->start_task = NULL;
+        api->execute = NULL;
     }
 }

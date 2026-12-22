@@ -15,7 +15,7 @@ typedef struct {
     const char* (*os_version)() API;
 
     void (*exit)(uint64_t pid, int64_t code) API;
-    void (*start_task)(uint64_t pid, const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t args_num, const char** args) API;
+    void (*execute)(uint64_t pid, const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t args_num, const char** args) API;
 
     bool (*display_book_tab)(uint64_t pid, uint64_t tab) API;
     bool (*display_release_tab)(uint64_t pid, uint64_t tab) API;
