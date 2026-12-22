@@ -2,25 +2,37 @@
 #include "modules/user/heap_module/heap_module.h"
 #include <shared/string.h>
 
-void task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const struct integrity_result integrity_result, const uint64_t args_num, const char** args) {
-    char* copied_name = name ? strdup(name, heap_module_allocate) : NULL;
+#define TASK_STACK_SIZE (64 * 1024)
 
-    char** copied_args = NULL;
+bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const struct integrity_result integrity_result, const uint64_t args_num, const char** args) {
+    void *stack = MALLOC(TASK_STACK_SIZE);
+    char *copied_name = NULL;
+    char **copied_args = NULL;
+
+    if (stack == NULL) {
+        return false;
+    }
+
+    if (name != NULL) {
+        copied_name = strdup(name, heap_module_allocate);
+        if (copied_name == NULL) {
+            goto fail;
+        }
+    }
+
     if (args_num > 0 && args != NULL) {
         copied_args = CALLOC(args_num * sizeof(char*));
-        if (copied_args) {
-            for (uint64_t i = 0; i < args_num; i++) {
-                if (args[i]) {
-                    copied_args[i] = strdup(args[i], heap_module_allocate);
-                    if (!copied_args[i]) {
-                        for (uint64_t j = 0; j < i; j++) {
-                            FREE(copied_args[j]);
-                        }
-                        FREE(copied_args);
-                        copied_args = NULL;
-                        break;
-                    }
-                }
+        if (copied_args == NULL) {
+            goto fail;
+        }
+
+        for (uint64_t i = 0; i < args_num; i++) {
+            if (args[i] == NULL) {
+                continue;
+            }
+            copied_args[i] = strdup(args[i], heap_module_allocate);
+            if (copied_args[i] == NULL) {
+                goto fail;
             }
         }
     }
@@ -31,24 +43,50 @@ void task_create(struct task *this, const uint64_t pid, const char *name, const 
         .image = image,
         .state = task_state_ready,
         .integrity_result = integrity_result,
-        .args_num = copied_args ? args_num : 0,
+        .args_num = copied_args != NULL ? args_num : 0,
         .args = copied_args,
+        .stack = stack,
+        .stack_size = TASK_STACK_SIZE,
     };
+    return true;
+
+fail:
+    if (copied_args != NULL) {
+        for (uint64_t i = 0; i < args_num; i++) {
+            if (copied_args[i] != NULL) {
+                FREE(copied_args[i]);
+            }
+        }
+        FREE(copied_args);
+    }
+    if (copied_name != NULL) {
+        FREE(copied_name);
+    }
+    FREE(stack);
+    return false;
 }
 
 void task_destroy(struct task *this) {
-    if (this->name) {
+    if (this->name != NULL) {
         FREE(this->name);
         this->name = NULL;
     }
 
-    if (this->args) {
+    if (this->args != NULL) {
         for (uint64_t i = 0; i < this->args_num; i++) {
-            FREE(this->args[i]);
+            if (this->args[i] != NULL) {
+                FREE(this->args[i]);
+            }
         }
         FREE(this->args);
         this->args = NULL;
         this->args_num = 0;
+    }
+
+    if (this->stack != NULL) {
+        FREE(this->stack);
+        this->stack = NULL;
+        this->stack_size = 0;
     }
 
     elf_image_destroy(&this->image);

@@ -17,11 +17,12 @@ struct task {
     enum task_state state;
     struct integrity_result integrity_result;
     uint64_t args_num; char** args;
+    void *stack; uint64_t stack_size;
 
     int64_t exit_code; bool exit_code_passed;
 };
 
-void task_create(struct task *this, uint64_t pid, const char* name, struct elf_image image, struct integrity_result integrity_result, uint64_t args_num, const char **args);
+bool task_create(struct task *this, uint64_t pid, const char* name, struct elf_image image, struct integrity_result integrity_result, uint64_t args_num, const char **args);
 void task_destroy(struct task *this);
 
 #endif //SIMPLEOS_TASK_H
