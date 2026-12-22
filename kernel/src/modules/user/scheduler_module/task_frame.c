@@ -28,7 +28,8 @@ struct task_register_values {
     uint64_t return_address;
 };
 
-// Raw stack slots consumed by the IRQ0 assembly. A real IRQ0 frame ends at rflags.
+// Raw stack slots consumed by the common interrupt return.
+// Every real frame has an error/dummy slot before rip; only the first frame also has return_address.
 enum task_frame_slot {
     task_frame_r15,
     task_frame_r14,
@@ -45,6 +46,7 @@ enum task_frame_slot {
     task_frame_rcx,
     task_frame_rbx,
     task_frame_rax,
+    task_frame_error,
     task_frame_rip,
     task_frame_cs,
     task_frame_rflags,
@@ -52,10 +54,11 @@ enum task_frame_slot {
     task_frame_slots_num,
 };
 
-_Static_assert(task_frame_rip * sizeof(uint64_t) == 120, "Invalid task frame RIP offset");
-_Static_assert(task_frame_cs * sizeof(uint64_t) == 128, "Invalid task frame CS offset");
-_Static_assert(task_frame_rflags * sizeof(uint64_t) == 136, "Invalid task frame RFLAGS offset");
-_Static_assert(task_frame_return_address * sizeof(uint64_t) == 144, "Invalid task frame return address offset");
+_Static_assert(task_frame_error * sizeof(uint64_t) == 120, "Invalid task frame error offset");
+_Static_assert(task_frame_rip * sizeof(uint64_t) == 128, "Invalid task frame RIP offset");
+_Static_assert(task_frame_cs * sizeof(uint64_t) == 136, "Invalid task frame CS offset");
+_Static_assert(task_frame_rflags * sizeof(uint64_t) == 144, "Invalid task frame RFLAGS offset");
+_Static_assert(task_frame_return_address * sizeof(uint64_t) == 152, "Invalid task frame return address offset");
 _Static_assert(sizeof(struct task_start_args) % TASK_STACK_ALIGNMENT == 0, "Invalid task start arguments size");
 
 
@@ -76,6 +79,7 @@ static void task_frame_write(void *frame, const struct task_register_values *val
     slots[task_frame_rcx] = values->rcx;
     slots[task_frame_rbx] = values->rbx;
     slots[task_frame_rax] = values->rax;
+    slots[task_frame_error] = 0;
     slots[task_frame_rip] = values->rip;
     slots[task_frame_cs] = values->cs;
     slots[task_frame_rflags] = values->rflags;
