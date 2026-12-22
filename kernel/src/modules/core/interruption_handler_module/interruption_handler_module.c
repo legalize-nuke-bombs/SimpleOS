@@ -63,6 +63,7 @@ struct idt_descriptor {
     NO_ERROR_CODE(29) \
     ERROR_CODE(30) \
     NO_ERROR_CODE(31) \
+    NO_ERROR_CODE(32) \
     NO_ERROR_CODE(33) \
     NO_ERROR_CODE(34) \
     NO_ERROR_CODE(35) \
@@ -354,48 +355,11 @@ static __attribute__((noinline)) void *interruption_handler_handle(const enum in
     return next_frame;
 }
 
-// interrupt makes the compiler preserve the machine state and finish with iretq instead of a normal ret.
-// sysv_abi gives raw CPU entries a uniform ABI; calls back into Microsoft-ABI code are generated accordingly.
-#define INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE(code) \
-    static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_##code(void *frame) { \
-        interruption_handler_handle(code, false, 0, frame, NULL); \
-    }
-
-// With this signature GCC also removes the hardware error code from the stack before iretq.
-#define INTERRUPTION_HANDLER_DEFINE_ERROR_CODE(code) \
-    static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_##code(void *frame, unsigned long long error_code) { \
-        interruption_handler_handle(code, true, error_code, frame, NULL); \
-    }
-
-INTERRUPTION_VECTORS(INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE, INTERRUPTION_HANDLER_DEFINE_ERROR_CODE)
-
-// IRQ0 preserves the raw frame created by task_frame.c.
-__attribute__((naked, sysv_abi)) static void interruption_handler_handle_32() {
+// All entries produce the same full frame: 15 GPRs, error/dummy, RIP, CS, RFLAGS.
+// A handler may replace the returned frame; the common return restores that frame instead.
+__attribute__((naked, sysv_abi, used)) static void interruption_handler_return() {
     __asm__ volatile(
-        "cld;"
-        "push %rax;"
-        "push %rbx;"
-        "push %rcx;"
-        "push %rdx;"
-        "push %rsi;"
-        "push %rdi;"
-        "push %rbp;"
-        "push %r8;"
-        "push %r9;"
-        "push %r10;"
-        "push %r11;"
-        "push %r12;"
-        "push %r13;"
-        "push %r14;"
-        "push %r15;"
-        "mov %rsp, %r12;"
-        "mov %r12, %r8;"
-        "lea 120(%r12), %rcx;"
-        "mov $32, %edi;"
-        "xor %esi, %esi;"
-        "xor %edx, %edx;"
-        "and $-16, %rsp;"
-        "call *interruption_handler_handle_asm(%rip);"
+        "cmpb $0, interruption_handler_initial_frame(%rip);"
         "mov %rax, %rsp;"
         "pop %r15;"
         "pop %r14;"
@@ -412,33 +376,86 @@ __attribute__((naked, sysv_abi)) static void interruption_handler_handle_32() {
         "pop %rcx;"
         "pop %rbx;"
         "pop %rax;"
-        "cmpb $0, interruption_handler_initial_frame(%rip);"
         "je 3f;"
-        "mov 16(%rsp), %r10;"
+        "mov 24(%rsp), %r10;"
         "mov %r10, %rcx;"
         "and $0x200, %ecx;"
         "mov %r10, %r11;"
         "btr $9, %r11;"
         "push %r11;"
         "popfq;"
-        "mov 0(%rsp), %r11;"
-        "mov %r11, 16(%rsp);"
+        "mov 8(%rsp), %r11;"
+        "mov %r11, 24(%rsp);"
         "mov -80(%rsp), %r10;"
         "mov -88(%rsp), %r11;"
-        "lea 16(%rsp), %rsp;"
+        "lea 24(%rsp), %rsp;"
         "jrcxz 2f;"
-        "mov -40(%rsp), %rcx;"
+        "mov -48(%rsp), %rcx;"
         "sti;"
         "ret;"
-        "2: mov -40(%rsp), %rcx;"
+        "2: mov -48(%rsp), %rcx;"
         "ret;"
-        "3: iretq;"
+        "3: add $8, %rsp;"
+        "iretq;"
     );
 }
 
+#define INTERRUPTION_HANDLER_ASM_SAVE_REGISTERS \
+    "push %rax;" \
+    "push %rbx;" \
+    "push %rcx;" \
+    "push %rdx;" \
+    "push %rsi;" \
+    "push %rdi;" \
+    "push %rbp;" \
+    "push %r8;" \
+    "push %r9;" \
+    "push %r10;" \
+    "push %r11;" \
+    "push %r12;" \
+    "push %r13;" \
+    "push %r14;" \
+    "push %r15;"
+
+#define INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE(code) \
+    static __attribute__((naked, sysv_abi)) void interruption_handler_handle_##code() { \
+        __asm__ volatile( \
+            "cld;" \
+            "pushq $0;" \
+            INTERRUPTION_HANDLER_ASM_SAVE_REGISTERS \
+            "mov %rsp, %r12;" \
+            "mov %r12, %r8;" \
+            "lea 128(%r12), %rcx;" \
+            "mov $" #code ", %edi;" \
+            "xor %esi, %esi;" \
+            "xor %edx, %edx;" \
+            "and $-16, %rsp;" \
+            "call *interruption_handler_handle_asm(%rip);" \
+            "jmp interruption_handler_return;" \
+        ); \
+    }
+
+#define INTERRUPTION_HANDLER_DEFINE_ERROR_CODE(code) \
+    static __attribute__((naked, sysv_abi)) void interruption_handler_handle_##code() { \
+        __asm__ volatile( \
+            "cld;" \
+            INTERRUPTION_HANDLER_ASM_SAVE_REGISTERS \
+            "mov %rsp, %r12;" \
+            "mov %r12, %r8;" \
+            "lea 128(%r12), %rcx;" \
+            "mov $" #code ", %edi;" \
+            "mov $1, %esi;" \
+            "mov 120(%r12), %rdx;" \
+            "and $-16, %rsp;" \
+            "call *interruption_handler_handle_asm(%rip);" \
+            "jmp interruption_handler_return;" \
+        ); \
+    }
+
+INTERRUPTION_VECTORS(INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE, INTERRUPTION_HANDLER_DEFINE_ERROR_CODE)
+
 // Vector-indexed addresses let on_create fill every gate without a separate handwritten assignment.
 static const uint64_t interruption_handler_addresses[INTERRUPTION_CODES_NUM] = {
-    [interruption_code_irq_0] = (uint64_t)interruption_handler_handle_32,
 #define INTERRUPTION_HANDLER_ADDRESS_NO_ERROR_CODE(code) \
     [code] = (uint64_t)interruption_handler_handle_##code,
 #define INTERRUPTION_HANDLER_ADDRESS_ERROR_CODE(code) \
@@ -448,6 +465,7 @@ static const uint64_t interruption_handler_addresses[INTERRUPTION_CODES_NUM] = {
 
 #undef INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE
 #undef INTERRUPTION_HANDLER_DEFINE_ERROR_CODE
+#undef INTERRUPTION_HANDLER_ASM_SAVE_REGISTERS
 #undef INTERRUPTION_HANDLER_ADDRESS_NO_ERROR_CODE
 #undef INTERRUPTION_HANDLER_ADDRESS_ERROR_CODE
 
