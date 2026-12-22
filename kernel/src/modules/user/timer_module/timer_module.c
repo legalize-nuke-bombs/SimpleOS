@@ -42,6 +42,7 @@ static void timer_module_handle_pit(void *listener, void *context) {
         .nanoseconds = cnt->nanoseconds,
         .interrupted_context = cnt->interrupted_context,
         .next_context = cnt->next_context,
+        .next_context_is_initial = cnt->next_context_is_initial,
     };
     saction_invoke(&timer_module.on_tick, &args);
 }

@@ -17,6 +17,7 @@ struct pic_timer_callback_args {
     uint64_t nanoseconds;
     void *interrupted_context;
     void **next_context;
+    bool *next_context_is_initial;
 };
 struct pic_keyboard_input_callback_args {
     enum pic_key_code code;

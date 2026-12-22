@@ -17,7 +17,8 @@ struct interruption_handler_args {
     bool has_error_code;         // Distinguishes a hardware error code of 0 from no error code.
     uint64_t error_code;         // Meaningful only when has_error_code is true.
     void *interrupted_context;   // Saved register frame for preemptible entries, NULL for ordinary entries.
-    void **next_context;         // IRQ0 subscribers may replace the frame consumed by the final iretq.
+    void **next_context;         // IRQ0 subscribers may replace the frame consumed by the final return.
+    bool *next_context_is_initial;
 };
 
 bool interruption_handler_module_set_custom_handler(enum interruption_code code, void (*f)(const struct interruption_handler_args *args));

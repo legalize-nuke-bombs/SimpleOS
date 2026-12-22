@@ -30,6 +30,21 @@ void cpu_sti() {
     __asm__ volatile ("sti");
 }
 
+uint64_t cpu_interrupts_save() {
+    uint64_t flags;
+    __asm__ volatile("pushfq; pop %0" : "=r"(flags));
+    cpu_cli();
+    return flags;
+}
+void cpu_interrupts_restore(const uint64_t flags) {
+    if ((flags & 0x200) != 0) {
+        cpu_sti();
+    }
+    else {
+        cpu_cli();
+    }
+}
+
 void cpu_hlt() {
     __asm__ volatile ("hlt");
 }
