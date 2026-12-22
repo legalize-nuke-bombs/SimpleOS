@@ -2,6 +2,7 @@
 #define SIMPLEOS_TASK_CONTEXT_H
 
 #include <shared/types.h>
+#include "task_start_args.h"
 
 // The assembly IRQ0 entry restores these registers before consuming RIP/CS/RFLAGS with iretq.
 struct task_context {
@@ -27,6 +28,6 @@ struct task_context {
     uint64_t return_address;
 };
 
-struct task_context *task_context_create(void *stack, uint64_t stack_size, uint64_t entry, uint64_t return_address, const void *args, uint64_t args_size);
+struct task_context *task_context_create(void *stack, uint64_t stack_size, uint64_t entry, uint64_t return_address, const struct task_start_args *start_args);
 
 #endif //SIMPLEOS_TASK_CONTEXT_H
