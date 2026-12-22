@@ -6,7 +6,7 @@
 struct state state;
 
 
-int main();
+int main(int argc, char* args[]);
 
 
 void _start(const struct task_start_args *args)
@@ -18,7 +18,7 @@ void _start(const struct task_start_args *args)
     state.api = args->api;
     state.pid = args->pid;
 
-    int exit_code = main();
+    const int exit_code = main((int)args->args_num, (char**)args->args);
 
     files_close_all();
     memory_release_all();

@@ -72,7 +72,8 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
             .magick = TASK_START_ARGS_MAGIC,
             .version = TASK_START_ARGS_VERSION,
             .pid = task->pid,
-            .api = api_module_get_api()
+            .api = api_module_get_api(),
+            .args_num = task->args_num, .args = task->args,
         };
         elf_image_run(&task->image, &start_args);
 
@@ -97,7 +98,7 @@ static bool scheduler_module_elf_free(void *memory, const uint64_t size) {
 }
 
 
-void scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const bool block_untrusted) {
+void scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const bool block_untrusted, const uint64_t args_num, const char **args) {
     if (name == NULL) {
         name = "(null)";
     }
@@ -128,9 +129,9 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
         return;
     }
 
-    LOG(INFO, "Scheduler module registered task name=%s pid=%llu trusted=%s", name, pid, integrity_result.trusted ? integrity_result.trusted_name : "untrusted");
+    LOG(INFO, "Scheduler module registered task name=%s pid=%llu trusted=%s args_num=%llu", name, pid, integrity_result.trusted ? integrity_result.trusted_name : "untrusted", args_num);
 
-    task_create(tasks_list_back(&scheduler_module.tasks), pid, name, image, integrity_result);
+    task_create(tasks_list_back(&scheduler_module.tasks), pid, name, image, integrity_result, args_num, args);
     scheduler_module.tasks_counter++;
 }
 
@@ -149,12 +150,17 @@ static API void scheduler_module_api_exit(uint64_t pid, int64_t code) {
         return;
     }
 }
+static API void scheduler_module_api_start(uint64_t pid, const char* name, const char* script, uint64_t script_size, bool block_untrusted, const uint64_t args_num, const char** args) {
+    scheduler_module_register_task(name, script, script_size, block_untrusted, args_num, args);
+}
 static void scheduler_module_set_api(const bool state) {
     api *api = api_module_get_api();
     if (state) {
         api->exit = scheduler_module_api_exit;
+        api->start_task = scheduler_module_api_start;
     }
     else {
         api->exit = NULL;
+        api->start_task = NULL;
     }
 }

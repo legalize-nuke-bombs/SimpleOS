@@ -54,7 +54,7 @@ static void usermode_helper_module_on_create() {
     }
 
     for (uint64_t i = 0; i < USERMODE_HELPER_TASKS_NUM; i++) {
-        scheduler_module_register_task(init, data, size, false);
+        scheduler_module_register_task(init, data, size, false, 0, NULL);
     }
 
     disk_module_file_close(file);

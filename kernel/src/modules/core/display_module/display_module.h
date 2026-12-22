@@ -12,11 +12,7 @@
 #include "modules/core_module.h"
 #include <shared/types.h>
 #include <shared/string.h>
-
-
-#define DISPLAY_MODULE_TABS_NUM 8
-#define DISPLAY_MODULE_USER_PRIMARY_TAB 0
-#define DISPLAY_MODULE_KERNEL_TAB 1
+#include "display_module_settings.h"
 
 
 extern const struct core_module_vtable display_module_vtable;
