@@ -27,6 +27,6 @@ struct task {
 bool task_create(struct task *this, uint64_t pid, const char* name, struct elf_image image, struct integrity_result integrity_result, uint64_t args_num, const char **args);
 void task_destroy(struct task *this);
 void task_save_state(struct task *this, void *interrupted_frame);
-void *task_prepare_resume(struct task *this);
+void* task_prepare_restore(struct task *this);
 
 #endif //SIMPLEOS_TASK_H

@@ -196,7 +196,7 @@ static void scheduler_module_resume_next(struct task *next, const struct timer_c
     if (initial) {
         LOG(INFO, "Scheduler module starting task: pid=%llu", next->pid);
     }
-    *args->next_frame = task_prepare_resume(next);
+    *args->next_frame = task_prepare_restore(next);
 }
 
 
