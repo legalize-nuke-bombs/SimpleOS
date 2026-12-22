@@ -131,7 +131,7 @@ void task_save_state(struct task *this, void *interrupted_frame) {
     this->frame = interrupted_frame;
     cpu_fpu_save(this->fpu_state);
 }
-void *task_prepare_restore(struct task *this) {
+void* task_prepare_restore(struct task *this) {
     cpu_fpu_restore(this->fpu_state);
     return this->frame;
 }
