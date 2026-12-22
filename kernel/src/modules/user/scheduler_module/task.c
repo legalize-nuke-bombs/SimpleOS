@@ -1,8 +1,14 @@
 #include "task.h"
 #include "modules/user/heap_module/heap_module.h"
+#include "modules/core/api_module/api_module.h"
 #include <shared/string.h>
 
 #define TASK_STACK_SIZE (64 * 1024)
+
+// Runtime has already reported the exit code. Park until the scheduler reaps this task.
+__attribute__((naked)) static void task_return() {
+    __asm__ volatile("sti\n1: hlt\njmp 1b");
+}
 
 bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const struct integrity_result integrity_result, const uint64_t args_num, const char** args) {
     void *stack = MALLOC(TASK_STACK_SIZE);
@@ -37,6 +43,20 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         }
     }
 
+    const struct task_start_args start_args = {
+        .magick = TASK_START_ARGS_MAGIC,
+        .version = TASK_START_ARGS_VERSION,
+        .pid = pid,
+        .api = api_module_get_api(),
+        .args_num = copied_args != NULL ? args_num : 0,
+        .args = (const char**)copied_args,
+    };
+    const uint64_t entry = (uint64_t)(image.memory + (image.entry - image.min_vaddr));
+    struct task_context *context = task_context_create(stack, TASK_STACK_SIZE, entry, (uint64_t)task_return, &start_args);
+    if (context == NULL) {
+        goto fail;
+    }
+
     *this = (struct task) {
         .pid = pid,
         .name = copied_name,
@@ -47,6 +67,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .args = copied_args,
         .stack = stack,
         .stack_size = TASK_STACK_SIZE,
+        .context = context,
     };
     return true;
 
@@ -87,6 +108,7 @@ void task_destroy(struct task *this) {
         FREE(this->stack);
         this->stack = NULL;
         this->stack_size = 0;
+        this->context = NULL;
     }
 
     elf_image_destroy(&this->image);
