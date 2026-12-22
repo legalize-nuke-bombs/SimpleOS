@@ -194,6 +194,7 @@ static void pic_module_handle_irq_0(const struct interruption_handler_args *args
         .nanoseconds = MATH_1B * 1 / pic_module.pit_frequency,
         .interrupted_context = args->interrupted_context,
         .next_context = args->next_context,
+        .next_context_is_initial = args->next_context_is_initial,
     };
     saction_invoke(&pic_module.on_timer, &context);
 }

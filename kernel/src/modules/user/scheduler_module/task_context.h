@@ -4,7 +4,9 @@
 #include <shared/types.h>
 #include "task_start_args.h"
 
-// The assembly IRQ0 entry restores these registers before consuming RIP/CS/RFLAGS with iretq.
+#define TASK_STACK_ALIGNMENT 16
+
+// The assembly IRQ0 entry restores these registers and RFLAGS before returning through RIP in ring0.
 struct task_context {
     uint64_t r15;
     uint64_t r14;

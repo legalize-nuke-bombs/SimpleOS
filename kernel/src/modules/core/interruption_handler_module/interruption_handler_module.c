@@ -294,6 +294,7 @@ typedef void *interruption_handler_handle_fn(enum interruption_code code, bool h
 static interruption_handler_handle_fn interruption_handler_handle;
 // An indirect asm call keeps C-only optimization from discarding the fifth argument and return value.
 static interruption_handler_handle_fn *volatile interruption_handler_handle_asm __attribute__((used)) = interruption_handler_handle;
+static volatile bool interruption_handler_initial_context __attribute__((used));
 
 const struct core_module_vtable interruption_handler_module_vtable = {
     .base.name = "interruption_handler",
@@ -339,14 +340,17 @@ static __attribute__((noinline)) void *interruption_handler_handle(const enum in
         return interrupted_context;
     }
     void *next_context = interrupted_context;
+    bool next_context_is_initial = false;
     const struct interruption_handler_args args = {
         .code = code,
         .has_error_code = has_error_code,
         .error_code = error_code,
         .interrupted_context = interrupted_context,
         .next_context = &next_context,
+        .next_context_is_initial = &next_context_is_initial,
     };
     custom_handler(&args);
+    interruption_handler_initial_context = next_context_is_initial;
     return next_context;
 }
 
@@ -365,50 +369,70 @@ static __attribute__((noinline)) void *interruption_handler_handle(const enum in
 
 INTERRUPTION_VECTORS(INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE, INTERRUPTION_HANDLER_DEFINE_ERROR_CODE)
 
-// IRQ0 can return through a different saved context. Keep this layout synchronized with task_context.
+// IRQ0 can return through a different saved ring0 context. Keep this layout synchronized with task_context.
 __attribute__((naked, sysv_abi)) static void interruption_handler_handle_32() {
     __asm__ volatile(
-        "cld\n"
-        "push %rax\n"
-        "push %rbx\n"
-        "push %rcx\n"
-        "push %rdx\n"
-        "push %rsi\n"
-        "push %rdi\n"
-        "push %rbp\n"
-        "push %r8\n"
-        "push %r9\n"
-        "push %r10\n"
-        "push %r11\n"
-        "push %r12\n"
-        "push %r13\n"
-        "push %r14\n"
-        "push %r15\n"
-        "mov %rsp, %r12\n"
-        "mov %r12, %r8\n"
-        "lea 120(%r12), %rcx\n"
-        "mov $32, %edi\n"
-        "xor %esi, %esi\n"
-        "xor %edx, %edx\n"
-        "and $-16, %rsp\n"
-        "call *interruption_handler_handle_asm(%rip)\n"
-        "mov %rax, %rsp\n"
-        "pop %r15\n"
-        "pop %r14\n"
-        "pop %r13\n"
-        "pop %r12\n"
-        "pop %r11\n"
-        "pop %r10\n"
-        "pop %r9\n"
-        "pop %r8\n"
-        "pop %rbp\n"
-        "pop %rdi\n"
-        "pop %rsi\n"
-        "pop %rdx\n"
-        "pop %rcx\n"
-        "pop %rbx\n"
-        "pop %rax\n"
-        "iretq\n"
+        "cld;"
+        "push %rax;"
+        "push %rbx;"
+        "push %rcx;"
+        "push %rdx;"
+        "push %rsi;"
+        "push %rdi;"
+        "push %rbp;"
+        "push %r8;"
+        "push %r9;"
+        "push %r10;"
+        "push %r11;"
+        "push %r12;"
+        "push %r13;"
+        "push %r14;"
+        "push %r15;"
+        "mov %rsp, %r12;"
+        "mov %r12, %r8;"
+        "lea 120(%r12), %rcx;"
+        "mov $32, %edi;"
+        "xor %esi, %esi;"
+        "xor %edx, %edx;"
+        "and $-16, %rsp;"
+        "call *interruption_handler_handle_asm(%rip);"
+        "mov %rax, %rsp;"
+        "pop %r15;"
+        "pop %r14;"
+        "pop %r13;"
+        "pop %r12;"
+        "pop %r11;"
+        "pop %r10;"
+        "pop %r9;"
+        "pop %r8;"
+        "pop %rbp;"
+        "pop %rdi;"
+        "pop %rsi;"
+        "pop %rdx;"
+        "pop %rcx;"
+        "pop %rbx;"
+        "pop %rax;"
+        "cmpb $0, interruption_handler_initial_context(%rip);"
+        "je 3f;"
+        "mov 16(%rsp), %r10;"
+        "mov %r10, %rcx;"
+        "and $0x200, %ecx;"
+        "mov %r10, %r11;"
+        "btr $9, %r11;"
+        "push %r11;"
+        "popfq;"
+        "mov 0(%rsp), %r11;"
+        "mov %r11, 16(%rsp);"
+        "mov -80(%rsp), %r10;"
+        "mov -88(%rsp), %r11;"
+        "lea 16(%rsp), %rsp;"
+        "jrcxz 2f;"
+        "mov -40(%rsp), %rcx;"
+        "sti;"
+        "ret;"
+        "2: mov -40(%rsp), %rcx;"
+        "ret;"
+        "3: iretq;"
     );
 }
 
