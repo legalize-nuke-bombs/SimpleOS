@@ -11,6 +11,8 @@
 #define API __attribute__((sysv_abi))
 
 typedef struct {
+    void (*exit)(uint64_t pid, int64_t code) API;
+
     bool (*display_book_tab)(uint64_t pid, uint64_t tab) API;
     bool (*display_release_tab)(uint64_t pid, uint64_t tab) API;
     bool (*console_print)(uint64_t pid, uint64_t tab, const char *message, uint32_t color) API;

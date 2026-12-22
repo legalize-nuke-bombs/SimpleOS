@@ -36,6 +36,7 @@ struct scheduler_module {
 
 
 static void scheduler_module_handle_tick(void *listener, void *context);
+static void scheduler_module_set_api(bool state);
 
 
 static void scheduler_module_on_create() {
@@ -44,10 +45,12 @@ static void scheduler_module_on_create() {
         LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
     }
     LOG(INFO, "Scheduler module block_untrusted=%d", scheduler_module.block_untrusted);
+    scheduler_module_set_api(true);
     timer_module_subscribe(&scheduler_module, scheduler_module_handle_tick);
 }
 static void scheduler_module_on_destroy() {
     timer_module_unsubscribe(&scheduler_module);
+    scheduler_module_set_api(false);
     for (uint64_t i = 0; i < tasks_list_count(&scheduler_module.tasks); i++) {
         struct task *task = tasks_list_get(&scheduler_module.tasks, i);
         task_destroy(task);
@@ -63,21 +66,26 @@ static void scheduler_module_handle_tick(void *listener, void *context) {
             continue;
         }
 
-        const uint64_t pid = task->pid;
         task->state = task_state_running;
-        LOG(INFO, "Scheduler module starting task: pid=%llu", pid);
+        LOG(INFO, "Scheduler module starting task: pid=%llu", task->pid);
         const struct task_start_args start_args = {
             .magick = TASK_START_ARGS_MAGIC,
             .version = TASK_START_ARGS_VERSION,
-            .pid = pid,
+            .pid = task->pid,
             .api = api_module_get_api()
         };
         elf_image_run(&task->image, &start_args);
 
+        if (task->exit_code_passed) {
+            LOG(INFO, "Scheduler module finished task pid=%llu with exit code %llu", task->pid, task->exit_code);
+        }
+        else {
+            LOG(INFO, "Scheduler module finished task pid=%llu with no exit code passed", task->pid);
+        }
+
         task_destroy(task);
         tasks_list_set(&scheduler_module.tasks, i, *tasks_list_back(&scheduler_module.tasks));
         tasks_list_pop_back(&scheduler_module.tasks);
-        LOG(INFO, "Scheduler module finished task: pid=%llu", pid);
         return;
     }
 }
@@ -124,4 +132,29 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
 
     task_create(tasks_list_back(&scheduler_module.tasks), pid, name, image, integrity_result);
     scheduler_module.tasks_counter++;
+}
+
+
+
+
+
+static API void scheduler_module_api_exit(uint64_t pid, int64_t code) {
+    for (uint64_t i = 0; i < tasks_list_count(&scheduler_module.tasks); i++) {
+        struct task *task = tasks_list_get(&scheduler_module.tasks, i);
+        if (task->pid != pid || task->exit_code_passed) {
+            continue;
+        }
+        task->exit_code = code;
+        task->exit_code_passed = true;
+        return;
+    }
+}
+static void scheduler_module_set_api(const bool state) {
+    api *api = api_module_get_api();
+    if (state) {
+        api->exit = scheduler_module_api_exit;
+    }
+    else {
+        api->exit = NULL;
+    }
 }

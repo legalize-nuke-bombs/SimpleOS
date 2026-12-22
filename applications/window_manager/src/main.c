@@ -57,7 +57,8 @@ int main() {
     int result = 0;
     if (SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR)) {
         state.api->graphics_put_pixels(state.pid, TAB, surface_data);
-    } else {
+    }
+    else {
         state.api->console_print(state.pid, TAB, SDL_GetError(), 0xFFFFFFFF);
         state.api->console_flush(state.pid, TAB);
         result = 1;
