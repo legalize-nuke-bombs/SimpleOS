@@ -15,6 +15,8 @@ extern struct pic_module pic_module;
 
 struct pic_timer_callback_args {
     uint64_t nanoseconds;
+    void *interrupted_context;
+    void **next_context;
 };
 struct pic_keyboard_input_callback_args {
     enum pic_key_code code;

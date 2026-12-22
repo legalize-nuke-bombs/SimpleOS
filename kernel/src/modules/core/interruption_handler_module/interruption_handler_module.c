@@ -63,7 +63,6 @@ struct idt_descriptor {
     NO_ERROR_CODE(29) \
     ERROR_CODE(30) \
     NO_ERROR_CODE(31) \
-    NO_ERROR_CODE(32) \
     NO_ERROR_CODE(33) \
     NO_ERROR_CODE(34) \
     NO_ERROR_CODE(35) \
@@ -291,7 +290,10 @@ struct idt_descriptor {
 
 static void interruption_handler_module_on_create();
 static void interruption_handler_module_on_destroy();
-static void interruption_handler_handle(enum interruption_code code, bool has_error_code, uint64_t error_code, const void *frame);
+typedef void *interruption_handler_handle_fn(enum interruption_code code, bool has_error_code, uint64_t error_code, const void *frame, void *interrupted_context);
+static interruption_handler_handle_fn interruption_handler_handle;
+// An indirect asm call keeps C-only optimization from discarding the fifth argument and return value.
+static interruption_handler_handle_fn *volatile interruption_handler_handle_asm __attribute__((used)) = interruption_handler_handle;
 
 const struct core_module_vtable interruption_handler_module_vtable = {
     .base.name = "interruption_handler",
@@ -308,7 +310,7 @@ struct interruption_handler_module {
 
 
 // Common dispatch reached by every generated raw entry.
-static __attribute__((noinline)) void interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code, const void *frame) {
+static __attribute__((noinline)) void *interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code, const void *frame, void *interrupted_context) {
     interruption_handler_module.calls_count[code]++;
     void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
     if (custom_handler == NULL) {
@@ -334,33 +336,85 @@ static __attribute__((noinline)) void interruption_handler_handle(const enum int
             (void*)values[0], (void*)values[1], (void*)values[2], (void*)rsp,
             error_details, cr2_details
         );
-        return;
+        return interrupted_context;
     }
+    void *next_context = interrupted_context;
     const struct interruption_handler_args args = {
         .code = code,
         .has_error_code = has_error_code,
-        .error_code = error_code
+        .error_code = error_code,
+        .interrupted_context = interrupted_context,
+        .next_context = &next_context,
     };
     custom_handler(&args);
+    return next_context;
 }
 
 // interrupt makes the compiler preserve the machine state and finish with iretq instead of a normal ret.
 // sysv_abi gives raw CPU entries a uniform ABI; calls back into Microsoft-ABI code are generated accordingly.
 #define INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE(code) \
     static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_##code(void *frame) { \
-        interruption_handler_handle(code, false, 0, frame); \
+        interruption_handler_handle(code, false, 0, frame, NULL); \
     }
 
 // With this signature GCC also removes the hardware error code from the stack before iretq.
 #define INTERRUPTION_HANDLER_DEFINE_ERROR_CODE(code) \
     static __attribute__((interrupt, sysv_abi)) void interruption_handler_handle_##code(void *frame, unsigned long long error_code) { \
-        interruption_handler_handle(code, true, error_code, frame); \
+        interruption_handler_handle(code, true, error_code, frame, NULL); \
     }
 
 INTERRUPTION_VECTORS(INTERRUPTION_HANDLER_DEFINE_NO_ERROR_CODE, INTERRUPTION_HANDLER_DEFINE_ERROR_CODE)
 
+// IRQ0 can return through a different saved context. Keep this layout synchronized with task_context.
+__attribute__((naked, sysv_abi)) static void interruption_handler_handle_32() {
+    __asm__ volatile(
+        "cld\n"
+        "push %rax\n"
+        "push %rbx\n"
+        "push %rcx\n"
+        "push %rdx\n"
+        "push %rsi\n"
+        "push %rdi\n"
+        "push %rbp\n"
+        "push %r8\n"
+        "push %r9\n"
+        "push %r10\n"
+        "push %r11\n"
+        "push %r12\n"
+        "push %r13\n"
+        "push %r14\n"
+        "push %r15\n"
+        "mov %rsp, %r12\n"
+        "mov %r12, %r8\n"
+        "lea 120(%r12), %rcx\n"
+        "mov $32, %edi\n"
+        "xor %esi, %esi\n"
+        "xor %edx, %edx\n"
+        "and $-16, %rsp\n"
+        "call *interruption_handler_handle_asm(%rip)\n"
+        "mov %rax, %rsp\n"
+        "pop %r15\n"
+        "pop %r14\n"
+        "pop %r13\n"
+        "pop %r12\n"
+        "pop %r11\n"
+        "pop %r10\n"
+        "pop %r9\n"
+        "pop %r8\n"
+        "pop %rbp\n"
+        "pop %rdi\n"
+        "pop %rsi\n"
+        "pop %rdx\n"
+        "pop %rcx\n"
+        "pop %rbx\n"
+        "pop %rax\n"
+        "iretq\n"
+    );
+}
+
 // Vector-indexed addresses let on_create fill every gate without a separate handwritten assignment.
 static const uint64_t interruption_handler_addresses[INTERRUPTION_CODES_NUM] = {
+    [interruption_code_irq_0] = (uint64_t)interruption_handler_handle_32,
 #define INTERRUPTION_HANDLER_ADDRESS_NO_ERROR_CODE(code) \
     [code] = (uint64_t)interruption_handler_handle_##code,
 #define INTERRUPTION_HANDLER_ADDRESS_ERROR_CODE(code) \
