@@ -16,8 +16,10 @@
 static void *malloc(const uint64_t size) {
     return memory_allocate_paged(&memory_handoff, size);
 }
-static bool free(void *memory, const uint64_t size) {
-    return memory_free_paged(&memory_handoff, memory, size);
+static void free(void *memory, const uint64_t size) {
+    if (!memory_free_paged(&memory_handoff, memory, size)) {
+        cpu_hard_hlt();
+    }
 }
 
 

@@ -290,11 +290,11 @@ struct idt_descriptor {
 
 static void interruption_handler_module_on_create();
 static void interruption_handler_module_on_destroy();
-typedef void *interruption_handler_handle_fn(enum interruption_code code, bool has_error_code, uint64_t error_code, const void *frame, void *interrupted_context);
+typedef void *interruption_handler_handle_fn(enum interruption_code code, bool has_error_code, uint64_t error_code, const void *frame, void *interrupted_frame);
 static interruption_handler_handle_fn interruption_handler_handle;
 // An indirect asm call keeps C-only optimization from discarding the fifth argument and return value.
 static interruption_handler_handle_fn *volatile interruption_handler_handle_asm __attribute__((used)) = interruption_handler_handle;
-static volatile bool interruption_handler_initial_context __attribute__((used));
+static volatile bool interruption_handler_initial_frame __attribute__((used));
 
 const struct core_module_vtable interruption_handler_module_vtable = {
     .base.name = "interruption_handler",
@@ -311,7 +311,7 @@ struct interruption_handler_module {
 
 
 // Common dispatch reached by every generated raw entry.
-static __attribute__((noinline)) void *interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code, const void *frame, void *interrupted_context) {
+static __attribute__((noinline)) void *interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code, const void *frame, void *interrupted_frame) {
     interruption_handler_module.calls_count[code]++;
     void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
     if (custom_handler == NULL) {
@@ -337,21 +337,21 @@ static __attribute__((noinline)) void *interruption_handler_handle(const enum in
             (void*)values[0], (void*)values[1], (void*)values[2], (void*)rsp,
             error_details, cr2_details
         );
-        return interrupted_context;
+        return interrupted_frame;
     }
-    void *next_context = interrupted_context;
-    bool next_context_is_initial = false;
+    void *next_frame = interrupted_frame;
+    bool next_frame_is_initial = false;
     const struct interruption_handler_args args = {
         .code = code,
         .has_error_code = has_error_code,
         .error_code = error_code,
-        .interrupted_context = interrupted_context,
-        .next_context = &next_context,
-        .next_context_is_initial = &next_context_is_initial,
+        .interrupted_frame = interrupted_frame,
+        .next_frame = &next_frame,
+        .next_frame_is_initial = &next_frame_is_initial,
     };
     custom_handler(&args);
-    interruption_handler_initial_context = next_context_is_initial;
-    return next_context;
+    interruption_handler_initial_frame = next_frame_is_initial;
+    return next_frame;
 }
 
 // interrupt makes the compiler preserve the machine state and finish with iretq instead of a normal ret.
@@ -412,7 +412,7 @@ __attribute__((naked, sysv_abi)) static void interruption_handler_handle_32() {
         "pop %rcx;"
         "pop %rbx;"
         "pop %rax;"
-        "cmpb $0, interruption_handler_initial_context(%rip);"
+        "cmpb $0, interruption_handler_initial_frame(%rip);"
         "je 3f;"
         "mov 16(%rsp), %r10;"
         "mov %r10, %rcx;"

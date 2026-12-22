@@ -48,7 +48,7 @@ void cpu_interrupts_restore(const uint64_t flags) {
 void cpu_hlt() {
     __asm__ volatile ("hlt");
 }
-void cpu_hard_hlt() {
+_Noreturn void cpu_hard_hlt() {
     while (true) {
         __asm__ volatile ("cli; hlt");
     }

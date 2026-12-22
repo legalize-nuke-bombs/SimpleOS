@@ -20,7 +20,7 @@ struct panic_module {
 } panic_module;
 
 
-void panic_module_panic(const char *place, const char *fmt, ...) {
+_Noreturn void panic_module_panic(const char *place, const char *fmt, ...) {
     cpu_cli();
 
     char details[PANIC_DETAILS_SIZE];
