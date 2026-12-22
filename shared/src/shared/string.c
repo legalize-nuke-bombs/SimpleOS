@@ -62,11 +62,75 @@ char* strdup(const char* string, void* (*alloc)(uint64_t)) {
     return copy;
 }
 
+static uint32_t strtoull_digit(char c);
+
+unsigned long long strtoull(const char *input, char **end, const int base) {
+    if (base != 0 && (base < 2 || base > 36)) {
+        if (end != NULL) *end = (char *)input;
+        return 0;
+    }
+
+    const char *current = input;
+    while (is_space(*current)) current++;
+
+    bool negative = false;
+    if (*current == '+' || *current == '-') {
+        negative = *current == '-';
+        current++;
+    }
+
+    int actual_base = base;
+    if ((actual_base == 0 || actual_base == 16) && current[0] == '0' &&
+        to_lower(current[1]) == 'x' && strtoull_digit(current[2]) < 16) {
+        actual_base = 16;
+        current += 2;
+    }
+    else if (actual_base == 0) {
+        actual_base = current[0] == '0' ? 8 : 10;
+    }
+
+    const char *digits = current;
+    uint64_t value = 0;
+    bool overflow = false;
+    while (true) {
+        const uint32_t digit = strtoull_digit(*current);
+        if (digit >= (uint32_t)actual_base) break;
+
+        if (!overflow) {
+            if (value > (UINT64_MAX - digit) / (uint32_t)actual_base) {
+                value = UINT64_MAX;
+                overflow = true;
+            }
+            else {
+                value = value * (uint32_t)actual_base + digit;
+            }
+        }
+        current++;
+    }
+
+    if (current == digits) {
+        if (end != NULL) *end = (char *)input;
+        return 0;
+    }
+    if (end != NULL) *end = (char *)current;
+    if (negative && !overflow) return 0 - value;
+    return value;
+}
+
+
 bool is_space(const char c) {
     return c == ' ' || c == '\t' || c == '\r' || c == '\n';
 }
 char to_lower(const char c) {
     return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
+}
+
+
+static uint32_t strtoull_digit(const char c) {
+    const char lowered = to_lower(c);
+    if (lowered >= '0' && lowered <= '9') return (uint32_t)(lowered - '0');
+    if (lowered >= 'a' && lowered <= 'z') return (uint32_t)(lowered - 'a') + 10;
+    return UINT32_MAX;
 }
 
 
