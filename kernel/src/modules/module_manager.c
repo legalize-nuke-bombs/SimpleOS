@@ -7,7 +7,7 @@
 #include "core_module.h"
 #include "user_module.h"
 #include <shared/types.h>
-#include <shared/memory.h>
+#include <shared/tsort.h>
 #include "modules/core/interruption_handler_module/interruption_handler_module.h"
 #include "modules/core/graphics_module/graphics_module.h"
 #include "modules/core/display_module/display_module.h"
@@ -46,9 +46,14 @@ static struct module_manager {
 
 static void module_manager_register_core();
 static void module_manager_register_user();
-static void module_manager_resolve_dependencies(struct module **modules, uint32_t modules_count, uint32_t max_modules_num);
+static void module_manager_resolve_dependencies(struct module **modules, uint32_t modules_count);
 static void module_manager_create_modules(struct module * const *modules, uint32_t modules_count);
 static void module_manager_destroy_modules(struct module * const *modules, uint32_t modules_count);
+
+static uint32_t module_manager_dependencies_count(const struct module *module);
+static struct module* module_manager_dependency(const struct module *module, uint32_t index);
+static bool module_manager_equals(const struct module *a, const struct module *b);
+TSORT_DEFINE(module_topology, struct module, module_manager_dependencies_count, module_manager_dependency, module_manager_equals);
 
 
 
@@ -57,7 +62,7 @@ void module_manager_create() {
     LOG(INFO, "Module manager is creating...");
     module_manager.name = "Module manager";
     module_manager_register_core();
-    module_manager_resolve_dependencies((struct module**)module_manager.core_modules, module_manager.core_modules_count, MAX_CORE_MODULES_NUM);
+    module_manager_resolve_dependencies((struct module**)module_manager.core_modules, module_manager.core_modules_count);
     module_manager_create_modules((struct module**)module_manager.core_modules, module_manager.core_modules_count);
 }
 void module_manager_destroy() {
@@ -71,7 +76,7 @@ void module_manager_destroy() {
 void module_manager_start() {
     LOG(INFO, "Module manager is starting...");
     module_manager_register_user();
-    module_manager_resolve_dependencies((struct module**)module_manager.user_modules, module_manager.user_modules_count, MAX_USER_MODULES_NUM);
+    module_manager_resolve_dependencies((struct module**)module_manager.user_modules, module_manager.user_modules_count);
     module_manager_create_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
 }
 void module_manager_stop() {
@@ -125,71 +130,27 @@ static void module_manager_register_user() {
 
 
 
-static bool module_manager_module_exists(struct module * const *modules, const uint32_t modules_count, const struct module *module) {
-    for (uint32_t i = 0; i < modules_count; i++) {
-        if (modules[i] == module) {
-            return true;
-        }
-    }
-    return false;
-}
-static void module_manager_resolve_dependencies(struct module **modules, const uint32_t modules_count, const uint32_t max_modules_num) {
+static void module_manager_resolve_dependencies(struct module **modules, const uint32_t modules_count) {
     LOG(INFO, "Module manager is resolving dependencies...");
-    uint32_t in_degree[max_modules_num];
-    memset(in_degree, 0, sizeof(in_degree));
-    uint32_t queue[max_modules_num];
-    uint32_t head = 0;
-    uint32_t tail = 0;
-
-    struct module* sorted[max_modules_num];
-    uint32_t sorted_count = 0;
-
-    for (uint32_t i = 0; i < modules_count; i++) {
-        const struct module_vtable *vtable = modules[i]->vtable;
-        in_degree[i] = vtable->deps_count;
-
-        for (uint32_t d = 0; d < vtable->deps_count; d++) {
-            if (vtable->deps[d] == modules[i]) {
-                PANIC(module_manager.name, "Module self dependency")
-                return;
-            }
-            if (!module_manager_module_exists(modules, modules_count, vtable->deps[d])) {
-                PANIC(module_manager.name, "Module unknown dependency")
-                return;
-            }
-        }
-
-        if (in_degree[i] == 0) {
-            queue[tail++] = i;
-        }
+    switch (module_topology_sort(modules, modules_count)) {
+        case tsort_status_ok:
+            return;
+        case tsort_status_self_dependency:
+            PANIC(module_manager.name, "Module self dependency")
+        case tsort_status_unknown_dependency:
+            PANIC(module_manager.name, "Module unknown dependency")
+        case tsort_status_cycle:
+            PANIC(module_manager.name, "Module dependency cycle")
     }
-
-    while (head < tail) {
-        const uint32_t current = queue[head++];
-        sorted[sorted_count++] = modules[current];
-
-        for (uint32_t i = 0; i < modules_count; i++) {
-            if (in_degree[i] == 0) {
-                continue;
-            }
-
-            const struct module_vtable *vtable = modules[i]->vtable;
-            for (uint32_t d = 0; d < vtable->deps_count; d++) {
-                if (vtable->deps[d] == modules[current]) {
-                    if (--in_degree[i] == 0) {
-                        queue[tail++] = i;
-                    }
-                }
-            }
-        }
-    }
-
-    if (sorted_count != modules_count) {
-        PANIC(module_manager.name, "Module dependency cycle")
-        return;
-    }
-
-    memcpy(modules, sorted, sizeof(struct module*) * modules_count);
+}
+static uint32_t module_manager_dependencies_count(const struct module *module) {
+    return module->vtable->deps_count;
+}
+static struct module* module_manager_dependency(const struct module *module, const uint32_t index) {
+    return (struct module*)module->vtable->deps[index];
+}
+static bool module_manager_equals(const struct module *a, const struct module *b) {
+    return a == b;
 }
 
 

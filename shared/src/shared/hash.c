@@ -1,5 +1,6 @@
 #include "hash.h"
 
+
 uint64_t hash_u64(uint64_t value) {
     value ^= value >> 30;
     value *= 0xBF58476D1CE4E5B9ULL;
