@@ -68,9 +68,9 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
     *this = (struct task) {
         .pid = pid,
         .name = copied_name,
+        .integrity_result = integrity_result,
         .image = image,
         .state = task_state_created,
-        .integrity_result = integrity_result,
         .args_num = copied_args != NULL ? args_num : 0,
         .args = copied_args,
         .stack = stack,
@@ -79,6 +79,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .fpu_state = fpu_state,
     };
     task_resources_create(&this->resources);
+    event_queue_create(&this->event_queue);
     return true;
 
 fail:
