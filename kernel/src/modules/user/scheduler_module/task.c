@@ -1,7 +1,7 @@
 #include "task.h"
 #include "task_frame.h"
 #include "modules/user/heap_module/heap_module.h"
-#include "modules/core/api_module/api_module.h"
+#include "api.h"
 #include <shared/string.h>
 #include <shared/memory.h>
 #include <shared/cpu.h>
@@ -13,7 +13,7 @@ __attribute__((naked)) static void task_return() {
     __asm__ volatile("sti; 1: hlt; jmp 1b");
 }
 
-bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const struct integrity_result integrity_result, const uint64_t args_num, const char** args) {
+bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const struct integrity_result integrity_result, const api *api, const uint64_t args_num, const char** args) {
     void *stack = MALLOC(TASK_STACK_SIZE);
     char *copied_name = NULL;
     char **copied_args = NULL;
@@ -55,8 +55,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
     const struct task_start_args start_args = {
         .magick = TASK_START_ARGS_MAGIC,
         .version = TASK_START_ARGS_VERSION,
-        .pid = pid,
-        .api = api_module_get_api(),
+        .api = api,
         .args_num = copied_args != NULL ? args_num : 0,
         .args = (const char**)copied_args,
     };
@@ -81,6 +80,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .frame = frame,
         .fpu_state = fpu_state,
     };
+    task_resources_create(&this->resources);
     return true;
 
 fail:
@@ -100,6 +100,8 @@ fail:
 }
 
 void task_destroy(struct task *this) {
+    task_resources_destroy(&this->resources);
+
     if (this->name != NULL) {
         FREE(this->name);
         this->name = NULL;

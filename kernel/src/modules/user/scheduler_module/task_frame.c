@@ -59,7 +59,6 @@ _Static_assert(task_frame_rip * sizeof(uint64_t) == 128, "Invalid task frame RIP
 _Static_assert(task_frame_cs * sizeof(uint64_t) == 136, "Invalid task frame CS offset");
 _Static_assert(task_frame_rflags * sizeof(uint64_t) == 144, "Invalid task frame RFLAGS offset");
 _Static_assert(task_frame_return_address * sizeof(uint64_t) == 152, "Invalid task frame return address offset");
-_Static_assert(sizeof(struct task_start_args) % TASK_STACK_ALIGNMENT == 0, "Invalid task start arguments size");
 
 
 static void task_frame_write(void *frame, const struct task_register_values *values) {
@@ -100,11 +99,12 @@ void *task_frame_create(void *stack, const uint64_t stack_size, const uint64_t e
     const uint64_t stack_end = stack_begin + stack_size;
     const uint64_t stack_top = stack_end / TASK_STACK_ALIGNMENT * TASK_STACK_ALIGNMENT;
     const uint64_t initial_frame_size = task_frame_slots_num * sizeof(uint64_t);
-    if (stack_top < stack_begin || stack_top - stack_begin < sizeof(*start_args) + initial_frame_size) {
+    const uint64_t start_args_size = (sizeof(*start_args) + TASK_STACK_ALIGNMENT - 1) / TASK_STACK_ALIGNMENT * TASK_STACK_ALIGNMENT;
+    if (stack_top < stack_begin || stack_top - stack_begin < start_args_size + initial_frame_size) {
         return NULL;
     }
 
-    const uint64_t start_args_address = stack_top - sizeof(*start_args);
+    const uint64_t start_args_address = stack_top - start_args_size;
     void *frame = (void*)(start_args_address - initial_frame_size);
     const struct task_register_values values = {
         .rdi = start_args_address,
@@ -113,6 +113,7 @@ void *task_frame_create(void *stack, const uint64_t stack_size, const uint64_t e
         .rflags = TASK_CONTEXT_INITIAL_RFLAGS,
         .return_address = return_address,
     };
+    memset((void*)start_args_address, 0, start_args_size);
     memcpy((void*)start_args_address, start_args, sizeof(*start_args));
     task_frame_write(frame, &values);
     return frame;

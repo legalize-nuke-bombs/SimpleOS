@@ -10,9 +10,8 @@
 #include <shared/memory.h>
 
 
-void console_tab_create(struct console_tab *this, const uint32_t bg_color, const bool kernel_only) {
+void console_tab_create(struct console_tab *this, const uint32_t bg_color) {
     this->bg_color = bg_color;
-    this->kernel_only = kernel_only;
 }
 void console_tab_destroy(struct console_tab *this) {
 
@@ -171,34 +170,4 @@ void console_tab_vprintf(struct console_tab *this, const uint32_t color, const c
 
 void console_tab_set_bg_color(struct console_tab *this, const uint32_t color) {
     this->bg_color = color;
-}
-
-
-
-
-bool console_tab_try_book(struct console_tab *this, const uint64_t owner_pid) {
-    if (this->kernel_only || owner_pid == 0) {
-        return false;
-    }
-    if (this->owner_pid == 0) {
-        this->owner_pid = owner_pid;
-        return true;
-    }
-    return this->owner_pid == owner_pid;
-}
-bool console_tab_try_release(struct console_tab *this, const uint64_t owner_pid) {
-    if (owner_pid == 0) {
-        return false;
-    }
-    if (this->owner_pid == owner_pid) {
-        this->owner_pid = 0;
-        return true;
-    }
-    return false;
-}
-bool console_tab_has_access(const struct console_tab *this, const uint64_t owner_pid) {
-    if (owner_pid == 0) {
-        return false;
-    }
-    return this->owner_pid == owner_pid;
 }

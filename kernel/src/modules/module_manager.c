@@ -8,7 +8,6 @@
 #include "user_module.h"
 #include <shared/types.h>
 #include <shared/memory.h>
-#include "modules/core/api_module/api_module.h"
 #include "modules/core/interruption_handler_module/interruption_handler_module.h"
 #include "modules/core/graphics_module/graphics_module.h"
 #include "modules/core/display_module/display_module.h"
@@ -101,7 +100,6 @@ static void module_manager_reg_user(void *module, const struct user_module_vtabl
 }
 static void module_manager_register_core() {
     LOG(INFO, "Module manager is registering core modules...");
-    module_manager_reg_core(&api_module, &api_module_vtable);
     module_manager_reg_core(&interruption_handler_module, &interruption_handler_module_vtable);
     module_manager_reg_core(&graphics_module, &graphics_module_vtable);
     module_manager_reg_core(&display_module, &display_module_vtable);

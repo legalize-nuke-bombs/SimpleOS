@@ -5,16 +5,15 @@
 #ifndef SIMPLEOS_TASK_START_ARGS_H
 #define SIMPLEOS_TASK_START_ARGS_H
 
-#include "../../core/api_module/api.h"
+#include "api.h"
 
 #define TASK_START_ARGS_MAGIC 0x53494D504C454F54ULL
-#define TASK_START_ARGS_VERSION 5
+#define TASK_START_ARGS_VERSION 6
 
 struct task_start_args {
     uint64_t magick;
     uint64_t version;
-    uint64_t pid;
-    api *api;
+    const api *api;
     uint64_t args_num; const char **args;
 };
 
