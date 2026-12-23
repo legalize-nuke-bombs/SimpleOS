@@ -149,6 +149,17 @@ void console_tab_put_char(struct console_tab *this, const char c, const uint32_t
         this->cursor_x = 0;
         return;
     }
+    if (c == '\b') {
+        if (this->cursor_x > 0) {
+            const uint64_t begin = console_chars_begin(&this->chars);
+            const uint64_t end = console_chars_end(&this->chars);
+            if (end > begin && end > this->line_start) {
+                console_chars_resize(&this->chars, (end - 1) - begin);
+            }
+            this->cursor_x--;
+        }
+        return;
+    }
     if (this->cursor_x >= max_len) {
         console_tab_newline(this);
     }
