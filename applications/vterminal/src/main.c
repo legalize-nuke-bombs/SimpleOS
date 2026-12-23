@@ -21,7 +21,7 @@ int main(const int argc, char** argv) {
         return 1;
     }
 
-    if (!state.api->display_book_tab(state.pid, tab)) {
+    if (!state.api->display_book_tab(tab)) {
         return 1;
     }
 
@@ -30,11 +30,11 @@ int main(const int argc, char** argv) {
     char buffer[1024];
     snprintf(buffer, sizeof(buffer), "%s %s tty%llu\n\n", os_name, os_version, (unsigned long long)(tab + 1));
 
-    state.api->console_print(state.pid, tab, buffer, color_white32);
-    state.api->console_flush(state.pid, tab);
+    state.api->console_print(tab, buffer, color_white32);
+    state.api->console_flush(tab);
 
     while (true) {}
 
-    state.api->display_release_tab(state.pid, tab);
+    state.api->display_release_tab(tab);
     return 0;
 }

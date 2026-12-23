@@ -11,9 +11,15 @@
 #include <shared/tdict.h>
 #include <shared/hash.h>
 #include "modules/user/integrity_module/integrity_module.h"
-#include "modules/core/api_module/api_module.h"
 #include "modules/user/config_module/config_module.h"
+#include "modules/user/disk_module/disk_module.h"
+#include "modules/user/memory_module/memory_module.h"
+#include "modules/user/random_module/random_module.h"
+#include "modules/core/display_module/display_module.h"
+#include "modules/core/graphics_module/graphics_module.h"
 #include "../memory_module/mpage.h"
+#include "api.h"
+#include "core/version.h"
 #include <shared/cpu.h>
 
 
@@ -32,7 +38,7 @@ const struct user_module_vtable scheduler_module_vtable = {
     .base.name = "scheduler",
     .base.on_create = scheduler_module_on_create,
     .base.on_destroy = scheduler_module_on_destroy,
-    MODULE_DEPS(&timer_module, &heap_module, &integrity_module, &config_module)
+    MODULE_DEPS(&timer_module, &heap_module, &integrity_module, &config_module, &disk_module, &memory_module, &random_module)
 };
 struct scheduler_module {
     struct user_module base;
@@ -41,10 +47,11 @@ struct scheduler_module {
     uint64_t current_pid;
     void *idle_frame;
     bool block_untrusted;
+    api api;
 } scheduler_module;
 
 
-static void scheduler_module_set_api(bool state);
+static void scheduler_module_api_create();
 static void* scheduler_module_elf_allocate(uint64_t size);
 static void scheduler_module_elf_free(void *memory, uint64_t size);
 static void scheduler_module_handle_tick(void *listener, void *context);
@@ -55,17 +62,16 @@ static void scheduler_module_resume_next(struct task *next, const struct timer_c
 
 
 static void scheduler_module_on_create() {
+    scheduler_module_api_create();
     tasks_create(&scheduler_module.tasks);
     if (config_module_get_bool("block_untrusted", false, &scheduler_module.block_untrusted) != setting_status_ok) {
         LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
     }
     LOG(INFO, "Scheduler module block_untrusted=%d", scheduler_module.block_untrusted);
-    scheduler_module_set_api(true);
     timer_module_subscribe(&scheduler_module, scheduler_module_handle_tick);
 }
 static void scheduler_module_on_destroy() {
     timer_module_unsubscribe(&scheduler_module);
-    scheduler_module_set_api(false);
     for (uint64_t i = 0; i < scheduler_module.tasks.used; i++) {
         tasks_entry *entry = &scheduler_module.tasks.entries[i];
         if (entry->occupied) {
@@ -109,7 +115,7 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
     }
 
     struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
-    if (!task_create(task, pid, name, image, integrity_result, args_num, args)) {
+    if (!task_create(task, pid, name, image, integrity_result, &scheduler_module.api, args_num, args)) {
         LOG(WARN, "Scheduler module failed to create task %s: out of memory", name);
         tasks_remove(&scheduler_module.tasks, &pid);
         elf_image_destroy(&image);
@@ -214,26 +220,190 @@ static void scheduler_module_elf_free(void *memory, const uint64_t size) {
 }
 
 
-static API void scheduler_module_api_exit(const uint64_t pid, const int64_t code) {
+static struct task* scheduler_module_current_task() {
+    if (scheduler_module.current_pid == 0) {
+        return NULL;
+    }
+    return tasks_get_ptr(&scheduler_module.tasks, &scheduler_module.current_pid);
+}
+static bool scheduler_module_tab_is_booked(const uint64_t tab) {
+    for (uint64_t i = 0; i < scheduler_module.tasks.used; i++) {
+        tasks_entry *entry = &scheduler_module.tasks.entries[i];
+        if (entry->occupied && task_resources_has_tab(&entry->value.resources, tab)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+static API const char* scheduler_module_api_os_name() {
+    return "SimpleOS";
+}
+static API const char* scheduler_module_api_os_version() {
+    return VERSION_STR;
+}
+static API void scheduler_module_api_exit(const int64_t code) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
+    struct task *task = scheduler_module_current_task();
     if (task != NULL && !task->exit_code_passed) {
         task->exit_code = code;
         task->exit_code_passed = true;
     }
     cpu_interrupts_restore(interrupt_flags);
 }
-static API void scheduler_module_api_execute(uint64_t pid, const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t args_num, const char** args) {
+static API void scheduler_module_api_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t args_num, const char** args) {
     scheduler_module_register_task(name, script, script_size, block_untrusted, args_num, args);
 }
-static void scheduler_module_set_api(const bool state) {
-    api *api = api_module_get_api();
-    if (state) {
-        api->exit = scheduler_module_api_exit;
-        api->execute = scheduler_module_api_execute;
+
+
+static API bool scheduler_module_api_display_book_tab(const uint64_t tab) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    bool result = false;
+    if (task != NULL && tab < DISPLAY_MODULE_TABS_NUM && tab != DISPLAY_MODULE_KERNEL_TAB) {
+        if (task_resources_has_tab(&task->resources, tab)) {
+            result = true;
+        }
+        else if (!scheduler_module_tab_is_booked(tab)) {
+            result = task_resources_book_tab(&task->resources, tab);
+        }
     }
-    else {
-        api->exit = NULL;
-        api->execute = NULL;
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API bool scheduler_module_api_display_release_tab(const uint64_t tab) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    const bool result = task != NULL && task_resources_release_tab(&task->resources, tab);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API bool scheduler_module_api_console_print(const uint64_t tab, const char *message, const uint32_t color) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    const bool result = task != NULL && message != NULL && tab < DISPLAY_MODULE_TABS_NUM && task_resources_has_tab(&task->resources, tab);
+    if (result) {
+        display_module_print((uint16_t)tab, color, message);
     }
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API bool scheduler_module_api_console_flush(const uint64_t tab) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    const bool result = task != NULL && tab < DISPLAY_MODULE_TABS_NUM && task_resources_has_tab(&task->resources, tab);
+    if (result) {
+        display_module_flush((uint16_t)tab);
+    }
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API bool scheduler_module_api_console_set_bg_color(const uint64_t tab, const uint32_t color) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    const bool result = task != NULL && tab < DISPLAY_MODULE_TABS_NUM && task_resources_has_tab(&task->resources, tab);
+    if (result) {
+        display_module_set_bg_color((uint16_t)tab, color);
+    }
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API uint32_t scheduler_module_api_graphics_width() {
+    return graphics_module_fb_width();
+}
+static API uint32_t scheduler_module_api_graphics_height() {
+    return graphics_module_fb_height();
+}
+static API uint32_t scheduler_module_api_graphics_pitch() {
+    return graphics_module_fb_pitch();
+}
+static API uint64_t scheduler_module_api_graphics_size() {
+    return graphics_module_fb_size();
+}
+static API bool scheduler_module_api_graphics_put_pixels(const uint64_t tab, const uint32_t *bb) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    bool result = task != NULL && tab < DISPLAY_MODULE_TABS_NUM && task_resources_has_tab(&task->resources, tab);
+    if (result) {
+        result = display_module_put_pixels((uint16_t)tab, bb);
+    }
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+
+
+static API uint64_t scheduler_module_api_file_open(const char *path) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    const uint64_t result = task == NULL ? 0 : task_resources_file_open(&task->resources, path);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API bool scheduler_module_api_file_close(const uint64_t fd) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    const bool result = task != NULL && task_resources_file_close(&task->resources, fd);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API int64_t scheduler_module_api_file_read(const uint64_t fd, const uint64_t size, void *buffer) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    const int64_t result = task == NULL ? -1 : task_resources_file_read(&task->resources, fd, size, buffer);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API int64_t scheduler_module_api_file_seek(const uint64_t fd, const int64_t offset, const file_seek_origin origin) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    const int64_t result = task == NULL ? -1 : task_resources_file_seek(&task->resources, fd, offset, origin);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+
+
+static API void* scheduler_module_api_memory_allocate_pages(const uint64_t pages_num) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    void *result = task == NULL ? NULL : task_resources_allocate_pages(&task->resources, pages_num);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API bool scheduler_module_api_memory_free_pages(void *ptr) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    const bool result = task != NULL && task_resources_free_pages(&task->resources, ptr);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API void scheduler_module_api_random_next(const uint64_t size, void *output) {
+    random_module_next(output, size);
+}
+
+
+static void scheduler_module_api_create() {
+    scheduler_module.api = (api){
+        .os_name = scheduler_module_api_os_name,
+        .os_version = scheduler_module_api_os_version,
+        .exit = scheduler_module_api_exit,
+        .execute = scheduler_module_api_execute,
+        .display_book_tab = scheduler_module_api_display_book_tab,
+        .display_release_tab = scheduler_module_api_display_release_tab,
+        .console_print = scheduler_module_api_console_print,
+        .console_flush = scheduler_module_api_console_flush,
+        .console_set_bg_color = scheduler_module_api_console_set_bg_color,
+        .graphics_width = scheduler_module_api_graphics_width,
+        .graphics_height = scheduler_module_api_graphics_height,
+        .graphics_pitch = scheduler_module_api_graphics_pitch,
+        .graphics_size = scheduler_module_api_graphics_size,
+        .graphics_put_pixels = scheduler_module_api_graphics_put_pixels,
+        .file_open = scheduler_module_api_file_open,
+        .file_close = scheduler_module_api_file_close,
+        .file_read = scheduler_module_api_file_read,
+        .file_seek = scheduler_module_api_file_seek,
+        .memory_allocate_pages = scheduler_module_api_memory_allocate_pages,
+        .memory_free_pages = scheduler_module_api_memory_free_pages,
+        .random_next = scheduler_module_api_random_next,
+    };
 }

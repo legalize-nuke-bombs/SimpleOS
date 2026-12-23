@@ -8,6 +8,8 @@
 #include <shared/types.h>
 #include <shared/elf/elf.h>
 #include "task_state.h"
+#include "task_resources.h"
+#include "api.h"
 #include "modules/user/integrity_module/integrity_result.h"
 
 struct task {
@@ -20,11 +22,12 @@ struct task {
     void *stack; uint64_t stack_size;
     void *frame;
     void *fpu_state;
+    struct task_resources resources;
 
     int64_t exit_code; bool exit_code_passed;
 };
 
-bool task_create(struct task *this, uint64_t pid, const char* name, struct elf_image image, struct integrity_result integrity_result, uint64_t args_num, const char **args);
+bool task_create(struct task *this, uint64_t pid, const char* name, struct elf_image image, struct integrity_result integrity_result, const api *api, uint64_t args_num, const char **args);
 void task_destroy(struct task *this);
 void task_save_state(struct task *this, void *interrupted_frame);
 void* task_prepare_restore(struct task *this);

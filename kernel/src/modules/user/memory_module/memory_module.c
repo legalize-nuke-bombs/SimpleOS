@@ -11,7 +11,6 @@
 #include "mpage.h"
 #include <shared/string.h>
 #include "core/engine_boot_context.h"
-#include "modules/core/api_module/api_module.h"
 #include <shared/memory.h>
 #include <shared/cpu.h>
 
@@ -38,13 +37,10 @@ struct memory_module {
 
 
 static void memory_module_parse_memory_map();
-static void memory_module_set_api(bool state);
 static void memory_module_on_create() {
     memory_module_parse_memory_map();
-    memory_module_set_api(true);
 }
 static void memory_module_on_destroy() {
-    memory_module_set_api(false);
     if (memory_module.allocated_pages == memory_module.released_pages) {
         LOG(INFO, "Memory module stopped with no leaks detected (allocated %llu pages, released %llu pages)", memory_module.allocated_pages, memory_module.released_pages);
     }
@@ -159,27 +155,4 @@ bool memory_module_free_pages(void *ptr) {
 done:
     cpu_interrupts_restore(interrupt_flags);
     return result;
-}
-
-
-
-static void* API memory_module_api_allocate_pages(const uint64_t pages_num) {
-    // Allocated memory for user processes always must be zeroed for security reasons
-    return memory_module_allocate_pages(pages_num, true);
-}
-static void API memory_module_api_free_pages(void *ptr) {
-    memory_module_free_pages(ptr);
-}
-
-
-static void memory_module_set_api(const bool state) {
-    api *api = api_module_get_api();
-    if (state) {
-        api->memory_allocate_pages = memory_module_api_allocate_pages;
-        api->memory_free_pages = memory_module_api_free_pages;
-    }
-    else {
-        api->memory_allocate_pages = NULL;
-        api->memory_free_pages = NULL;
-    }
 }

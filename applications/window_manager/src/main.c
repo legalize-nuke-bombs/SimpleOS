@@ -11,13 +11,13 @@ static const uint64_t TAB = 0;
 
 
 int main() {
-    if (!state.api->display_book_tab(state.pid, TAB)) {
+    if (!state.api->display_book_tab(TAB)) {
         return 1;
     }
 
     uint32_t *surface_data = malloc(state.api->graphics_size());
     if (surface_data == NULL) {
-        state.api->display_release_tab(state.pid, TAB);
+        state.api->display_release_tab(TAB);
         return 1;
     }
     SDL_Surface *surface = SDL_CreateSurfaceFrom(
@@ -29,7 +29,7 @@ int main() {
     );
     if (surface == NULL) {
         free(surface_data);
-        state.api->display_release_tab(state.pid, TAB);
+        state.api->display_release_tab(TAB);
         return 1;
     }
 
@@ -37,18 +37,18 @@ int main() {
     if (renderer == NULL) {
         SDL_DestroySurface(surface);
         free(surface_data);
-        state.api->display_release_tab(state.pid, TAB);
+        state.api->display_release_tab(TAB);
         return 1;
     }
 
     SDL_Surface *image = SDL_LoadPNG("A:/wallpaper1.png");
     if (image == NULL) {
-        state.api->console_print(state.pid, TAB, SDL_GetError(), 0xFFFFFFFF);
-        state.api->console_flush(state.pid, TAB);
+        state.api->console_print(TAB, SDL_GetError(), 0xFFFFFFFF);
+        state.api->console_flush(TAB);
         SDL_DestroyRenderer(renderer);
         SDL_DestroySurface(surface);
         free(surface_data);
-        state.api->display_release_tab(state.pid, TAB);
+        state.api->display_release_tab(TAB);
         return 1;
     }
 
@@ -57,11 +57,11 @@ int main() {
         SDL_RenderClear(renderer);
         SDL_FlushRenderer(renderer);
         if (SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR)) {
-            state.api->graphics_put_pixels(state.pid, TAB, surface_data);
+            state.api->graphics_put_pixels(TAB, surface_data);
         }
         else {
-            state.api->console_print(state.pid, TAB, SDL_GetError(), 0xFFFFFFFF);
-            state.api->console_flush(state.pid, TAB);
+            state.api->console_print(TAB, SDL_GetError(), 0xFFFFFFFF);
+            state.api->console_flush(TAB);
             result = 1;
             break;
         }
@@ -72,6 +72,6 @@ int main() {
     SDL_DestroyRenderer(renderer);
     SDL_DestroySurface(surface);
     free(surface_data);
-    state.api->display_release_tab(state.pid, TAB);
+    state.api->display_release_tab(TAB);
     return result;
 }

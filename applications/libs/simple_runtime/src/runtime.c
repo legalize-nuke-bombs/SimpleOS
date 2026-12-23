@@ -1,6 +1,4 @@
 #include "state.h"
-#include "memory.h"
-#include "file.h"
 
 
 struct state state;
@@ -16,12 +14,7 @@ void _start(const struct task_start_args *args)
     }
 
     state.api = args->api;
-    state.pid = args->pid;
 
     const int exit_code = main((int)args->args_num, (char**)args->args);
-
-    files_close_all();
-    memory_release_all();
-
-    state.api->exit(state.pid, exit_code);
+    state.api->exit(exit_code);
 }

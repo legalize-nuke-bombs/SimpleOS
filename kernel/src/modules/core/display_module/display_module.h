@@ -29,5 +29,6 @@ void display_module_put_char(uint16_t tab, char c, uint32_t color);
 void display_module_print(uint16_t tab, uint32_t color, const char *message);
 void display_module_vprintf(uint16_t tab, uint32_t color, const char *fmt, va_list args);
 void display_module_set_bg_color(uint16_t tab, uint32_t color);
+bool display_module_put_pixels(uint16_t tab, const uint32_t *bb);
 
 #endif //SIMPLEOS_DISPLAY_MODULE_H
