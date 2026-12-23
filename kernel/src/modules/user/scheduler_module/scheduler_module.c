@@ -269,6 +269,7 @@ static void scheduler_module_handle_key_event(void *listener, void *context) {
         .type = event_type_key,
         .key = {
             .code = args->code,
+            .key = args->key,
             .down = args->down,
             .repeat = args->repeat,
         }

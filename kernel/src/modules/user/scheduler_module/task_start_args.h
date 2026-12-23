@@ -10,7 +10,7 @@
 
 
 #define TASK_START_ARGS_MAGIC 0x53494D504C454F54ULL
-#define TASK_START_ARGS_VERSION 6
+#define TASK_START_ARGS_VERSION 7
 
 
 struct task_start_args {

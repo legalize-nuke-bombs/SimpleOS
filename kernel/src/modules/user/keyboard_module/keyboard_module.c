@@ -1,5 +1,7 @@
 #include "keyboard_module.h"
 #include <shared/saction.h>
+
+#include "keymaps.h"
 #include "modules/user/pic_module/pic_module.h"
 
 
@@ -15,7 +17,10 @@ const struct user_module_vtable keyboard_module_vtable = {
 
 struct keyboard_module {
     struct user_module base;
+
     bool is_key_pressed[PIC_KEY_CODES_NUM];
+    bool caps_lock;
+
     struct saction on_key_pressed;
     struct saction on_key_released;
     struct saction on_key_event;
@@ -48,22 +53,36 @@ static void keyboard_module_handle_pic_input(void *listener, void *context) {
     const bool repeat = cnt->down && keyboard_module.is_key_pressed[cnt->code];
     keyboard_module.is_key_pressed[cnt->code] = cnt->down;
 
+    if (cnt->down && !repeat && cnt->code == KEY_CAPSLOCK) {
+        keyboard_module.caps_lock = !keyboard_module.caps_lock;
+    }
+
+    const bool shift = keyboard_module.is_key_pressed[KEY_LSHIFT] | keyboard_module.is_key_pressed[KEY_RSHIFT];
+    char key = shift ? keymap_shifted[cnt->code] : keymap_common[cnt->code];
+    if (keyboard_module.caps_lock) {
+        if (key >= 'a' && key <= 'z') key -= 32;
+        else if (key >= 'A' && key <= 'Z') key += 32;
+    }
+
     if (cnt->down) {
         struct keyboard_key_pressed_callback_args args = {
             .code = cnt->code,
+            .key = key,
             .repeat = repeat
         };
         saction_invoke(&keyboard_module.on_key_pressed, &args);
     }
     else {
         struct keyboard_key_released_callback_args args = {
-            .code = cnt->code
+            .code = cnt->code,
+            .key = key,
         };
         saction_invoke(&keyboard_module.on_key_released, &args);
     }
 
     struct keyboard_key_event_callback_args args = {
         .code = cnt->code,
+        .key = key,
         .down = cnt->down,
         .repeat = repeat
     };

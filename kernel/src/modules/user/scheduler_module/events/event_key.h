@@ -10,6 +10,7 @@
 
 typedef struct {
     enum pic_key_code code;
+    char key;
     bool down;
     bool repeat;
 } event_key;

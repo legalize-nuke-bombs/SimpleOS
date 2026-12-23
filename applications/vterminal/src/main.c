@@ -28,12 +28,23 @@ int main(const int argc, char** argv) {
     const char* os_name = state.api->os_name();
     const char* os_version = state.api->os_version();
     char buffer[1024];
-    snprintf(buffer, sizeof(buffer), "%s %s tty%llu\n\n", os_name, os_version, (unsigned long long)(tab + 1));
+    snprintf(buffer, sizeof(buffer), "%s %s tty%llu\n\n> ", os_name, os_version, (unsigned long long)(tab + 1));
 
     state.api->console_print(tab, buffer, color_white32);
     state.api->console_flush(tab);
 
-    while (true) {}
+    bool running = true;
+
+    while (running) {
+        event e;
+        while (!state.api->event_queue_pop(&e)) {}
+        if (e.type != event_type_key || !e.key.down || e.key.key == '\0') {
+            continue;
+        }
+        const char message[2] = {e.key.key, '\0'};
+        state.api->console_print(tab, message, color_white32);
+        state.api->console_flush(tab);
+    }
 
     state.api->display_release_tab(tab);
     return 0;

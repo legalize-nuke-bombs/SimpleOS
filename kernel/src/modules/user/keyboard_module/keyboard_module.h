@@ -13,13 +13,16 @@ extern struct keyboard_module keyboard_module;
 
 struct keyboard_key_pressed_callback_args {
     enum pic_key_code code;
+    char key;
     bool repeat;
 };
 struct keyboard_key_released_callback_args {
     enum pic_key_code code;
+    char key;
 };
 struct keyboard_key_event_callback_args {
     enum pic_key_code code;
+    char key;
     bool down;
     bool repeat;
 };
