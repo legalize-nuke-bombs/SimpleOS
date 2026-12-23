@@ -46,6 +46,7 @@ static void graphics_module_on_destroy() {
 
 
 uint32_t* graphics_module_direct_fb() {
+    // TODO Прямая запись сюда (не чтение) подозрительно медленно по сравнению с подходом через бекбуфер
     return graphics_module.fb;
 }
 
