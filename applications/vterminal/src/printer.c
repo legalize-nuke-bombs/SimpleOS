@@ -24,6 +24,10 @@ void printer_put_char(const char c) {
 void printer_print(const char* str) {
     state.api->console_print(args_tab, str, color_white32);
 }
+void printer_println(const char* str) {
+    printer_print(str);
+    printer_put_char('\n');
+}
 void printer_flush() {
     state.api->console_flush(args_tab);
 }
