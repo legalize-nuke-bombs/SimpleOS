@@ -6,12 +6,10 @@
 #include <shared/memory.h>
 #include <shared/cpu.h>
 
+
 #define TASK_STACK_SIZE (64 * 1024)
 #define TASK_FPU_MXCSR_OFFSET 24
 
-__attribute__((naked)) static void task_return() {
-    __asm__ volatile("sti; 1: hlt; jmp 1b");
-}
 
 bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const struct integrity_result integrity_result, const api *api, const uint64_t args_num, const char** args) {
     void *stack = MALLOC(TASK_STACK_SIZE);
@@ -62,7 +60,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
     const uint64_t entry = (uint64_t)(image.memory + (image.entry - image.min_vaddr));
     void *frame_stack = (void*)(fpu_state_address + CPU_FPU_STATE_SIZE);
     const uint64_t frame_stack_size = TASK_STACK_SIZE - ((uint64_t)frame_stack - (uint64_t)stack);
-    void *frame = task_frame_create(frame_stack, frame_stack_size, entry, (uint64_t)task_return, &start_args);
+    void *frame = task_frame_create(frame_stack, frame_stack_size, entry, &start_args);
     if (frame == NULL) {
         goto fail;
     }

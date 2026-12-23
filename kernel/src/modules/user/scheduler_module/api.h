@@ -10,7 +10,7 @@ typedef struct {
     const char* (*os_name)() API;
     const char* (*os_version)() API;
 
-    void (*exit)(int64_t code) API;
+    void (*exit)(int64_t code) API __attribute__((noreturn));
     void (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t args_num, const char** args) API;
 
     bool (*display_book_tab)(uint64_t tab) API;

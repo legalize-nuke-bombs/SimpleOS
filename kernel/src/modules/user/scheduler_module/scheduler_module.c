@@ -159,7 +159,9 @@ static void scheduler_module_save_current(void *interrupted_frame) {
     }
 
     task_save_state(current, interrupted_frame);
-    current->state = current->exit_code_passed ? task_state_done : task_state_interrupted;
+    if (current->state != task_state_done) {
+        current->state = task_state_interrupted;
+    }
 }
 static void scheduler_module_reap_done() {
     for (uint64_t i = 0; i < scheduler_module.tasks.used; i++) {
@@ -237,14 +239,17 @@ static API const char* scheduler_module_api_os_name() {
 static API const char* scheduler_module_api_os_version() {
     return VERSION_STR;
 }
-static API void scheduler_module_api_exit(const int64_t code) {
+static API __attribute__((noreturn)) void scheduler_module_api_exit(const int64_t code) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    if (task != NULL && !task->exit_code_passed) {
+    if (task != NULL) {
         task->exit_code = code;
-        task->exit_code_passed = true;
+        task->state = task_state_done;
     }
     cpu_interrupts_restore(interrupt_flags);
+    while (true) {
+        cpu_hlt();
+    }
 }
 static API void scheduler_module_api_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t args_num, const char** args) {
     scheduler_module_register_task(name, script, script_size, block_untrusted, args_num, args);
@@ -253,14 +258,14 @@ static API void scheduler_module_api_execute(const char* name, const char* scrip
 
 static API bool scheduler_module_api_display_book_tab(const uint64_t tab) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    struct task *task = scheduler_module_current_task();
+    const struct task *task = scheduler_module_current_task();
     const bool result = task != NULL && tab != DISPLAY_MODULE_KERNEL_TAB && task_shared_resources_book_tab(&scheduler_module.shared_resources, task->pid, tab);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API bool scheduler_module_api_display_release_tab(const uint64_t tab) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    struct task *task = scheduler_module_current_task();
+    const struct task *task = scheduler_module_current_task();
     const bool result = task != NULL && task_shared_resources_release_tab(&scheduler_module.shared_resources, task->pid, tab);
     cpu_interrupts_restore(interrupt_flags);
     return result;
@@ -309,7 +314,7 @@ static API uint64_t scheduler_module_api_graphics_size() {
 }
 static API bool scheduler_module_api_graphics_put_pixels(const uint64_t tab, const uint32_t *bb) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    struct task *task = scheduler_module_current_task();
+    const struct task *task = scheduler_module_current_task();
     bool result = task != NULL && task_shared_resources_owns_tab(&scheduler_module.shared_resources, task->pid, tab);
     if (result) {
         result = display_module_put_pixels((uint16_t)tab, bb);
@@ -335,14 +340,14 @@ static API bool scheduler_module_api_file_close(const uint64_t fd) {
 }
 static API int64_t scheduler_module_api_file_read(const uint64_t fd, const uint64_t size, void *buffer) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    struct task *task = scheduler_module_current_task();
+    const struct task *task = scheduler_module_current_task();
     const int64_t result = task == NULL ? -1 : task_resources_file_read(&task->resources, fd, size, buffer);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API int64_t scheduler_module_api_file_seek(const uint64_t fd, const int64_t offset, const file_seek_origin origin) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    struct task *task = scheduler_module_current_task();
+    const struct task *task = scheduler_module_current_task();
     const int64_t result = task == NULL ? -1 : task_resources_file_seek(&task->resources, fd, offset, origin);
     cpu_interrupts_restore(interrupt_flags);
     return result;
