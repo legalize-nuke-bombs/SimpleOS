@@ -3,11 +3,10 @@
 //
 
 #include <simple_runtime.h>
-#include <stdio.h>
 #include <stdlib.h>
-
-
-static const uint32_t color_white32 = 0xFFFFFFFF;
+#include "args.h"
+#include "console.h"
+#include "printer.h"
 
 
 int main(const int argc, char** argv) {
@@ -25,13 +24,13 @@ int main(const int argc, char** argv) {
         return 1;
     }
 
-    const char* os_name = state.api->os_name();
-    const char* os_version = state.api->os_version();
-    char buffer[1024];
-    snprintf(buffer, sizeof(buffer), "%s %s tty%llu\n\n> ", os_name, os_version, (unsigned long long)(tab + 1));
+    args_tab = tab;
 
-    state.api->console_print(tab, buffer, color_white32);
-    state.api->console_flush(tab);
+    printer_create();
+    console_create();
+
+    printer_destroy();
+    console_destroy();
 
     bool running = true;
 
@@ -41,9 +40,7 @@ int main(const int argc, char** argv) {
         if (e.type != event_type_key || !e.key.down || e.key.key == '\0') {
             continue;
         }
-        const char message[2] = {e.key.key, '\0'};
-        state.api->console_print(tab, message, color_white32);
-        state.api->console_flush(tab);
+        console_notify_key_pressed(e.key.key);
     }
 
     state.api->display_release_tab(tab);
