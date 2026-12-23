@@ -338,6 +338,7 @@ static void scheduler_module_handle_tab_switched(void *listener, void *context) 
 
 
 
+// TODO чето большим стал модуль мб както декомпозировать как будто как минимум это легко достаточно будет в отдельный вынести
 static API const char* scheduler_module_api_os_name() {
     return "SimpleOS";
 }
