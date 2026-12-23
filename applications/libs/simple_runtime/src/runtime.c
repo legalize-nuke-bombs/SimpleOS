@@ -9,7 +9,7 @@ int main(int argc, char* args[]);
 
 void _start(const struct task_start_args *args)
 {
-    if (args == NULL || args->magick != TASK_START_ARGS_MAGIC || args->version != TASK_START_ARGS_VERSION || args->api == NULL) {
+    if (args == NULL || args->magic != TASK_START_ARGS_MAGIC || args->version != TASK_START_ARGS_VERSION || args->api == NULL) {
         return;
     }
 
