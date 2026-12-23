@@ -7,6 +7,7 @@
 #include "console_tab.h"
 #include <shared/colors.h>
 #include <shared/cpu.h>
+#include <shared/saction.h>
 
 
 static void display_module_on_create();
@@ -22,8 +23,23 @@ struct display_module {
     struct core_module base;
     struct console_tab tabs[DISPLAY_MODULE_TABS_NUM];
     uint16_t current_tab;
+    struct saction on_tab_switched;
 } display_module;
 
+
+static void display_module_on_create() {
+    for (uint64_t i = 0; i < DISPLAY_MODULE_TABS_NUM; i++) {
+        console_tab_create(&display_module.tabs[i], color_black32);
+    }
+    saction_create(&display_module.on_tab_switched);
+    display_module_set_tab(DISPLAY_MODULE_USER_PRIMARY_TAB);
+}
+static void display_module_on_destroy() {
+    saction_destroy(&display_module.on_tab_switched);
+    for (int64_t i = (int64_t)DISPLAY_MODULE_TABS_NUM - 1; i >= 0; i--) {
+        console_tab_destroy(&display_module.tabs[i]);
+    }
+}
 
 static bool display_module_valid_tab(const uint64_t tab) {
     return tab < DISPLAY_MODULE_TABS_NUM;
@@ -32,10 +48,17 @@ static bool display_module_valid_tab(const uint64_t tab) {
 
 void display_module_set_tab(const uint16_t tab) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    if (display_module_valid_tab(tab)) {
-        display_module.current_tab = tab;
-        console_tab_present(&display_module.tabs[tab]);
+    if (!display_module_valid_tab(tab) || display_module.current_tab == tab) {
+        goto done;
     }
+    struct display_on_tab_switched_callback_args args = {
+        .old_tab = display_module.current_tab,
+        .new_tab = tab
+    };
+    display_module.current_tab = tab;
+    console_tab_present(&display_module.tabs[tab]);
+    saction_invoke(&display_module.on_tab_switched, &args);
+done:
     cpu_interrupts_restore(interrupt_flags);
 }
 uint16_t display_module_get_tab() {
@@ -43,6 +66,12 @@ uint16_t display_module_get_tab() {
     const uint16_t tab = display_module.current_tab;
     cpu_interrupts_restore(interrupt_flags);
     return tab;
+}
+bool display_module_on_tab_switched_subscribe(void *listener, void (*f)(void *listener, void *context)) {
+    return saction_try_subscribe(&display_module.on_tab_switched, listener, f);
+}
+bool display_module_on_tab_switched_unsubscribe(void *listener) {
+    return saction_unsubscribe(&display_module.on_tab_switched, listener);
 }
 
 void display_module_clear(const uint16_t tab) {
@@ -102,17 +131,4 @@ bool display_module_put_pixels(const uint16_t tab, const uint32_t *bb) {
     }
     cpu_interrupts_restore(interrupt_flags);
     return result;
-}
-
-
-static void display_module_on_create() {
-    for (uint64_t i = 0; i < DISPLAY_MODULE_TABS_NUM; i++) {
-        console_tab_create(&display_module.tabs[i], color_black32);
-    }
-    display_module_set_tab(DISPLAY_MODULE_USER_PRIMARY_TAB);
-}
-static void display_module_on_destroy() {
-    for (int64_t i = (int64_t)DISPLAY_MODULE_TABS_NUM - 1; i >= 0; i--) {
-        console_tab_destroy(&display_module.tabs[i]);
-    }
 }

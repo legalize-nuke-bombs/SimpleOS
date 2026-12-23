@@ -21,6 +21,12 @@ extern struct display_module display_module;
 
 void display_module_set_tab(uint16_t tab);
 uint16_t display_module_get_tab();
+struct display_on_tab_switched_callback_args {
+    uint64_t old_tab;
+    uint64_t new_tab;
+};
+bool display_module_on_tab_switched_subscribe(void *listener, void (*f)(void *listener, void *context));
+bool display_module_on_tab_switched_unsubscribe(void *listener);
 
 void display_module_clear(uint16_t tab);
 void display_module_flush(uint16_t tab);
