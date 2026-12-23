@@ -65,6 +65,7 @@ static struct task *scheduler_module_find_next();
 static void scheduler_module_resume_next(struct task *next, const struct timer_callback_args *args);
 static void scheduler_module_handle_key_event(void *listener, void *context);
 static void scheduler_module_handle_tab_switched(void *listener, void *context);
+static bool scheduler_module_push_event(uint64_t pid, const event *e);
 
 
 static void scheduler_module_on_create() {
@@ -94,7 +95,7 @@ static void scheduler_module_on_destroy() {
 }
 
 
-void scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const bool block_untrusted, const uint64_t args_num, const char **args) {
+void scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const uint64_t parent, const bool block_untrusted, const uint64_t args_num, const char **args) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     if (name == NULL) {
         name = "(null)";
@@ -127,7 +128,7 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
     }
 
     struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
-    if (!task_create(task, pid, name, image, integrity_result, &scheduler_module.api, args_num, args)) {
+    if (!task_create(task, pid, name, parent, image, integrity_result, &scheduler_module.api, args_num, args)) {
         LOG(WARN, "Scheduler module failed to create task %s: out of memory", name);
         tasks_remove(&scheduler_module.tasks, &pid);
         elf_image_destroy(&image);
@@ -180,11 +181,26 @@ static void scheduler_module_reap_done() {
             continue;
         }
 
-        LOG(INFO, "Scheduler module finished task pid=%llu with exit code %llu", task->pid, task->exit_code);
-        const uint64_t pid = task->pid;
-        task_shared_resources_release_all(&scheduler_module.shared_resources, pid);
+        const uint64_t task_pid = task->pid;
+        const int64_t task_exit_code = task->exit_code;
+        const uint64_t task_parent_pid = task->parent;
+        LOG(INFO, "Scheduler module finished task pid=%llu with exit code %llu", task_pid, task_exit_code);
+
+        task_shared_resources_release_all(&scheduler_module.shared_resources, task_pid);
         task_destroy(task);
-        tasks_remove(&scheduler_module.tasks, &pid);
+        tasks_remove(&scheduler_module.tasks, &task_pid);
+
+        const struct task *task_parent = tasks_get_ptr(&scheduler_module.tasks, &task_parent_pid);
+        if (task_parent) {
+            const event e = {
+                .type = event_type_child_done,
+                .child_done = {
+                    .pid = task_pid,
+                    .exit_code = task_exit_code
+                }
+            };
+            scheduler_module_push_event(task_parent->pid, &e);
+        }
     }
 }
 static struct task *scheduler_module_find_next() {
@@ -245,7 +261,6 @@ static struct task* scheduler_module_current_task() {
     }
     return tasks_get_ptr(&scheduler_module.tasks, &scheduler_module.current_pid);
 }
-
 
 
 
@@ -342,7 +357,7 @@ static API __attribute__((noreturn)) void scheduler_module_api_exit(const int64_
     }
 }
 static API void scheduler_module_api_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t args_num, const char** args) {
-    scheduler_module_register_task(name, script, script_size, block_untrusted, args_num, args);
+    scheduler_module_register_task(name, script, script_size, scheduler_module_current_task()->pid, block_untrusted, args_num, args);
 }
 
 
