@@ -31,10 +31,6 @@ int main(const int argc, char** argv) {
     executioner_create();
     console_create();
 
-    console_destroy();
-    executioner_destroy();
-    printer_destroy();
-
     bool running = true;
 
     while (running) {
@@ -45,6 +41,10 @@ int main(const int argc, char** argv) {
         }
         console_notify_key_pressed(e.key.key);
     }
+
+    console_destroy();
+    executioner_destroy();
+    printer_destroy();
 
     state.api->display_release_tab(tab);
     return 0;
