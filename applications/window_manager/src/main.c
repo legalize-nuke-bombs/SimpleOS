@@ -52,8 +52,18 @@ int main() {
         return 1;
     }
 
-    int result = 0;
-    while (true) {
+    bool running = true;
+    while (running) {
+        event e;
+        while (state.api->event_queue_pop(&e)) {
+            switch (e.type) {
+                case event_type_key: {
+                    if (e.key.code == KEY_Q) {
+                        running = false;
+                    }
+                }
+            }
+        }
         SDL_RenderClear(renderer);
         SDL_FlushRenderer(renderer);
         if (SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR)) {
@@ -62,16 +72,14 @@ int main() {
         else {
             state.api->console_print(TAB, SDL_GetError(), 0xFFFFFFFF);
             state.api->console_flush(TAB);
-            result = 1;
             break;
         }
     }
-
 
     SDL_DestroySurface(image);
     SDL_DestroyRenderer(renderer);
     SDL_DestroySurface(surface);
     free(surface_data);
     state.api->display_release_tab(TAB);
-    return result;
+    return 0;
 }

@@ -3,6 +3,7 @@
 
 #include <shared/types.h>
 #include "../disk_module/file_seek.h"
+#include "events/event.h"
 
 #define API __attribute__((sysv_abi))
 
@@ -33,6 +34,8 @@ typedef struct {
     bool (*memory_free_pages)(void *ptr) API;
 
     void (*random_next)(uint64_t size, void *output) API;
+
+    bool (*event_queue_pop)(event *output) API;
 } api;
 
 #endif //SIMPLEOS_API_H

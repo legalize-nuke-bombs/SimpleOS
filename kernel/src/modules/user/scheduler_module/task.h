@@ -11,18 +11,28 @@
 #include "task_resources.h"
 #include "api.h"
 #include "modules/user/integrity_module/integrity_result.h"
+#include "events/event_queue.h"
 
 struct task {
     uint64_t pid;
     char *name;
-    struct elf_image image;
-    enum task_state state;
     struct integrity_result integrity_result;
-    uint64_t args_num; char** args;
-    void *stack; uint64_t stack_size;
+
+    struct elf_image image;
+
+    enum task_state state;
+
+    uint64_t args_num;
+    char** args;
+
+    void *stack;
+    uint64_t stack_size;
     void *frame;
     void *fpu_state;
+
     struct task_resources resources;
+    event_queue event_queue;
+
     int64_t exit_code;
 };
 

@@ -22,6 +22,7 @@
 #include "api.h"
 #include "core/version.h"
 #include <shared/cpu.h>
+#include "modules/user/keyboard_module/keyboard_module.h"
 
 
 static uint64_t tasks_hash_fn(const uint64_t *key) {
@@ -39,7 +40,7 @@ const struct user_module_vtable scheduler_module_vtable = {
     .base.name = "scheduler",
     .base.on_create = scheduler_module_on_create,
     .base.on_destroy = scheduler_module_on_destroy,
-    MODULE_DEPS(&timer_module, &heap_module, &integrity_module, &config_module, &disk_module, &memory_module, &random_module)
+    MODULE_DEPS(&timer_module, &heap_module, &integrity_module, &config_module, &disk_module, &memory_module, &random_module, &keyboard_module)
 };
 struct scheduler_module {
     struct user_module base;
@@ -61,6 +62,7 @@ static void scheduler_module_save_current(void *interrupted_frame);
 static void scheduler_module_reap_done();
 static struct task *scheduler_module_find_next();
 static void scheduler_module_resume_next(struct task *next, const struct timer_callback_args *args);
+static void scheduler_module_handle_key_event(void *listener, void *context);
 
 
 static void scheduler_module_on_create() {
@@ -72,8 +74,10 @@ static void scheduler_module_on_create() {
     }
     LOG(INFO, "Scheduler module block_untrusted=%d", scheduler_module.block_untrusted);
     timer_module_subscribe(&scheduler_module, scheduler_module_handle_tick);
+    keyboard_module_key_event_subscribe(&scheduler_module, scheduler_module_handle_key_event);
 }
 static void scheduler_module_on_destroy() {
+    keyboard_module_key_event_unsubscribe(&scheduler_module);
     timer_module_unsubscribe(&scheduler_module);
     for (uint64_t i = 0; i < scheduler_module.tasks.used; i++) {
         tasks_entry *entry = &scheduler_module.tasks.entries[i];
@@ -233,6 +237,46 @@ static struct task* scheduler_module_current_task() {
     }
     return tasks_get_ptr(&scheduler_module.tasks, &scheduler_module.current_pid);
 }
+
+
+
+
+
+
+static void scheduler_module_handle_key_event(void *listener, void *context) {
+    const uint64_t interrupt_flag = cpu_interrupts_disable();
+
+    const struct keyboard_key_event_callback_args *args = context;
+    const event e = {
+        .type = event_type_key,
+        .key = {
+            .code = args->code,
+            .down = args->down,
+            .repeat = args->repeat,
+        }
+    };
+    const struct task_shared_resources *shared_resources = &scheduler_module.shared_resources;
+    const uint64_t pid = shared_resources->tab_owners[display_module_get_tab()];
+    if (pid == 0) {
+        goto done;
+    }
+    struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
+    if (task == NULL) {
+        goto done;
+    }
+    event_queue *event_queue = &task->event_queue;
+    while (!event_queue_push(event_queue, &e)) {
+        event_queue_pop_front(event_queue);
+    }
+
+done:
+    cpu_interrupts_restore(interrupt_flag);
+}
+
+
+
+
+
 static API const char* scheduler_module_api_os_name() {
     return "SimpleOS";
 }
@@ -368,8 +412,31 @@ static API bool scheduler_module_api_memory_free_pages(void *ptr) {
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
+
+
 static API void scheduler_module_api_random_next(const uint64_t size, void *output) {
     random_module_next(output, size);
+}
+
+
+static API bool scheduler_module_api_event_queue_pop(event *output) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+
+    struct task *task = scheduler_module_current_task();
+    event_queue *event_queue = &task->event_queue;
+    const event *event = event_queue_front(event_queue);
+    if (event == NULL) {
+        cpu_interrupts_restore(interrupt_flags);
+        return false;
+    }
+
+    if (output) {
+        *output = *event;
+    }
+    event_queue_pop_front(event_queue);
+
+    cpu_interrupts_restore(interrupt_flags);
+    return true;
 }
 
 
@@ -396,5 +463,6 @@ static void scheduler_module_api_create() {
         .memory_allocate_pages = scheduler_module_api_memory_allocate_pages,
         .memory_free_pages = scheduler_module_api_memory_free_pages,
         .random_next = scheduler_module_api_random_next,
+        .event_queue_pop = scheduler_module_api_event_queue_pop
     };
 }
