@@ -53,7 +53,7 @@ static void config_module_on_destroy() {
     settings_node node;
     while (settings_next(&config_module.settings, &it, &node)) {
         FREE(*node.key);
-        FREE((void *)node.value);
+        FREE((void *)*node.value);
     }
     settings_destroy(&config_module.settings);
 }

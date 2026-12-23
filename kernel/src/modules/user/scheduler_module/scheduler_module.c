@@ -21,6 +21,7 @@
 #include "../memory_module/mpage.h"
 #include "api.h"
 #include "core/version.h"
+#include "core/engine.h"
 #include <shared/cpu.h>
 #include "modules/user/keyboard_module/keyboard_module.h"
 
@@ -82,12 +83,12 @@ static void scheduler_module_on_destroy() {
     display_module_on_tab_switched_unsubscribe(&scheduler_module);
     keyboard_module_key_event_unsubscribe(&scheduler_module);
     timer_module_unsubscribe(&scheduler_module);
-    for (uint64_t i = 0; i < scheduler_module.tasks.used; i++) {
-        tasks_entry *entry = &scheduler_module.tasks.entries[i];
-        if (entry->occupied) {
-            task_shared_resources_release_all(&scheduler_module.shared_resources, entry->value.pid);
-            task_destroy(&entry->value);
-        }
+    tasks_iterator it = tasks_begin(&scheduler_module.tasks);
+    tasks_node node;
+    while (tasks_next(&scheduler_module.tasks, &it, &node)) {
+        struct task *task = node.value;
+        task_shared_resources_release_all(&scheduler_module.shared_resources, task->pid);
+        task_destroy(task);
     }
     tasks_destroy(&scheduler_module.tasks);
 }
@@ -171,13 +172,14 @@ static void scheduler_module_save_current(void *interrupted_frame) {
     }
 }
 static void scheduler_module_reap_done() {
-    for (uint64_t i = 0; i < scheduler_module.tasks.used; i++) {
-        tasks_entry *entry = &scheduler_module.tasks.entries[i];
-        if (!entry->occupied || entry->value.state != task_state_done || entry->value.pid == scheduler_module.current_pid) {
+    tasks_iterator it = tasks_begin(&scheduler_module.tasks);
+    tasks_node node;
+    while (tasks_next(&scheduler_module.tasks, &it, &node)) {
+        struct task *task = node.value;
+        if (task->state != task_state_done || task->pid == scheduler_module.current_pid) {
             continue;
         }
 
-        struct task *task = &entry->value;
         LOG(INFO, "Scheduler module finished task pid=%llu with exit code %llu", task->pid, task->exit_code);
         const uint64_t pid = task->pid;
         task_shared_resources_release_all(&scheduler_module.shared_resources, pid);
@@ -186,26 +188,29 @@ static void scheduler_module_reap_done() {
     }
 }
 static struct task *scheduler_module_find_next() {
-    uint64_t start = 0;
-    if (scheduler_module.current_pid != 0) {
-        const int32_t current = tasks_find_position(&scheduler_module.tasks, &scheduler_module.current_pid);
-        if (current != TDICT_NONE) {
-            start = (uint64_t)current + 1;
-        }
+    if (!engine_is_running()) {
+        return NULL;
     }
 
-    const uint64_t used = scheduler_module.tasks.used;
-    for (uint64_t offset = 0; offset < used; offset++) {
-        const uint64_t position = (start + offset) % used;
-        tasks_entry *entry = &scheduler_module.tasks.entries[position];
-        if (!entry->occupied) {
-            continue;
+    struct task *first = NULL;
+    bool after_current = scheduler_module.current_pid == 0;
+    tasks_iterator it = tasks_begin(&scheduler_module.tasks);
+    tasks_node node;
+    while (tasks_next(&scheduler_module.tasks, &it, &node)) {
+        struct task *task = node.value;
+        if (task->state == task_state_created || task->state == task_state_interrupted) {
+            if (after_current) {
+                return task;
+            }
+            if (first == NULL) {
+                first = task;
+            }
         }
-        if (entry->value.state == task_state_created || entry->value.state == task_state_interrupted) {
-            return &entry->value;
+        if (task->pid == scheduler_module.current_pid) {
+            after_current = true;
         }
     }
-    return NULL;
+    return first;
 }
 static void scheduler_module_resume_next(struct task *next, const struct timer_callback_args *args) {
     if (next == NULL) {
