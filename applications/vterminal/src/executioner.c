@@ -32,6 +32,8 @@ void executioner_execute(const char *command) {
     }
 
     state.api->execute(command, data, data_size, false, 0, NULL);
+
+    free(data);
 }
 
 
