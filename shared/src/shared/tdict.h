@@ -43,7 +43,7 @@ struct NAME##_iterator { \
 \
 struct NAME##_node { \
     const KEY_T *key; \
-    VAL_T value; \
+    VAL_T *value; \
 }; \
 \
 static inline uint64_t NAME##_index_capacity(const NAME *this) { \
@@ -259,10 +259,10 @@ static inline NAME##_iterator NAME##_begin(const NAME *this) { \
 \
 static inline bool NAME##_next(const NAME *this, NAME##_iterator *it, NAME##_node *node) { \
     while (it->position < this->used) { \
-        const NAME##_entry *e = &this->entries[it->position++]; \
+        NAME##_entry *e = &this->entries[it->position++]; \
         if (e->occupied) { \
             node->key = &e->key; \
-            node->value = e->value; \
+            node->value = &e->value; \
             return true; \
         } \
     } \

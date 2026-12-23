@@ -42,7 +42,7 @@ static void integrity_module_on_destroy() {
     signatures_iterator it = signatures_begin(&integrity_module.signatures);
     signatures_node node;
     while (signatures_next(&integrity_module.signatures, &it, &node)) {
-        FREE((void*)node.value);
+        FREE((void*)*node.value);
     }
     signatures_destroy(&integrity_module.signatures);
 }
