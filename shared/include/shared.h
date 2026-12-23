@@ -14,6 +14,8 @@
 #include "../src/shared/string.h"
 #include "../src/shared/tdict.h"
 #include "../src/shared/tlist.h"
+#include "../src/shared/tqueue.h"
+#include "../src/shared/tsort.h"
 #include "../src/shared/elf/elf.h"
 #include "../src/shared/monocypher/monocypher.h"
 #include "../src/shared/string/printf/printf.h"

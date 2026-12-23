@@ -10,13 +10,15 @@
 #define CONSOLE_TAB_PADDING_Y 8
 
 #include <shared/types.h>
+#include <shared/tqueue.h>
 #include "console_char.h"
 #include <shared/string.h>
 
+TQUEUE_DEFINE(console_chars, struct console_char, CONSOLE_TAB_BUFFER_SIZE);
+
 struct console_tab {
-    struct console_char buffer[CONSOLE_TAB_BUFFER_SIZE];
-    uint32_t length;
-    uint32_t line_start;
+    console_chars chars;
+    uint64_t line_start;
     uint32_t cursor_x;
     uint32_t bg_color;
 };

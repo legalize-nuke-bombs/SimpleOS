@@ -11,15 +11,15 @@
 
 
 void console_tab_create(struct console_tab *this, const uint32_t bg_color) {
+    console_chars_create(&this->chars);
+    this->line_start = 0;
+    this->cursor_x = 0;
     this->bg_color = bg_color;
 }
 void console_tab_destroy(struct console_tab *this) {
 
 }
 
-static uint32_t console_tab_tail(const struct console_tab *this) {
-    return this->length > CONSOLE_TAB_BUFFER_SIZE ? this->length - CONSOLE_TAB_BUFFER_SIZE : 0;
-}
 static uint32_t console_tab_max_visible_lines() {
     const uint32_t screen_height = graphics_module_fb_height();
     if (screen_height <= CONSOLE_TAB_PADDING_Y * 2) {
@@ -45,16 +45,18 @@ static uint32_t console_tab_max_visible_line_length() {
 
 
 static void console_tab_append_char(struct console_tab *this, const char c, const uint8_t color) {
-    this->buffer[this->length % CONSOLE_TAB_BUFFER_SIZE] = (struct console_char){
+    if (console_chars_full(&this->chars)) {
+        console_chars_pop_front(&this->chars);
+    }
+    console_chars_push(&this->chars, &(struct console_char){
         .c = c,
         .color = color
-    };
-    this->length++;
+    });
 }
 
 static void console_tab_newline(struct console_tab *this) {
     console_tab_append_char(this, '\n', color_white8);
-    this->line_start = this->length;
+    this->line_start = console_chars_end(&this->chars);
     this->cursor_x = 0;
 }
 
@@ -88,12 +90,13 @@ void console_tab_present(const struct console_tab *this) {
     const uint32_t fb_pitch = graphics_module_fb_pitch();
 
     const uint32_t visible_limit = console_tab_max_visible_lines();
-    const uint32_t tail = console_tab_tail(this);
-    uint32_t first_visible = tail;
+    const uint64_t begin = console_chars_begin(&this->chars);
+    const uint64_t end = console_chars_end(&this->chars);
+    uint64_t first_visible = begin;
     uint32_t lines_found = 0;
 
-    for (uint32_t i = this->length; i > tail; i--) {
-        if (this->buffer[(i - 1) % CONSOLE_TAB_BUFFER_SIZE].c == '\n') {
+    for (uint64_t i = end; i > begin; i--) {
+        if (console_chars_get(&this->chars, i - 1)->c == '\n') {
             lines_found++;
             if (lines_found == visible_limit) {
                 first_visible = i;
@@ -106,16 +109,16 @@ void console_tab_present(const struct console_tab *this) {
         memset32(buffer, this->bg_color, graphics_module_fb_len());
     }
     uint32_t draw_y = CONSOLE_TAB_PADDING_Y;
-    uint32_t line_start = first_visible;
+    uint64_t line_start = first_visible;
 
-    for (uint32_t i = first_visible; i <= this->length; i++) {
-        if (i != this->length && this->buffer[i % CONSOLE_TAB_BUFFER_SIZE].c != '\n') {
+    for (uint64_t i = first_visible; i <= end; i++) {
+        if (i != end && console_chars_get(&this->chars, i)->c != '\n') {
             continue;
         }
 
         uint32_t draw_x = CONSOLE_TAB_PADDING_X;
-        for (uint32_t j = line_start; j < i; j++) {
-            const struct console_char ch = this->buffer[j % CONSOLE_TAB_BUFFER_SIZE];
+        for (uint64_t j = line_start; j < i; j++) {
+            const struct console_char ch = *console_chars_get(&this->chars, j);
             console_tab_draw_debug_char(buffer, fb_width, fb_height, fb_pitch, draw_x, draw_y, ch.c, color32_from_color8(ch.color));
             draw_x += DEBUG_FONT_SIZE + DEBUG_FONT_RECOMMENDED_X_SPACE;
         }
@@ -126,7 +129,7 @@ void console_tab_present(const struct console_tab *this) {
 }
 
 void console_tab_clear(struct console_tab *this) {
-    this->length = 0;
+    console_chars_clear(&this->chars);
     this->line_start = 0;
     this->cursor_x = 0;
 }
@@ -139,8 +142,9 @@ void console_tab_put_char(struct console_tab *this, const char c, const uint32_t
         return;
     }
     if (c == '\r') {
-        if (this->line_start >= console_tab_tail(this)) {
-            this->length = this->line_start;
+        const uint64_t begin = console_chars_begin(&this->chars);
+        if (this->line_start >= begin) {
+            console_chars_resize(&this->chars, this->line_start - begin);
         }
         this->cursor_x = 0;
         return;
