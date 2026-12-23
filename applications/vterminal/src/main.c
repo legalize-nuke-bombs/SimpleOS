@@ -7,6 +7,7 @@
 #include "args.h"
 #include "console.h"
 #include "printer.h"
+#include "executioner.h"
 
 
 int main(const int argc, char** argv) {
@@ -27,10 +28,12 @@ int main(const int argc, char** argv) {
     args_tab = tab;
 
     printer_create();
+    executioner_create();
     console_create();
 
-    printer_destroy();
     console_destroy();
+    executioner_destroy();
+    printer_destroy();
 
     bool running = true;
 

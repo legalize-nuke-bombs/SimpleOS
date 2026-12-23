@@ -6,6 +6,7 @@
 #include <simple_runtime.h>
 #include <stdio.h>
 #include "args.h"
+#include "executioner.h"
 #include "printer.h"
 
 
@@ -19,7 +20,6 @@ static struct {
 
 
 static void console_welcome();
-static void console_execute_current_line();
 static void console_step();
 
 
@@ -40,7 +40,7 @@ void console_notify_key_pressed(const char c) {
     printer_flush();
     if (c == '\n') {
         console.line[console.line_len] = '\0';
-        console_execute_current_line();
+        executioner_execute(console.line);
         console_step();
         console.line_len = 0;
     }
@@ -61,10 +61,6 @@ static void console_welcome() {
     snprintf(line, sizeof(line), "%s %s tty%llu\n\n", os_name, os_version, (unsigned long long)(args_tab + 1));
     printer_print(line);
     printer_flush();
-}
-
-static void console_execute_current_line() {
-    // Not implemented yet
 }
 
 static void console_step() {
