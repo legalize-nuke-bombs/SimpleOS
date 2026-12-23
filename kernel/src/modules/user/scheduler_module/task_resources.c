@@ -9,7 +9,6 @@
 void task_resources_create(struct task_resources *this) {
     task_files_create(&this->files);
     task_allocations_create(&this->allocations);
-    task_tabs_create(&this->tabs);
 }
 void task_resources_destroy(struct task_resources *this) {
     for (uint64_t i = 0; i < this->files.count; i++) {
@@ -24,7 +23,6 @@ void task_resources_destroy(struct task_resources *this) {
         memory_module_free_pages(*task_allocations_get(&this->allocations, (uint64_t)i));
     }
     task_allocations_destroy(&this->allocations);
-    task_tabs_destroy(&this->tabs);
 }
 
 
@@ -115,34 +113,6 @@ bool task_resources_free_pages(struct task_resources *this, void *ptr) {
         }
         task_allocations_pop_back(&this->allocations);
         return true;
-    }
-    return false;
-}
-
-
-bool task_resources_book_tab(struct task_resources *this, const uint64_t tab) {
-    return task_resources_has_tab(this, tab) || task_tabs_add(&this->tabs, tab);
-}
-bool task_resources_release_tab(struct task_resources *this, const uint64_t tab) {
-    for (uint64_t i = 0; i < this->tabs.count; i++) {
-        if (*task_tabs_get(&this->tabs, i) != tab) {
-            continue;
-        }
-
-        const uint64_t last = this->tabs.count - 1;
-        if (i != last) {
-            task_tabs_set(&this->tabs, i, *task_tabs_get(&this->tabs, last));
-        }
-        task_tabs_pop_back(&this->tabs);
-        return true;
-    }
-    return false;
-}
-bool task_resources_has_tab(const struct task_resources *this, const uint64_t tab) {
-    for (uint64_t i = 0; i < this->tabs.count; i++) {
-        if (*task_tabs_get(&this->tabs, i) == tab) {
-            return true;
-        }
     }
     return false;
 }

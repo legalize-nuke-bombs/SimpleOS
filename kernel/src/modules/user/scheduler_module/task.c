@@ -53,7 +53,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
     *(uint32_t*)((uint8_t*)fpu_state + TASK_FPU_MXCSR_OFFSET) = 0x1F80;
 
     const struct task_start_args start_args = {
-        .magick = TASK_START_ARGS_MAGIC,
+        .magic = TASK_START_ARGS_MAGIC,
         .version = TASK_START_ARGS_VERSION,
         .api = api,
         .args_num = copied_args != NULL ? args_num : 0,

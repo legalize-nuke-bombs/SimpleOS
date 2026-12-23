@@ -11,7 +11,7 @@
 #define TASK_START_ARGS_VERSION 6
 
 struct task_start_args {
-    uint64_t magick;
+    uint64_t magic;
     uint64_t version;
     const api *api;
     uint64_t args_num; const char **args;

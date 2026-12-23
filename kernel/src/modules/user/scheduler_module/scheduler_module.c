@@ -7,6 +7,7 @@
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include "task.h"
+#include "task_shared_resources.h"
 #include "modules/user/heap_module/heap_module.h"
 #include <shared/tdict.h>
 #include <shared/hash.h>
@@ -43,6 +44,7 @@ const struct user_module_vtable scheduler_module_vtable = {
 struct scheduler_module {
     struct user_module base;
     tasks tasks;
+    struct task_shared_resources shared_resources;
     uint64_t tasks_counter;
     uint64_t current_pid;
     void *idle_frame;
@@ -63,6 +65,7 @@ static void scheduler_module_resume_next(struct task *next, const struct timer_c
 
 static void scheduler_module_on_create() {
     scheduler_module_api_create();
+    task_shared_resources_create(&scheduler_module.shared_resources);
     tasks_create(&scheduler_module.tasks);
     if (config_module_get_bool("block_untrusted", false, &scheduler_module.block_untrusted) != setting_status_ok) {
         LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
@@ -75,6 +78,7 @@ static void scheduler_module_on_destroy() {
     for (uint64_t i = 0; i < scheduler_module.tasks.used; i++) {
         tasks_entry *entry = &scheduler_module.tasks.entries[i];
         if (entry->occupied) {
+            task_shared_resources_release_all(&scheduler_module.shared_resources, entry->value.pid);
             task_destroy(&entry->value);
         }
     }
@@ -167,6 +171,7 @@ static void scheduler_module_reap_done() {
         struct task *task = &entry->value;
         LOG(INFO, "Scheduler module finished task pid=%llu with exit code %llu", task->pid, task->exit_code);
         const uint64_t pid = task->pid;
+        task_shared_resources_release_all(&scheduler_module.shared_resources, pid);
         task_destroy(task);
         tasks_remove(&scheduler_module.tasks, &pid);
     }
@@ -226,17 +231,6 @@ static struct task* scheduler_module_current_task() {
     }
     return tasks_get_ptr(&scheduler_module.tasks, &scheduler_module.current_pid);
 }
-static bool scheduler_module_tab_is_booked(const uint64_t tab) {
-    for (uint64_t i = 0; i < scheduler_module.tasks.used; i++) {
-        tasks_entry *entry = &scheduler_module.tasks.entries[i];
-        if (entry->occupied && task_resources_has_tab(&entry->value.resources, tab)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-
 static API const char* scheduler_module_api_os_name() {
     return "SimpleOS";
 }
@@ -260,29 +254,21 @@ static API void scheduler_module_api_execute(const char* name, const char* scrip
 static API bool scheduler_module_api_display_book_tab(const uint64_t tab) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    bool result = false;
-    if (task != NULL && tab < DISPLAY_MODULE_TABS_NUM && tab != DISPLAY_MODULE_KERNEL_TAB) {
-        if (task_resources_has_tab(&task->resources, tab)) {
-            result = true;
-        }
-        else if (!scheduler_module_tab_is_booked(tab)) {
-            result = task_resources_book_tab(&task->resources, tab);
-        }
-    }
+    const bool result = task != NULL && tab != DISPLAY_MODULE_KERNEL_TAB && task_shared_resources_book_tab(&scheduler_module.shared_resources, task->pid, tab);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API bool scheduler_module_api_display_release_tab(const uint64_t tab) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const bool result = task != NULL && task_resources_release_tab(&task->resources, tab);
+    const bool result = task != NULL && task_shared_resources_release_tab(&scheduler_module.shared_resources, task->pid, tab);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API bool scheduler_module_api_console_print(const uint64_t tab, const char *message, const uint32_t color) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
-    const bool result = task != NULL && message != NULL && tab < DISPLAY_MODULE_TABS_NUM && task_resources_has_tab(&task->resources, tab);
+    const bool result = task != NULL && message != NULL && task_shared_resources_owns_tab(&scheduler_module.shared_resources, task->pid, tab);
     if (result) {
         display_module_print((uint16_t)tab, color, message);
     }
@@ -292,7 +278,7 @@ static API bool scheduler_module_api_console_print(const uint64_t tab, const cha
 static API bool scheduler_module_api_console_flush(const uint64_t tab) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
-    const bool result = task != NULL && tab < DISPLAY_MODULE_TABS_NUM && task_resources_has_tab(&task->resources, tab);
+    const bool result = task != NULL && task_shared_resources_owns_tab(&scheduler_module.shared_resources, task->pid, tab);
     if (result) {
         display_module_flush((uint16_t)tab);
     }
@@ -302,7 +288,7 @@ static API bool scheduler_module_api_console_flush(const uint64_t tab) {
 static API bool scheduler_module_api_console_set_bg_color(const uint64_t tab, const uint32_t color) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
-    const bool result = task != NULL && tab < DISPLAY_MODULE_TABS_NUM && task_resources_has_tab(&task->resources, tab);
+    const bool result = task != NULL && task_shared_resources_owns_tab(&scheduler_module.shared_resources, task->pid, tab);
     if (result) {
         display_module_set_bg_color((uint16_t)tab, color);
     }
@@ -324,7 +310,7 @@ static API uint64_t scheduler_module_api_graphics_size() {
 static API bool scheduler_module_api_graphics_put_pixels(const uint64_t tab, const uint32_t *bb) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    bool result = task != NULL && tab < DISPLAY_MODULE_TABS_NUM && task_resources_has_tab(&task->resources, tab);
+    bool result = task != NULL && task_shared_resources_owns_tab(&scheduler_module.shared_resources, task->pid, tab);
     if (result) {
         result = display_module_put_pixels((uint16_t)tab, bb);
     }
