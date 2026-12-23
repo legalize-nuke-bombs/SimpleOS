@@ -12,7 +12,7 @@ typedef struct {
     const char* (*os_version)() API;
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
-    void (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t args_num, const char** args) API;
+    void (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t args_num, const char** args) API; // TODO тут наверное апи должно нормально результат сообщать произошедшего
 
     bool (*display_book_tab)(uint64_t tab) API;
     bool (*display_release_tab)(uint64_t tab) API;
