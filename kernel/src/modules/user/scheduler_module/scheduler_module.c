@@ -63,6 +63,7 @@ static void scheduler_module_reap_done();
 static struct task *scheduler_module_find_next();
 static void scheduler_module_resume_next(struct task *next, const struct timer_callback_args *args);
 static void scheduler_module_handle_key_event(void *listener, void *context);
+static void scheduler_module_handle_tab_switched(void *listener, void *context);
 
 
 static void scheduler_module_on_create() {
@@ -75,8 +76,10 @@ static void scheduler_module_on_create() {
     LOG(INFO, "Scheduler module block_untrusted=%d", scheduler_module.block_untrusted);
     timer_module_subscribe(&scheduler_module, scheduler_module_handle_tick);
     keyboard_module_key_event_subscribe(&scheduler_module, scheduler_module_handle_key_event);
+    display_module_on_tab_switched_subscribe(&scheduler_module, scheduler_module_handle_tab_switched);
 }
 static void scheduler_module_on_destroy() {
+    display_module_on_tab_switched_unsubscribe(&scheduler_module);
     keyboard_module_key_event_unsubscribe(&scheduler_module);
     timer_module_unsubscribe(&scheduler_module);
     for (uint64_t i = 0; i < scheduler_module.tasks.used; i++) {
@@ -242,7 +245,17 @@ static struct task* scheduler_module_current_task() {
 
 
 
-
+static bool scheduler_module_push_event(const uint64_t pid, const event *e) {
+    struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
+    if (task == NULL) {
+        return false;
+    }
+    event_queue *event_queue = &task->event_queue;
+    while (!event_queue_push(event_queue, e)) {
+        event_queue_pop_front(event_queue);
+    }
+    return true;
+}
 static void scheduler_module_handle_key_event(void *listener, void *context) {
     const uint64_t interrupt_flag = cpu_interrupts_disable();
 
@@ -257,19 +270,46 @@ static void scheduler_module_handle_key_event(void *listener, void *context) {
     };
     const struct task_shared_resources *shared_resources = &scheduler_module.shared_resources;
     const uint64_t pid = shared_resources->tab_owners[display_module_get_tab()];
-    if (pid == 0) {
-        goto done;
+    scheduler_module_push_event(pid, &e);
+
+    cpu_interrupts_restore(interrupt_flag);
+}
+static void scheduler_module_handle_tab_switched(void *listener, void *context) {
+    const uint64_t interrupt_flag = cpu_interrupts_disable();
+
+    const struct display_on_tab_switched_callback_args *args = context;
+    const uint64_t old_tab = args->old_tab;
+    const uint64_t new_tab = args->new_tab;
+    const struct task_shared_resources *shared_resources = &scheduler_module.shared_resources;
+    const uint64_t old_active_owner = shared_resources->tab_owners[old_tab];
+    const uint64_t new_active_owner = shared_resources->tab_owners[new_tab];
+    const bool local_switch = (old_active_owner == new_active_owner);
+
+    if (old_active_owner) {
+        const event e = {
+            .type = event_type_tab_switched,
+            .tab_switched = {
+                .old_tab_visible = true,
+                .old_tab = old_tab,
+                .new_tab_visible = local_switch,
+                .new_tab = local_switch ? new_tab : 0,
+            }
+        };
+        scheduler_module_push_event(old_active_owner, &e);
     }
-    struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
-    if (task == NULL) {
-        goto done;
-    }
-    event_queue *event_queue = &task->event_queue;
-    while (!event_queue_push(event_queue, &e)) {
-        event_queue_pop_front(event_queue);
+    if (new_active_owner && !local_switch) {
+        const event e = {
+            .type = event_type_tab_switched,
+            .tab_switched = {
+                .old_tab_visible = local_switch,
+                .old_tab = local_switch ? old_tab : 0,
+                .new_tab_visible = true,
+                .new_tab = new_tab
+            }
+        };
+        scheduler_module_push_event(new_active_owner, &e);
     }
 
-done:
     cpu_interrupts_restore(interrupt_flag);
 }
 
@@ -313,6 +353,18 @@ static API bool scheduler_module_api_display_release_tab(const uint64_t tab) {
     const bool result = task != NULL && task_shared_resources_release_tab(&scheduler_module.shared_resources, task->pid, tab);
     cpu_interrupts_restore(interrupt_flags);
     return result;
+}
+static API void scheduler_module_api_display_get_current_tab(bool *visible, uint64_t *tab) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const uint64_t current_tab = display_module_get_tab();
+    const bool current_tab_visible = task_shared_resources_owns_tab(&scheduler_module.shared_resources, scheduler_module_current_task()->pid, current_tab);
+    if (visible) {
+        *visible = current_tab_visible;
+    }
+    if (tab && current_tab_visible) {
+        *tab = current_tab;
+    }
+    cpu_interrupts_restore(interrupt_flags);
 }
 static API bool scheduler_module_api_console_print(const uint64_t tab, const char *message, const uint32_t color) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
@@ -448,6 +500,7 @@ static void scheduler_module_api_create() {
         .execute = scheduler_module_api_execute,
         .display_book_tab = scheduler_module_api_display_book_tab,
         .display_release_tab = scheduler_module_api_display_release_tab,
+        .display_get_current_tab = scheduler_module_api_display_get_current_tab,
         .console_print = scheduler_module_api_console_print,
         .console_flush = scheduler_module_api_console_flush,
         .console_set_bg_color = scheduler_module_api_console_set_bg_color,

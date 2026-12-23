@@ -11,16 +11,20 @@ static const uint64_t TAB = 0;
 
 
 int main() {
+    uint32_t *surface_data = NULL;
+    SDL_Surface *surface = NULL;
+    SDL_Renderer *renderer = NULL;
+    SDL_Surface *image = NULL;
+
     if (!state.api->display_book_tab(TAB)) {
-        return 1;
+        goto done;
     }
 
-    uint32_t *surface_data = malloc(state.api->graphics_size());
+    surface_data = malloc(state.api->graphics_size());
     if (surface_data == NULL) {
-        state.api->display_release_tab(TAB);
-        return 1;
+        goto done;
     }
-    SDL_Surface *surface = SDL_CreateSurfaceFrom(
+    surface = SDL_CreateSurfaceFrom(
         (int)state.api->graphics_width(),
         (int)state.api->graphics_height(),
         SDL_PIXELFORMAT_XRGB8888,
@@ -28,31 +32,23 @@ int main() {
         (int)(state.api->graphics_pitch() * sizeof(uint32_t))
     );
     if (surface == NULL) {
-        free(surface_data);
-        state.api->display_release_tab(TAB);
-        return 1;
+        goto done;
     }
 
-    SDL_Renderer *renderer = SDL_CreateSoftwareRenderer(surface);
+    renderer = SDL_CreateSoftwareRenderer(surface);
     if (renderer == NULL) {
-        SDL_DestroySurface(surface);
-        free(surface_data);
-        state.api->display_release_tab(TAB);
-        return 1;
+        goto done;
     }
 
-    SDL_Surface *image = SDL_LoadPNG("A:/wallpaper1.png");
+    image = SDL_LoadPNG("A:/wallpaper1.png");
     if (image == NULL) {
-        state.api->console_print(TAB, SDL_GetError(), 0xFFFFFFFF);
-        state.api->console_flush(TAB);
-        SDL_DestroyRenderer(renderer);
-        SDL_DestroySurface(surface);
-        free(surface_data);
-        state.api->display_release_tab(TAB);
-        return 1;
+        goto done;
     }
 
     bool running = true;
+    bool active;
+    state.api->display_get_current_tab(&active, NULL);
+
     while (running) {
         event e;
         while (state.api->event_queue_pop(&e)) {
@@ -61,25 +57,28 @@ int main() {
                     if (e.key.code == KEY_Q) {
                         running = false;
                     }
+                    break;
+                }
+                case event_type_tab_switched: {
+                    active = e.tab_switched.new_tab_visible;
+                    break;
                 }
             }
         }
-        SDL_RenderClear(renderer);
-        SDL_FlushRenderer(renderer);
-        if (SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR)) {
+
+        if (active) {
+            SDL_RenderClear(renderer);
+            SDL_FlushRenderer(renderer);
+            SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR);
             state.api->graphics_put_pixels(TAB, surface_data);
-        }
-        else {
-            state.api->console_print(TAB, SDL_GetError(), 0xFFFFFFFF);
-            state.api->console_flush(TAB);
-            break;
         }
     }
 
-    SDL_DestroySurface(image);
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroySurface(surface);
-    free(surface_data);
+done:
+    if (image) SDL_DestroySurface(image);
+    if (renderer) SDL_DestroyRenderer(renderer);
+    if (surface) SDL_DestroySurface(surface);
+    if (surface_data) free(surface_data);
     state.api->display_release_tab(TAB);
     return 0;
 }
