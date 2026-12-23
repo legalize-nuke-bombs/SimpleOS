@@ -6,6 +6,6 @@
 
 #define TASK_STACK_ALIGNMENT 16
 
-void *task_frame_create(void *stack, uint64_t stack_size, uint64_t entry, uint64_t return_address, const struct task_start_args *start_args);
+void *task_frame_create(void *stack, uint64_t stack_size, uint64_t entry, const struct task_start_args *start_args);
 
 #endif //SIMPLEOS_TASK_FRAME_H

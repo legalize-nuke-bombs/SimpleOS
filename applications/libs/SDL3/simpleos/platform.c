@@ -1,11 +1,5 @@
 #include <SDL3/SDL.h>
 
-_Noreturn void _exit(int status)
-{
-    for (;;) {
-    }
-}
-
 Uint64 SDL_GetPerformanceCounter()
 {
     return 0;

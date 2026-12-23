@@ -5,6 +5,7 @@ struct state state;
 
 
 int main(int argc, char* args[]);
+_Noreturn void _exit(int code);
 
 
 void _start(const struct task_start_args *args)
@@ -14,7 +15,9 @@ void _start(const struct task_start_args *args)
     }
 
     state.api = args->api;
+    _exit(main((int)args->args_num, (char**)args->args));
+}
 
-    const int exit_code = main((int)args->args_num, (char**)args->args);
-    state.api->exit(exit_code);
+_Noreturn void _exit(const int code) {
+    state.api->exit(code);
 }

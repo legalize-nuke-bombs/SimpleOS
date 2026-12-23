@@ -3,7 +3,9 @@
 #include <shared/limits.h>
 #include <shared/memory.h>
 
+
 #define TASK_CONTEXT_INITIAL_RFLAGS 0x202
+
 
 // Ordinary temporary C values used to construct the first frame.
 struct task_register_values {
@@ -86,8 +88,8 @@ static void task_frame_write(void *frame, const struct task_register_values *val
 }
 
 
-void *task_frame_create(void *stack, const uint64_t stack_size, const uint64_t entry, const uint64_t return_address, const struct task_start_args *start_args) {
-    if (stack == NULL || entry == 0 || return_address == 0 || start_args == NULL) {
+void *task_frame_create(void *stack, const uint64_t stack_size, const uint64_t entry, const struct task_start_args *start_args) {
+    if (stack == NULL || entry == 0 || start_args == NULL) {
         return NULL;
     }
 
@@ -111,7 +113,6 @@ void *task_frame_create(void *stack, const uint64_t stack_size, const uint64_t e
         .rip = entry,
         .cs = cpu_code_selector(),
         .rflags = TASK_CONTEXT_INITIAL_RFLAGS,
-        .return_address = return_address,
     };
     memset((void*)start_args_address, 0, start_args_size);
     memcpy((void*)start_args_address, start_args, sizeof(*start_args));
