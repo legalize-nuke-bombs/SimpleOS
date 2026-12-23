@@ -84,6 +84,11 @@ static void console_tab_draw_debug_char(uint32_t *buffer, const uint32_t fb_widt
 }
 
 void console_tab_present(const struct console_tab *this) {
+    /* TODO
+     * Баг: если вкладка забронирована графикой но в ней уже есть текст то при каждом свитче на вкладку будет мелькать текст и через миг затираться графикой
+     *
+     */
+
     uint32_t *buffer = graphics_module_direct_fb();
     const uint32_t fb_width = graphics_module_fb_width();
     const uint32_t fb_height = graphics_module_fb_height();
