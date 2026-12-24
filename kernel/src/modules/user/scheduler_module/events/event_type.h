@@ -7,8 +7,7 @@
 
 typedef enum {
     event_type_key,
-    event_type_tab_switched,
-    event_type_child_done
+    event_type_tab_switched
 } event_type;
 
 #endif //SIMPLEOS_EVENT_TYPE_H

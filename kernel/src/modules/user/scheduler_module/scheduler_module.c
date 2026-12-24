@@ -183,24 +183,11 @@ static void scheduler_module_reap_done() {
 
         const uint64_t task_pid = task->pid;
         const int64_t task_exit_code = task->exit_code;
-        const uint64_t task_parent_pid = task->parent;
         LOG(INFO, "Scheduler module finished task pid=%llu with exit code %llu", task_pid, task_exit_code);
 
         task_shared_resources_release_all(&scheduler_module.shared_resources, task_pid);
         task_destroy(task);
         tasks_remove(&scheduler_module.tasks, &task_pid);
-
-        const struct task *task_parent = tasks_get_ptr(&scheduler_module.tasks, &task_parent_pid);
-        if (task_parent) {
-            const event e = {
-                .type = event_type_child_done,
-                .child_done = {
-                    .pid = task_pid,
-                    .exit_code = task_exit_code
-                }
-            };
-            scheduler_module_push_event(task_parent->pid, &e);
-        }
     }
 }
 static struct task *scheduler_module_find_next() {
