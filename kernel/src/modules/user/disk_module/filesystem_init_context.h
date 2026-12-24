@@ -8,7 +8,7 @@
 #include <loader.h>
 
 typedef struct {
-    const boot_ram_fs *ram_fs;
+    const boot_initramfs *initramfs;
 } filesystem_init_context;
 
 #endif

@@ -3,7 +3,7 @@
 
 #include <shared/types.h>
 #include "boot_framebuffer.h"
-#include "boot_ram_fs.h"
+#include "boot_initramfs.h"
 #include "boot_memory_map.h"
 #include "boot_runtime.h"
 
@@ -14,7 +14,7 @@ typedef struct {
     uint64_t magic;
     uint32_t version;
     boot_framebuffer framebuffer;
-    boot_ram_fs ram_fs;
+    boot_initramfs initramfs;
     boot_memory_map memory_map;
     boot_runtime runtime;
 } boot_info;

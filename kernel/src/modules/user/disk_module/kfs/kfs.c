@@ -19,8 +19,7 @@ typedef struct {
 
 typedef struct {
     filesystem base;
-    const boot_ram_fs *ram_fs;
-    // TODO initramfs как будто более подходящее название
+    const boot_initramfs *initramfs;
 } kfs;
 
 
@@ -28,21 +27,21 @@ static const boot_file *kfs_try_find_file(const kfs *this, const char *name) {
     if (name == NULL) {
         return NULL;
     }
-    for (uint64_t i = 0; i < this->ram_fs->files_num; i++) {
-        if (strcmp(this->ram_fs->files[i].name, name) == 0) {
-            return &this->ram_fs->files[i];
+    for (uint64_t i = 0; i < this->initramfs->files_num; i++) {
+        if (strcmp(this->initramfs->files[i].name, name) == 0) {
+            return &this->initramfs->files[i];
         }
     }
     return NULL;
 }
 
 static bool kfs_on_create(filesystem *base, filesystem_init_context *context) {
-    if (context == NULL || context->ram_fs == NULL) {
+    if (context == NULL || context->initramfs == NULL) {
         return false;
     }
     kfs *this = (kfs*)base;
-    this->ram_fs = context->ram_fs;
-    LOG(INFO, "KFS registered %llu files", this->ram_fs->files_num);
+    this->initramfs = context->initramfs;
+    LOG(INFO, "KFS registered %llu files", this->initramfs->files_num);
     return true;
 }
 static void kfs_on_destroy(filesystem *base) {
