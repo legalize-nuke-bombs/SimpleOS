@@ -24,4 +24,8 @@ bool string16_equals_ascii(const char16_t *input, const char *ascii);
 bool is_space(char c);
 char to_lower(char c);
 
+// TODO мб сюда нужен какой-то абстрактный хелпер для примитивного парсинга.
+// задача читать по словам чтобы распарсить аргументы есть уже в консоли загрузчика, в парсере конфигов ядра
+// (с какими аргументами запускать init) и теперь в vterminal
+
 #endif //SIMPLEOS_SHARED_STRING_H
