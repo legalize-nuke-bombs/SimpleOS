@@ -2,8 +2,7 @@
 // Created by nikita on 08.12.2026.
 //
 
-#ifndef SIMPLEOS_GRAPHICS_MODULE_H
-#define SIMPLEOS_GRAPHICS_MODULE_H
+#pragma once
 
 /*
  * Graphics is used for low-level logging and must be safe to call even if it`s not ready
@@ -24,5 +23,3 @@ uint32_t graphics_module_fb_height();
 uint32_t graphics_module_fb_pitch();
 uint64_t graphics_module_fb_len();
 uint64_t graphics_module_fb_size();
-
-#endif //SIMPLEOS_GRAPHICS_MODULE_H

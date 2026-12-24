@@ -2,13 +2,10 @@
 // Created by nikita on 06.12.2026.
 //
 
-#ifndef SIMPLEOS_MODULE_MANAGER_H
-#define SIMPLEOS_MODULE_MANAGER_H
+#pragma once
 
 void module_manager_create();
 void module_manager_destroy();
 
 void module_manager_start();
 void module_manager_stop();
-
-#endif //SIMPLEOS_MODULE_MANAGER_H

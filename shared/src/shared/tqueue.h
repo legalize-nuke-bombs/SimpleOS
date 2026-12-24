@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_SHARED_TQUEUE_H
-#define SIMPLEOS_SHARED_TQUEUE_H
+#pragma once
 
 #include "types.h"
 
@@ -92,5 +91,3 @@
         queue->begin = 0; \
         queue->end = 0; \
     }
-
-#endif

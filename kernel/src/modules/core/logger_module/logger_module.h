@@ -2,8 +2,7 @@
 // Created by nikita on 06.12.2026.
 //
 
-#ifndef SIMPLEOS_LOGGER_MODULE_H
-#define SIMPLEOS_LOGGER_MODULE_H
+#pragma once
 
 #include "modules/core_module.h"
 #include "logger_level.h"
@@ -23,5 +22,3 @@ void logger_module_logl(enum logger_level level, const char *fmt, ...);
 void logger_module_clear();
 void logger_module_flush();
 void logger_module_focus();
-
-#endif //SIMPLEOS_LOGGER_MODULE_H

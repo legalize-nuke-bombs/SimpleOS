@@ -2,8 +2,7 @@
 // Created by nikita on 23.12.2026.
 //
 
-#ifndef SIMPLEOS_EVENT_KEY_H
-#define SIMPLEOS_EVENT_KEY_H
+#pragma once
 
 #include "../../pic_module/pic_key_code.h"
 #include <shared/types.h>
@@ -14,5 +13,3 @@ typedef struct {
     bool down;
     bool repeat;
 } event_key;
-
-#endif //SIMPLEOS_EVENT_KEY_H

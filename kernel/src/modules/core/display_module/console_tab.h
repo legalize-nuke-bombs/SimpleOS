@@ -2,8 +2,7 @@
 // Created by nikita on 10.12.2026.
 //
 
-#ifndef SIMPLEOS_CONSOLE_TAB_H
-#define SIMPLEOS_CONSOLE_TAB_H
+#pragma once
 
 #define CONSOLE_TAB_BUFFER_SIZE (64 * 1024)
 #define CONSOLE_TAB_PADDING_X 8
@@ -33,6 +32,3 @@ void console_tab_clear(struct console_tab *this);
 void console_tab_put_char(struct console_tab *this, char c, uint32_t color);
 void console_tab_vprintf(struct console_tab *this, uint32_t color, const char *fmt, va_list args);
 void console_tab_set_bg_color(struct console_tab *this, uint32_t color);
-
-
-#endif //SIMPLEOS_CONSOLE_TAB_H

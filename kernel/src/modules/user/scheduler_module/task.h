@@ -2,8 +2,7 @@
 // Created by nikita on 19.12.2026.
 //
 
-#ifndef SIMPLEOS_TASK_H
-#define SIMPLEOS_TASK_H
+#pragma once
 
 #include <shared/types.h>
 #include <shared/elf/elf.h>
@@ -42,5 +41,3 @@ bool task_create(struct task *this, uint64_t pid, const char* name, uint64_t par
 void task_destroy(struct task *this);
 void task_save_state(struct task *this, void *interrupted_frame);
 void* task_prepare_restore(struct task *this);
-
-#endif //SIMPLEOS_TASK_H

@@ -2,8 +2,7 @@
 // Created by nikita on 10.12.2026.
 //
 
-#ifndef SIMPLEOS_PIC_MODULE_H
-#define SIMPLEOS_PIC_MODULE_H
+#pragma once
 
 #include "modules/user_module.h"
 #include <shared/types.h>
@@ -29,5 +28,3 @@ bool pic_module_timer_unsubscribe(void *listener);
 
 bool pic_module_keyboard_input_subscribe(void *listener, void (*f)(void *listener, void *context));
 bool pic_module_keyboard_input_unsubscribe(void *listener);
-
-#endif //SIMPLEOS_PIC_MODULE_H

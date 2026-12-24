@@ -2,8 +2,7 @@
 // Created by nikita on 07.12.2026.
 //
 
-#ifndef SIMPLEOS_SHARED_LIMITS_H
-#define SIMPLEOS_SHARED_LIMITS_H
+#pragma once
 
 #define INT8_MIN   (-0x7F - 1)
 #define INT8_MAX   0x7F
@@ -20,5 +19,3 @@
 #define INT64_MIN  (-0x7FFFFFFFFFFFFFFFLL - 1)
 #define INT64_MAX  0x7FFFFFFFFFFFFFFFLL
 #define UINT64_MAX 0xFFFFFFFFFFFFFFFFULL
-
-#endif //SIMPLEOS_SHARED_LIMITS_H

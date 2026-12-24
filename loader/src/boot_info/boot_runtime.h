@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_LOADER_BOOT_INFO_RUNTIME_H
-#define SIMPLEOS_LOADER_BOOT_INFO_RUNTIME_H
+#pragma once
 
 #include <shared/types.h>
 
@@ -17,5 +16,3 @@ typedef uint64_t (__attribute__((ms_abi)) *boot_reset_system)(
 typedef struct {
     boot_reset_system reset_system;
 } boot_runtime;
-
-#endif

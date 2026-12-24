@@ -2,8 +2,7 @@
 // Created by nikita on 18.12.2026.
 //
 
-#ifndef SIMPLEOS_FILESYSTEM_H
-#define SIMPLEOS_FILESYSTEM_H
+#pragma once
 
 #include <shared/types.h>
 #include "file_seek.h"
@@ -47,5 +46,3 @@ uint64_t filesystem_file_size(file *file);
 uint64_t filesystem_file_read(file *file, uint64_t size, void *buffer);
 int64_t filesystem_file_seek(file *file, int64_t offset, file_seek_origin origin);
 const void* filesystem_file_direct_read(file *file);
-
-#endif //SIMPLEOS_FILESYSTEM_H

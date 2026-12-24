@@ -2,8 +2,7 @@
 // Created by nikita on 11.12.2026.
 //
 
-#ifndef SIMPLEOS_JITTER_H
-#define SIMPLEOS_JITTER_H
+#pragma once
 
 #include <shared/types.h>
 
@@ -33,5 +32,3 @@ void jitter_prepare(struct jitter *this, uint64_t samples);
 bool jitter_is_ready(const struct jitter *this);
 
 bool jitter_take256(struct jitter *this, uint8_t *output);
-
-#endif //SIMPLEOS_JITTER_H

@@ -2,8 +2,7 @@
 // Created by nikita on 06.12.2026.
 //
 
-#ifndef SIMPLEOS_SHARED_STRING_H
-#define SIMPLEOS_SHARED_STRING_H
+#pragma once
 
 #include "types.h"
 #include "string/printf/printf.h"
@@ -27,5 +26,3 @@ char to_lower(char c);
 // TODO мб сюда нужен какой-то абстрактный хелпер для примитивного парсинга.
 // задача читать по словам чтобы распарсить аргументы есть уже в консоли загрузчика, в парсере конфигов ядра
 // (с какими аргументами запускать init) и теперь в vterminal
-
-#endif //SIMPLEOS_SHARED_STRING_H

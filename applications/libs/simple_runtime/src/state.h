@@ -1,5 +1,4 @@
-#ifndef SIMPLE_RUNTIME_STATE_H
-#define SIMPLE_RUNTIME_STATE_H
+#pragma once
 
 #include <kernel.h>
 
@@ -8,5 +7,3 @@ struct state {
 };
 
 extern struct state state;
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_TASK_SHARED_RESOURCES_H
-#define SIMPLEOS_TASK_SHARED_RESOURCES_H
+#pragma once
 
 #include <shared/types.h>
 #include "modules/core/display_module/display_module_settings.h"
@@ -13,5 +12,3 @@ bool task_shared_resources_book_tab(struct task_shared_resources *this, uint64_t
 bool task_shared_resources_release_tab(struct task_shared_resources *this, uint64_t pid, uint64_t tab);
 bool task_shared_resources_owns_tab(const struct task_shared_resources *this, uint64_t pid, uint64_t tab);
 void task_shared_resources_release_all(struct task_shared_resources *this, uint64_t pid);
-
-#endif //SIMPLEOS_TASK_SHARED_RESOURCES_H

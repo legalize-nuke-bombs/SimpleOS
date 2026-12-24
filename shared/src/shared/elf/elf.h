@@ -1,5 +1,4 @@
-#ifndef LIBELF_ELF_H
-#define LIBELF_ELF_H
+#pragma once
 
 #include "../types.h"
 
@@ -36,5 +35,3 @@ struct elf_image {
 enum elf_status elf_image_create(struct elf_image *image, const void *data, uint64_t size, uint64_t alignment, struct elf_allocator allocator);
 void elf_image_run(const struct elf_image *image, const void *args);
 void elf_image_destroy(struct elf_image *image);
-
-#endif //LIBELF_ELF_H

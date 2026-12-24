@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_LOADER_BOOT_INFO_MEMORY_MAP_H
-#define SIMPLEOS_LOADER_BOOT_INFO_MEMORY_MAP_H
+#pragma once
 
 #include <shared/types.h>
 
@@ -18,5 +17,3 @@ typedef struct {
     boot_memory_descriptor descriptors[BOOT_MEMORY_MAP_DESCRIPTORS_MAX_NUM];
     uint64_t descriptors_num;
 } boot_memory_map;
-
-#endif

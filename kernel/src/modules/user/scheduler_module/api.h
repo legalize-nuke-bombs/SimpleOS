@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_API_H
-#define SIMPLEOS_API_H
+#pragma once
 
 #include <shared/types.h>
 #include "../disk_module/file_seek.h"
@@ -38,5 +37,3 @@ typedef struct {
 
     bool (*event_queue_pop)(event *output) API;
 } api;
-
-#endif //SIMPLEOS_API_H

@@ -2,8 +2,7 @@
 // Created by nikita on 06.12.2026.
 //
 
-#ifndef SIMPLEOS_KEYBOARD_MODULE_H
-#define SIMPLEOS_KEYBOARD_MODULE_H
+#pragma once
 
 #include "modules/user_module.h"
 #include "modules/user/pic_module/pic_key_code.h"
@@ -40,6 +39,3 @@ bool keyboard_module_key_event_unsubscribe(void *listener);
 
 
 bool keyboard_module_is_key_pressed(enum pic_key_code code);
-
-
-#endif //SIMPLEOS_KEYBOARD_MODULE_H

@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_TLSF_POOL_H
-#define SIMPLEOS_TLSF_POOL_H
+#pragma once
 
 #include <shared/types.h>
 
@@ -15,5 +14,3 @@ bool tlsf_pool_destroy(tlsf_pool *this);
 
 void *tlsf_pool_memory(tlsf_pool *this);
 uint64_t tlsf_pool_memory_size(const tlsf_pool *this);
-
-#endif // SIMPLEOS_TLSF_POOL_H

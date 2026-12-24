@@ -2,8 +2,7 @@
 // Created by nikita on 20.12.2026.
 //
 
-#ifndef SIMPLEOS_MEMORY_H
-#define SIMPLEOS_MEMORY_H
+#pragma once
 
 #include "core/efi_context.h"
 #include <shared/types.h>
@@ -28,5 +27,3 @@ bool memory_free_paged(memory_scope *scope, void *ptr, uint64_t size);
 
 void* memory_allocate_heaped(memory_scope *scope, uint64_t size);
 bool memory_free_heaped(memory_scope *scope, void *ptr);
-
-#endif

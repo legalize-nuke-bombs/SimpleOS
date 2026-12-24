@@ -2,8 +2,7 @@
 // Created by nikita on 10.12.2026.
 //
 
-#ifndef SIMPLEOS_SHARED_MEMORY_H
-#define SIMPLEOS_SHARED_MEMORY_H
+#pragma once
 
 #include "types.h"
 
@@ -16,5 +15,3 @@ __attribute__((used)) void *memcpy(void *dst, const void *src, uint64_t len);
 __attribute__((used)) void *memmove(void *dst, const void *src, uint64_t len);
 
 __attribute__((used)) int memcmp(const void *s1, const void *s2, uint64_t len);
-
-#endif //SIMPLEOS_SHARED_MEMORY_H
