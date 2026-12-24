@@ -9,6 +9,6 @@ include(cmake/SimpleOS.cmake)
 add_subdirectory(shared/src)
 add_subdirectory(loader/src)
 add_subdirectory(kernel/src)
-add_subdirectory(applications)
+add_subdirectory(userspace)
 
 include(cmake/SimpleOSDeploy.cmake)

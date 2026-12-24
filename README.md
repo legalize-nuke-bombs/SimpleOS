@@ -21,13 +21,13 @@ A simple amd64 operating system created for educational purposes.
 ## Userspace
 ## Libс
 ### Libc
-Ported with picolibc. Located [here](applications/libs/picolibc).
+Ported with picolibc. Located [here](userspace/libs/picolibc).
 ### SDL3
-Located [here](applications/libs/SDL3).
+Located [here](userspace/libs/SDL3).
 ## Applications
 ### Initd
-A simple daemon designed to launch a list of startup processes. Located [here](applications/initd).
+A simple daemon designed to launch a list of startup processes. Located [here](userspace/applications/initd).
 ### Window manager
-Launches the graphical user interface in the specified virtual terminal. Located [here](applications/window_manager).
+Launches the graphical user interface in the specified virtual terminal. Located [here](userspace/applications/window_manager).
 ### Vterminal
-Launches a simple terminal capable of running applications in the specified virtual terminal. Located [here](applications/vterminal).
+Launches a simple terminal capable of running applications in the specified virtual terminal. Located [here](userspace/applications/vterminal).
