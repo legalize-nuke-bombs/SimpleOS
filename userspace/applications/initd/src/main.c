@@ -65,11 +65,13 @@ int main() {
         return 1;
     }
 
-    state.api->execute("window_manager",window_manager, window_manager_size, false, 0, NULL);
-
     char arg[32];
     char* args[1];
     args[0] = arg;
+
+    snprintf(args[0], sizeof(arg), "%llu", (unsigned long long)DISPLAY_MODULE_USER_PRIMARY_TAB);
+    state.api->execute("window_manager",window_manager, window_manager_size, false, 1, args);
+
     for (uint64_t i = 0; i < DISPLAY_MODULE_TABS_NUM; i++) {
         if (i == DISPLAY_MODULE_USER_PRIMARY_TAB || i == DISPLAY_MODULE_KERNEL_TAB) {
             continue;
