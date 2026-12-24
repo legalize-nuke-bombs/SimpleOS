@@ -13,7 +13,7 @@
 #include "console_char.h"
 #include <shared/string.h>
 
-TQUEUE_DEFINE(console_chars, struct console_char, CONSOLE_TAB_BUFFER_SIZE);
+STQUEUE_DEFINE(console_chars, struct console_char, CONSOLE_TAB_BUFFER_SIZE);
 
 struct console_tab {
     console_chars chars;
