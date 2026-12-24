@@ -2,8 +2,7 @@
 // Created by nikita on 20.12.2026.
 //
 
-#ifndef SIMPLEOS_PRINTER_H
-#define SIMPLEOS_PRINTER_H
+#pragma once
 
 #include "core/efi_context.h"
 #include <shared/types.h>
@@ -26,5 +25,3 @@ void printer_println(const char *str);
 
 void printer_printw(const char16_t *str);
 void printer_printwln(const char16_t *str);
-
-#endif //SIMPLEOS_PRINTER_H

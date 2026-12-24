@@ -2,8 +2,7 @@
 // Created by nikita on 19.12.2026.
 //
 
-#ifndef SIMPLEOS_TASK_START_ARGS_H
-#define SIMPLEOS_TASK_START_ARGS_H
+#pragma once
 
 
 #include "api.h"
@@ -19,5 +18,3 @@ struct task_start_args {
     const api *api;
     uint64_t args_num; const char **args;
 };
-
-#endif //SIMPLEOS_TASK_START_ARGS_H

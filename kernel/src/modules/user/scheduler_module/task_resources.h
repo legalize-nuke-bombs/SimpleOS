@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_TASK_RESOURCES_H
-#define SIMPLEOS_TASK_RESOURCES_H
+#pragma once
 
 #include <shared/tlist.h>
 #include "modules/user/disk_module/file.h"
@@ -24,5 +23,3 @@ int64_t task_resources_file_seek(const struct task_resources *this, uint64_t fd,
 
 void* task_resources_allocate_pages(struct task_resources *this, uint64_t pages_num);
 bool task_resources_free_pages(struct task_resources *this, void *ptr);
-
-#endif //SIMPLEOS_TASK_RESOURCES_H

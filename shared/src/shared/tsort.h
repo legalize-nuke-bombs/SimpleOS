@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_SHARED_TSORT_H
-#define SIMPLEOS_SHARED_TSORT_H
+#pragma once
 
 #include "types.h"
 #include "memory.h"
@@ -71,5 +70,3 @@ enum tsort_status {
         memcpy(nodes, sorted, sizeof(TYPE*) * nodes_count); \
         return tsort_status_ok; \
     }
-
-#endif

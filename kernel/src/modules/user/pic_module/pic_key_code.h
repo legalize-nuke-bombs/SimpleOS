@@ -2,8 +2,7 @@
 // Created by nikita on 10.12.2026.
 //
 
-#ifndef SIMPLEOS_PIC_KEY_CODE_H
-#define SIMPLEOS_PIC_KEY_CODE_H
+#pragma once
 
 #define PIC_KEY_CODES_NUM 256
 
@@ -129,5 +128,3 @@ enum pic_key_code {
     KEY_WAKE            = 0xE3,
     KEY_MAX             = 0x100
 };
-
-#endif //SIMPLEOS_PIC_KEY_CODE_H

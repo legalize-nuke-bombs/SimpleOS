@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_HEAP_MODULE_H
-#define SIMPLEOS_HEAP_MODULE_H
+#pragma once
 
 #include "modules/user_module.h"
 #include <shared/types.h>
@@ -14,5 +13,3 @@ extern struct heap_module heap_module;
 void* heap_module_allocate(uint64_t size);
 void* heap_module_allocate0(uint64_t size);
 void heap_module_free(void *pointer);
-
-#endif // SIMPLEOS_HEAP_MODULE_H

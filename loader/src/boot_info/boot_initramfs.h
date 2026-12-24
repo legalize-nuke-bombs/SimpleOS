@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_LOADER_BOOT_INFO_INITRAMFS_H
-#define SIMPLEOS_LOADER_BOOT_INFO_INITRAMFS_H
+#pragma once
 
 #include <shared/types.h>
 
@@ -15,5 +14,3 @@ typedef struct {
     uint64_t files_num;
     uint64_t files_capacity;
 } boot_initramfs;
-
-#endif

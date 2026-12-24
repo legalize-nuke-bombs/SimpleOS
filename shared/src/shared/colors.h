@@ -2,8 +2,7 @@
 // Created by nikita on 08.12.2026.
 //
 
-#ifndef SIMPLEOS_SHARED_COLORS_H
-#define SIMPLEOS_SHARED_COLORS_H
+#pragma once
 
 #include "types.h"
 
@@ -31,5 +30,3 @@ extern const uint8_t color_gray8;
 
 uint32_t color32_from_color8(uint8_t color8);
 uint8_t color8_from_color32(uint32_t color32);
-
-#endif //SIMPLEOS_SHARED_COLORS_H

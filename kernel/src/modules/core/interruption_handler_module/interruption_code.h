@@ -2,8 +2,7 @@
 // Created by nikita on 09.12.2026.
 //
 
-#ifndef SIMPLEOS_INTERRUPTION_CODE_H
-#define SIMPLEOS_INTERRUPTION_CODE_H
+#pragma once
 
 #define INTERRUPTION_CODES_NUM 256
 
@@ -266,5 +265,3 @@ enum interruption_code {
     interruption_code_vector_255 = 255
 };
 extern const char* interruption_code_names[INTERRUPTION_CODES_NUM];
-
-#endif //SIMPLEOS_INTERRUPTION_CODE_H

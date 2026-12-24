@@ -2,8 +2,7 @@
 // Created by nikita on 13.12.2026.
 //
 
-#ifndef SIMPLEOS_USER_MODULE_H
-#define SIMPLEOS_USER_MODULE_H
+#pragma once
 
 #include "module.h"
 
@@ -16,5 +15,3 @@ struct user_module_vtable {
 struct user_module {
     struct module base;
 };
-
-#endif //SIMPLEOS_USER_MODULE_H

@@ -2,8 +2,7 @@
 // Created by nikita on 20.12.2026.
 //
 
-#ifndef SIMPLEOS_POWER_H
-#define SIMPLEOS_POWER_H
+#pragma once
 
 #include "core/efi_context.h"
 
@@ -12,5 +11,3 @@ void power_destroy();
 
 bool power_off();
 bool power_reboot();
-
-#endif //SIMPLEOS_POWER_H

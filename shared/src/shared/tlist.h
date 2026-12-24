@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_SHARED_TLIST_H
-#define SIMPLEOS_SHARED_TLIST_H
+#pragma once
 
 #include "types.h"
 #include "memory.h"
@@ -126,5 +125,3 @@
     static inline bool NAME##_empty(const NAME *list) { \
         return list->count == 0; \
     }
-
-#endif

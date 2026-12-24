@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_LOADER_BOOT_INFO_H
-#define SIMPLEOS_LOADER_BOOT_INFO_H
+#pragma once
 
 #include <shared/types.h>
 #include "boot_framebuffer.h"
@@ -18,5 +17,3 @@ typedef struct {
     boot_memory_map memory_map;
     boot_runtime runtime;
 } boot_info;
-
-#endif

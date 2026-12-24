@@ -2,8 +2,7 @@
 // Created by nikita on 06.12.2026.
 //
 
-#ifndef SIMPLEOS_SHARED_SACTION_H
-#define SIMPLEOS_SHARED_SACTION_H
+#pragma once
 
 #include "types.h"
 
@@ -29,5 +28,3 @@ bool saction_unsubscribe(struct saction *this, void *listener);
 
 uint16_t saction_subscribers_count(const struct saction *this);
 bool saction_has_subscribers(const struct saction *this);
-
-#endif //SIMPLEOS_SHARED_SACTION_H

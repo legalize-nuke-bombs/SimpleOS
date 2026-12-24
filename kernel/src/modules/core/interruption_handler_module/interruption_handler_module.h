@@ -2,8 +2,7 @@
 // Created by nikita on 09.12.2026.
 //
 
-#ifndef SIMPLEOS_INTERRUPTION_HANDLER_MODULE_H
-#define SIMPLEOS_INTERRUPTION_HANDLER_MODULE_H
+#pragma once
 
 #include "modules/core_module.h"
 #include <shared/types.h>
@@ -25,5 +24,3 @@ bool interruption_handler_module_set_custom_handler(enum interruption_code code,
 bool interruption_handler_module_drop_custom_handler(enum interruption_code code, void (*f)(const struct interruption_handler_args *args));
 
 uint64_t interruption_handler_module_calls_count(enum interruption_code code);
-
-#endif //SIMPLEOS_INTERRUPTION_HANDLER_MODULE_H

@@ -2,8 +2,7 @@
 // Created by nikita on 20.12.2026.
 //
 
-#ifndef SIMPLEOS_DISK_H
-#define SIMPLEOS_DISK_H
+#pragma once
 
 #include "core/efi_context.h"
 #include "memory.h"
@@ -24,5 +23,3 @@ bool disk_file_copy(const char16_t *source_file_name, const char16_t *destinatio
 bool disk_file_rename(const char16_t *source_file_name, const char16_t *destination_file_name);
 bool disk_file_touch(const char16_t *file_name);
 bool disk_file_delete(const char16_t *file_name);
-
-#endif
