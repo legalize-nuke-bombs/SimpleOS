@@ -26,6 +26,7 @@ struct usermode_helper_module {
 
 
 static void usermode_helper_module_on_create() {
+    // TODO парсинг аргументов запуска
     const char* init;
     if (config_module_get_string("init", "A:/init.elf", &init) != setting_status_ok) {
         LOG(WARN, "Usermode helper module failed to find init setting, fallback to %s", init);
