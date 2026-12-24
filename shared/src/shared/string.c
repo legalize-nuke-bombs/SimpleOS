@@ -185,3 +185,40 @@ bool string16_equals_ascii(const char16_t *input, const char *ascii) {
         }
     }
 }
+
+
+static bool string_is_separator(char c, const char *separators);
+
+char* string_next_word(char **input, const char *separators) {
+    if (input == NULL || *input == NULL || separators == NULL) {
+        return NULL;
+    }
+
+    char *current = *input;
+    while (*current != '\0' && string_is_separator(*current, separators)) {
+        current++;
+    }
+    if (*current == '\0') {
+        *input = current;
+        return NULL;
+    }
+
+    char *word = current;
+    while (*current != '\0' && !string_is_separator(*current, separators)) {
+        current++;
+    }
+    if (*current != '\0') {
+        *current++ = '\0';
+    }
+    *input = current;
+    return word;
+}
+
+static bool string_is_separator(const char c, const char *separators) {
+    for (uint64_t i = 0; separators[i] != '\0'; i++) {
+        if (c == separators[i]) {
+            return true;
+        }
+    }
+    return false;
+}

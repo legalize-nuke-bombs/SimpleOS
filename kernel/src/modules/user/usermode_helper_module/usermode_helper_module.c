@@ -8,16 +8,18 @@
 #include "modules/user/config_module/config_module.h"
 #include "modules/user/scheduler_module/scheduler_module.h"
 #include "modules/user/disk_module/disk_module.h"
+#include "modules/user/heap_module/heap_module.h"
 
 
 #define USERMODE_HELPER_TASKS_NUM 1
+#define USERMODE_HELPER_ARGS_MAX 16
 
 
 static void usermode_helper_module_on_create();
 const struct user_module_vtable usermode_helper_module_vtable = {
     .base.name = "usermode_helper",
     .base.on_create = usermode_helper_module_on_create,
-    MODULE_DEPS(&disk_module, &scheduler_module, &config_module)
+    MODULE_DEPS(&disk_module, &scheduler_module, &config_module, &heap_module)
 };
 struct usermode_helper_module {
     struct user_module base;
@@ -26,36 +28,67 @@ struct usermode_helper_module {
 
 
 static void usermode_helper_module_on_create() {
-    // TODO парсинг аргументов запуска
     const char* init;
     if (config_module_get_string("init", "A:/init.elf", &init) != setting_status_ok) {
         LOG(WARN, "Usermode helper module failed to find init setting, fallback to %s", init);
     }
     LOG(INFO, "Usermode helper init=%s", init);
 
-    file* file = disk_module_file_open(init, file_mode_read);
+    char *copy = strdup(init, heap_module_allocate);
+    if (copy == NULL) {
+        LOG(WARN, "Usermode helper module failed to copy init command");
+        return;
+    }
+
+    char *cursor = copy;
+    const char *words[USERMODE_HELPER_ARGS_MAX + 1];
+    uint64_t words_num = 0;
+    while (words_num < USERMODE_HELPER_ARGS_MAX + 1) {
+        char *word = string_next_word(&cursor, " \t\r\n");
+        if (word == NULL) {
+            break;
+        }
+        words[words_num++] = word;
+    }
+    if (words_num == 0) {
+        LOG(WARN, "Usermode helper module init command is empty");
+        FREE(copy);
+        return;
+    }
+    if (words_num == USERMODE_HELPER_ARGS_MAX + 1 && string_next_word(&cursor, " \t\r\n") != NULL) {
+        LOG(WARN, "Usermode helper module init command has too many arguments");
+        FREE(copy);
+        return;
+    }
+
+    const char *path = words[0];
+    file* file = disk_module_file_open(path, file_mode_read);
     if (file == NULL) {
-        LOG(WARN, "Usermode helper module failed to open %s", init);
+        LOG(WARN, "Usermode helper module failed to open %s", path);
+        FREE(copy);
         return;
     }
 
     const uint64_t size = disk_module_file_size(file);
     if (size == 0) {
-        LOG(WARN, "Usermode helper module %s is empty", init);
+        LOG(WARN, "Usermode helper module %s is empty", path);
         disk_module_file_close(file);
+        FREE(copy);
         return;
     }
 
     const void *data = disk_module_file_direct_read(file);
     if (data == NULL) {
-        LOG(WARN, "Usermode helper module failed to read %s", init);
+        LOG(WARN, "Usermode helper module failed to read %s", path);
         disk_module_file_close(file);
+        FREE(copy);
         return;
     }
 
     for (uint64_t i = 0; i < USERMODE_HELPER_TASKS_NUM; i++) {
-        scheduler_module_register_task(init, data, size, 0, false, 0, NULL);
+        scheduler_module_register_task(path, data, size, 0, false, words_num - 1, words + 1);
     }
 
     disk_module_file_close(file);
+    FREE(copy);
 }
