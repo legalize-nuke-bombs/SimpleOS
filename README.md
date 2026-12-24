@@ -19,7 +19,7 @@ A simple amd64 operating system created for educational purposes.
 * Integrity module (software signatures checker)
 * Config support
 ## Userspace
-## Libs
+## Libс
 ### Libc
 Ported with picolibc. Located [here](applications/libs/picolibc).
 ### SDL3
