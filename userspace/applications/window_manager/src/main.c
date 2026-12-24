@@ -7,18 +7,23 @@
 #include <stdlib.h>
 
 
-static const uint64_t TAB = 0;
+int main(const int argc, char** argv) {
+    if (argc < 1 || argv[0] == NULL) {
+        return 1;
+    }
 
-
-int main() {
-    // TODO добавить чтение вкладки из аргумента по аналогии с vterminal
+    char* end = NULL;
+    const uint64_t tab = strtoull(argv[0], &end, 10);
+    if (end == argv[0] || *end != '\0') {
+        return 1;
+    }
 
     uint32_t *surface_data = NULL;
     SDL_Surface *surface = NULL;
     SDL_Renderer *renderer = NULL;
     SDL_Surface *image = NULL;
 
-    if (!state.api->display_book_tab(TAB)) {
+    if (!state.api->display_book_tab(tab)) {
         goto done;
     }
 
@@ -72,7 +77,7 @@ int main() {
             SDL_RenderClear(renderer);
             SDL_FlushRenderer(renderer);
             SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR);
-            state.api->graphics_put_pixels(TAB, surface_data);
+            state.api->graphics_put_pixels(tab, surface_data);
         }
     }
 
@@ -81,6 +86,6 @@ done:
     if (renderer) SDL_DestroyRenderer(renderer);
     if (surface) SDL_DestroySurface(surface);
     if (surface_data) free(surface_data);
-    state.api->display_release_tab(TAB);
+    state.api->display_release_tab(tab);
     return 0;
 }
