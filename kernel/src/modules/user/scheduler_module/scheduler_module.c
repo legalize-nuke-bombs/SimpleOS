@@ -95,8 +95,9 @@ static void scheduler_module_on_destroy() {
 }
 
 
-void scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const uint64_t parent, const bool block_untrusted, const uint64_t args_num, const char **args) {
+execute_status scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const uint64_t parent, const bool block_untrusted, const uint64_t args_num, const char **args) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
+    execute_status result = execute_status_ok;
     if (name == NULL) {
         name = "(null)";
     }
@@ -107,6 +108,7 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
     const struct integrity_result integrity_result = integrity_module_check(data, size);
     if ((scheduler_module.block_untrusted || block_untrusted) && !integrity_result.trusted) {
         LOG(INFO, "Schedule module blocked untrusted task %s", name);
+        result = execute_status_untrusted;
         goto done;
     }
 
@@ -118,12 +120,22 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
     const enum elf_status status = elf_image_create(&image, data, size, MPAGE_SIZE, allocator);
     if (status != elf_status_ok) {
         LOG(WARN, "Schedule module failed to create elf_image for task %s status=%llu", name, status);
+        if (status == elf_status_unsupported_image) {
+            result = execute_status_unsupported_image;
+        }
+        else if (status == elf_status_memory_error) {
+            result = execute_status_memory_error;
+        }
+        else {
+            result = execute_status_invalid_image;
+        }
         goto done;
     }
 
     if (!tasks_try_add(&scheduler_module.tasks, &pid, (struct task){0})) {
         LOG(WARN, "Scheduler module failed to register task %s: out of memory", name);
         elf_image_destroy(&image);
+        result = execute_status_memory_error;
         goto done;
     }
 
@@ -132,6 +144,7 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
         LOG(WARN, "Scheduler module failed to create task %s: out of memory", name);
         tasks_remove(&scheduler_module.tasks, &pid);
         elf_image_destroy(&image);
+        result = execute_status_memory_error;
         goto done;
     }
 
@@ -140,6 +153,7 @@ void scheduler_module_register_task(const char *name, const void *data, const ui
 
 done:
     cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 
 
@@ -344,8 +358,8 @@ static API __attribute__((noreturn)) void scheduler_module_api_exit(const int64_
         cpu_hlt();
     }
 }
-static API void scheduler_module_api_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t args_num, const char** args) {
-    scheduler_module_register_task(name, script, script_size, scheduler_module_current_task()->pid, block_untrusted, args_num, args);
+static API execute_status scheduler_module_api_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t args_num, const char** args) {
+    return scheduler_module_register_task(name, script, script_size, scheduler_module_current_task()->pid, block_untrusted, args_num, args);
 }
 
 

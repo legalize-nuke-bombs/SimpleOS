@@ -31,9 +31,25 @@ void executioner_execute(const char *command) {
         return;
     }
 
-    state.api->execute(command, data, data_size, false, 0, NULL);
-
+    const execute_status status = state.api->execute(command, data, data_size, false, 0, NULL);
     free(data);
+
+    switch (status) {
+        case execute_status_ok:
+            break;
+        case execute_status_untrusted:
+            printer_println("Task is untrusted");
+            break;
+        case execute_status_unsupported_image:
+            printer_println("Unsupported executable image");
+            break;
+        case execute_status_invalid_image:
+            printer_println("Invalid executable image");
+            break;
+        case execute_status_memory_error:
+            printer_println("Not enough memory to execute the file");
+            break;
+    }
 }
 
 

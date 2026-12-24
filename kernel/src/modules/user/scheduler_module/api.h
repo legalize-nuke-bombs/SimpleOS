@@ -6,12 +6,20 @@
 
 #define API __attribute__((sysv_abi))
 
+typedef enum {
+    execute_status_ok,
+    execute_status_untrusted,
+    execute_status_unsupported_image,
+    execute_status_invalid_image,
+    execute_status_memory_error
+} execute_status;
+
 typedef struct {
     const char* (*os_name)() API;
     const char* (*os_version)() API;
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
-    void (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t args_num, const char** args) API; // TODO тут наверное апи должно нормально результат сообщать произошедшего
+    execute_status (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t args_num, const char** args) API;
 
     bool (*display_book_tab)(uint64_t tab) API;
     bool (*display_release_tab)(uint64_t tab) API;
