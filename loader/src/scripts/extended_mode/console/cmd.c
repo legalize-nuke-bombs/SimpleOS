@@ -11,19 +11,9 @@ void cmd_execute(char *line, const cmd *commands, const uint64_t commands_num) {
     if (line == NULL || commands == NULL) {
         return;
     }
-    while (is_space(*line)) {
-        line++;
-    }
-    if (*line == '\0') {
+    char *name = string_next_word(&line, " \t\r\n");
+    if (name == NULL) {
         return;
-    }
-
-    char *name = line;
-    while (*line != '\0' && !is_space(*line)) {
-        line++;
-    }
-    if (*line != '\0') {
-        *line++ = '\0';
     }
 
     char *args = line;
