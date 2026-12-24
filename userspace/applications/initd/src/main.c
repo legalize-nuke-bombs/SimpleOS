@@ -70,14 +70,14 @@ int main() {
     args[0] = arg;
 
     snprintf(args[0], sizeof(arg), "%llu", (unsigned long long)DISPLAY_MODULE_USER_PRIMARY_TAB);
-    state.api->execute("window_manager",window_manager, window_manager_size, false, 1, args);
+    state.api->execute("window_manager",window_manager, window_manager_size, false, 0, 1, args);
 
     for (uint64_t i = 0; i < DISPLAY_MODULE_TABS_NUM; i++) {
         if (i == DISPLAY_MODULE_USER_PRIMARY_TAB || i == DISPLAY_MODULE_KERNEL_TAB) {
             continue;
         }
         snprintf(args[0], sizeof(arg), "%llu", (unsigned long long)i);
-        state.api->execute("vterminal", vterminal, vterminal_size, false, 1, args);
+        state.api->execute("vterminal", vterminal, vterminal_size, false, 0, 1, args);
     }
 
     free(window_manager);

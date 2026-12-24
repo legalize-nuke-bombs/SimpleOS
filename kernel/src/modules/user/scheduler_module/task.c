@@ -11,7 +11,7 @@
 #define TASK_FPU_MXCSR_OFFSET 24
 
 
-bool task_create(struct task *this, const uint64_t pid, const char *name, const uint64_t parent, const struct elf_image image, const struct integrity_result integrity_result, const api *api, const uint64_t args_num, const char** args) {
+bool task_create(struct task *this, const uint64_t pid, const char *name, const uint64_t parent, file *stdout, const struct elf_image image, const struct integrity_result integrity_result, const api *api, const uint64_t args_num, const char** args) {
     void *stack = MALLOC(TASK_STACK_SIZE);
     char *copied_name = NULL;
     char **copied_args = NULL;
@@ -70,6 +70,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .name = copied_name,
         .integrity_result = integrity_result,
         .parent = parent,
+        .stdout = stdout,
         .image = image,
         .state = task_state_created,
         .args_num = copied_args != NULL ? args_num : 0,

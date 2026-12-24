@@ -31,7 +31,7 @@ void executioner_execute(const char *command) {
         return;
     }
 
-    const execute_status status = state.api->execute(command, data, data_size, false, 0, NULL);
+    const execute_status status = state.api->execute(command, data, data_size, false, 0, 0, NULL);
     free(data);
 
     switch (status) {
@@ -48,6 +48,9 @@ void executioner_execute(const char *command) {
             break;
         case execute_status_memory_error:
             printer_println("Not enough memory to execute the file");
+            break;
+        case execute_status_invalid_stdout:
+            printer_println("Invalid stdout file");
             break;
     }
 }

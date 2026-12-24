@@ -52,8 +52,17 @@ ssize_t read(const int __fd, void *__buf, const size_t __nbyte)
 
 ssize_t write(const int __fd, const void *__buf, const size_t __nbyte)
 {
-    errno = EBADF;
-    return -1;
+    if (__fd != 1) {
+        errno = EBADF;
+        return -1;
+    }
+    if ((__buf == NULL && __nbyte != 0) || __nbyte > INT64_MAX) {
+        errno = EINVAL;
+        return -1;
+    }
+
+    while (!state.api->stdout_write(__nbyte, __buf)) {}
+    return (ssize_t)__nbyte;
 }
 
 

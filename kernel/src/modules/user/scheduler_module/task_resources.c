@@ -27,7 +27,7 @@ void task_resources_destroy(struct task_resources *this) {
 }
 
 
-static file* task_resources_get_file(const struct task_resources *this, const uint64_t fd) {
+file *task_resources_get_file(const struct task_resources *this, const uint64_t fd) {
     if (fd == 0) {
         return NULL;
     }
