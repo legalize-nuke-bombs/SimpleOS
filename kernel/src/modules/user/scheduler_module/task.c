@@ -100,6 +100,7 @@ fail:
 }
 
 void task_destroy(struct task *this) {
+    event_queue_destroy(&this->event_queue);
     task_resources_destroy(&this->resources);
 
     if (this->name != NULL) {

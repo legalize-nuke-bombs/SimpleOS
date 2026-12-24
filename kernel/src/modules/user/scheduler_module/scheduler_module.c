@@ -273,10 +273,10 @@ static bool scheduler_module_push_event(const uint64_t pid, const event *e) {
         return false;
     }
     event_queue *event_queue = &task->event_queue;
-    while (!event_queue_push(event_queue, e)) {
+    if (event_queue_full(event_queue)) {
         event_queue_pop_front(event_queue);
     }
-    return true;
+    return event_queue_push(event_queue, e);
 }
 static void scheduler_module_handle_key_event(void *listener, void *context) {
     const uint64_t interrupt_flag = cpu_interrupts_disable();
