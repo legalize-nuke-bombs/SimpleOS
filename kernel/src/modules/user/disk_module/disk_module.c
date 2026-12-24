@@ -94,7 +94,7 @@ const void* disk_module_file_direct_read(file *file) {
 
 static void disk_module_add_kfs() {
     filesystem_init_context context = {
-        .ram_fs = &engine_get_boot_context()->info->ram_fs,
+        .initramfs = &engine_get_boot_context()->info->initramfs,
     };
     if (!fs_list_add(&disk_module.fss, NULL)) {
         LOG(WARN, "Disk module failed to reserve space for kernel file system");

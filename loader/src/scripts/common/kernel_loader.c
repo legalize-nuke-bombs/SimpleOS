@@ -3,7 +3,7 @@
 //
 
 #include "kernel_loader.h"
-#include "../../boot_info/boot_ram_fs.h"
+#include "../../boot_info/boot_initramfs.h"
 #include <shared/string.h>
 #include "modules/memory.h"
 #include "modules/printer.h"
@@ -23,11 +23,11 @@ static void free(void *memory, const uint64_t size) {
 }
 
 
-void kernel_loader_execute(const boot_ram_fs *ram_fs, struct elf_image *kernel_image) {
+void kernel_loader_execute(const boot_initramfs *initramfs, struct elf_image *kernel_image) {
     const boot_file *kernel = NULL;
-    for (uint64_t i = 0; i < ram_fs->files_num; i++) {
-        if (strcmp(ram_fs->files[i].name, KERNEL_FILE_NAME) == 0) {
-            kernel = &ram_fs->files[i];
+    for (uint64_t i = 0; i < initramfs->files_num; i++) {
+        if (strcmp(initramfs->files[i].name, KERNEL_FILE_NAME) == 0) {
+            kernel = &initramfs->files[i];
             break;
         }
     }

@@ -14,7 +14,7 @@
 #include "scripts/common/boot_services_quitter.h"
 #include "scripts/common/framebuffer_loader.h"
 #include "scripts/common/kernel_loader.h"
-#include "scripts/common/ram_fs_loader.h"
+#include "scripts/common/initramfs_loader.h"
 #include "scripts/extended_mode/extended_mode_helper.h"
 
 
@@ -51,8 +51,8 @@ static void engine_destroy() {
 void engine_start() {
     extended_mode_helper_execute();
 
-    ram_fs_loader_execute(&engine.boot_info.ram_fs);
-    kernel_loader_execute(&engine.boot_info.ram_fs, &engine.kernel_image);
+    initramfs_loader_execute(&engine.boot_info.initramfs);
+    kernel_loader_execute(&engine.boot_info.initramfs, &engine.kernel_image);
     framebuffer_loader_execute(engine.efi_context, &engine.boot_info.framebuffer);
 
     engine_destroy();

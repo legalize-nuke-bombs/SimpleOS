@@ -1,5 +1,5 @@
-#ifndef SIMPLEOS_LOADER_BOOT_INFO_RAM_FS_H
-#define SIMPLEOS_LOADER_BOOT_INFO_RAM_FS_H
+#ifndef SIMPLEOS_LOADER_BOOT_INFO_INITRAMFS_H
+#define SIMPLEOS_LOADER_BOOT_INFO_INITRAMFS_H
 
 #include <shared/types.h>
 
@@ -10,11 +10,10 @@ typedef struct {
 } boot_file;
 
 
-// TODO initramfs как будто более подходящее название
 typedef struct {
     boot_file *files;
     uint64_t files_num;
     uint64_t files_capacity;
-} boot_ram_fs;
+} boot_initramfs;
 
 #endif
