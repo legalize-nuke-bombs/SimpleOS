@@ -20,6 +20,7 @@ typedef struct {
 typedef struct {
     filesystem base;
     const boot_ram_fs *ram_fs;
+    // TODO initramfs как будто более подходящее название
 } kfs;
 
 

@@ -9,6 +9,8 @@ typedef struct {
     uint64_t size;
 } boot_file;
 
+
+// TODO initramfs как будто более подходящее название
 typedef struct {
     boot_file *files;
     uint64_t files_num;
