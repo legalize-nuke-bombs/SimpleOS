@@ -4,8 +4,10 @@
       <w>CMPOP</w>
       <w>DIVOP</w>
       <w>GBOOKINGS</w>
+      <w>Initd</w>
       <w>MPAGE</w>
       <w>MXCSR</w>
+      <w>Vterminal</w>
       <w>addf</w>
       <w>backbuffer</w>
       <w>biggeref</w>
@@ -48,6 +50,7 @@
       <w>outb</w>
       <w>outw</w>
       <w>pathw</w>
+      <w>picolibc</w>
       <w>poweroff</w>
       <w>printfln</w>
       <w>pushf</w>
