@@ -11,6 +11,7 @@
 #include "modules/core/interruption_handler_module/interruption_handler_module.h"
 #include "modules/core/graphics_module/graphics_module.h"
 #include "modules/core/display_module/display_module.h"
+#include "modules/core/clock_dumb_module/clock_dumb_module.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include "modules/user/disk_module/disk_module.h"
@@ -26,6 +27,7 @@
 #include "modules/user/pic_module/pic_module.h"
 #include "modules/user/power_module/power_module.h"
 #include "modules/user/timer_module/timer_module.h"
+#include "modules/user/clock_smart_module/clock_smart_module.h"
 #include "modules/user/usermode_helper_module/usermode_helper_module.h"
 #include "user/config_module/config_module.h"
 
@@ -110,6 +112,7 @@ static void module_manager_register_core() {
     module_manager_reg_core(&interruption_handler_module, &interruption_handler_module_vtable);
     module_manager_reg_core(&graphics_module, &graphics_module_vtable);
     module_manager_reg_core(&display_module, &display_module_vtable);
+    module_manager_reg_core(&clock_dumb_module, &clock_dumb_module_vtable);
     module_manager_reg_core(&logger_module, &logger_module_vtable);
     module_manager_reg_core(&panic_module, &panic_module_vtable);
 }
@@ -120,6 +123,7 @@ static void module_manager_register_user() {
     module_manager_reg_user(&pic_module, &pic_module_vtable);
     module_manager_reg_user(&keyboard_module, &keyboard_module_vtable);
     module_manager_reg_user(&timer_module, &timer_module_vtable);
+    module_manager_reg_user(&clock_smart_module, &clock_smart_module_vtable);
     module_manager_reg_user(&display_tab_switcher_module, &display_tab_switcher_module_vtable);
     module_manager_reg_user(&power_module, &power_module_vtable);
     module_manager_reg_user(&random_module, &random_module_vtable);
