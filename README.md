@@ -12,13 +12,13 @@ A simple amd64 operating system created for educational purposes.
 ## Features
 * Keyboard support (PC/2)
 * Allocator
-* VFS
+* Disk module (VFS)
 * Protected virtual terminals
 * Multitasking
 * Secure random module (memory noise, jitter, rdrand, rdseed, fast key erasure, periodic reseed, etc.)
 * Integrity module (software signatures checker)
 * Config support
-* Calendar clock (UEFI RTC, timer-driven)
+* Clock module (UEFI RTC, timer-driven)
 # Userspace
 ## Libс
 ### Libc
