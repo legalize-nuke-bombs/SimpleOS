@@ -1,11 +1,8 @@
-//
-// Created by nikita on 19.12.2026.
-//
-
 #pragma once
 
-struct filesystem;
+#include <shared/types.h>
 
-typedef struct {
-    struct filesystem *fs;
-} file;
+typedef struct file file;
+typedef uint64_t file_handle;
+
+#define FILE_HANDLE_INVALID 0

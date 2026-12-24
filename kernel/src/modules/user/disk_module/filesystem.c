@@ -1,12 +1,7 @@
-//
-// Created by nikita on 18.12.2026.
-//
-
 #include "filesystem.h"
 
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/user/heap_module/heap_module.h"
-#include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 
 
@@ -54,58 +49,44 @@ file* filesystem_file_open(filesystem *this, const char *path, const file_mode m
     if (this == NULL || path == NULL) {
         return NULL;
     }
-    file *file = this->vtable->file_open ? this->vtable->file_open(this, path, mode) : NULL;
-    if (file) {
-        file->fs = this;
-    }
-    return file;
+    return this->vtable->file_open ? this->vtable->file_open(this, path, mode) : NULL;
 }
 
-bool filesystem_file_close(file *file) {
-    if (file == NULL || file->fs == NULL) {
+bool filesystem_file_close(filesystem *this, file *file) {
+    if (this == NULL || file == NULL) {
         return false;
     }
-    filesystem *this = file->fs;
-    if (!this->vtable->file_close) {
-        return false;
-    }
-    file->fs = NULL;
-    return this->vtable->file_close(this, file);
+    return this->vtable->file_close ? this->vtable->file_close(this, file) : false;
 }
 
-uint64_t filesystem_file_size(file *file) {
-    if (file == NULL || file->fs == NULL) {
+uint64_t filesystem_file_size(filesystem *this, file *file) {
+    if (this == NULL || file == NULL) {
         return 0;
     }
-    filesystem *this = file->fs;
     return this->vtable->file_size ? this->vtable->file_size(this, file) : 0;
 }
 
-uint64_t filesystem_file_read(file *file, const uint64_t size, void *buffer) {
-    if (file == NULL || file->fs == NULL || size == 0 || buffer == NULL) {
+uint64_t filesystem_file_read(filesystem *this, file *file, const uint64_t size, void *buffer) {
+    if (this == NULL || file == NULL || size == 0 || buffer == NULL) {
         return 0;
     }
-    filesystem *this = file->fs;
     return this->vtable->file_read ? this->vtable->file_read(this, file, size, buffer) : 0;
 }
-bool filesystem_file_write(file *file, const uint64_t size, const void *buffer) {
-    if (file == NULL || file->fs == NULL || (buffer == NULL && size != 0)) {
+bool filesystem_file_write(filesystem *this, file *file, const uint64_t size, const void *buffer) {
+    if (this == NULL || file == NULL || (buffer == NULL && size != 0)) {
         return false;
     }
-    filesystem *this = file->fs;
     return this->vtable->file_write ? this->vtable->file_write(this, file, size, buffer) : false;
 }
-int64_t filesystem_file_seek(file *file, const int64_t offset, const file_seek_origin origin) {
-    if (file == NULL || file->fs == NULL) {
+int64_t filesystem_file_seek(filesystem *this, file *file, const int64_t offset, const file_seek_origin origin) {
+    if (this == NULL || file == NULL) {
         return -1;
     }
-    filesystem *this = file->fs;
     return this->vtable->file_seek ? this->vtable->file_seek(this, file, offset, origin) : -1;
 }
-const void* filesystem_file_direct_read(file *file) {
-    if (file == NULL || file->fs == NULL) {
+const void* filesystem_file_direct_read(filesystem *this, file *file) {
+    if (this == NULL || file == NULL) {
         return NULL;
     }
-    filesystem *this = file->fs;
     return this->vtable->file_direct_read ? this->vtable->file_direct_read(this, file) : NULL;
 }

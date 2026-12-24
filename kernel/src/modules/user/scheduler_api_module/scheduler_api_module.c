@@ -59,10 +59,10 @@ static API execute_status scheduler_api_module_execute(const char* name, const c
         return execute_status_invalid_stdout;
     }
 
-    file *stdout = NULL;
+    file_handle stdout = FILE_HANDLE_INVALID;
     if (stdout_fd != 0) {
-        stdout = task_resources_get_file(&parent->resources, stdout_fd);
-        if (stdout == NULL) {
+        stdout = task_resources_get_file_handle(&parent->resources, stdout_fd);
+        if (stdout == FILE_HANDLE_INVALID) {
             return execute_status_invalid_stdout;
         }
     }
@@ -155,7 +155,7 @@ static API bool scheduler_api_module_stdout_write(const uint64_t size, const voi
     struct task *task = scheduler_module_current_task();
     bool result = task != NULL && (buffer != NULL || size == 0);
     if (result) {
-        result = task->stdout == NULL || size == 0 || disk_module_file_write(task->stdout, size, buffer);
+        result = task->stdout == FILE_HANDLE_INVALID || size == 0 || disk_module_file_write(task->stdout, size, buffer);
     }
     cpu_interrupts_restore(interrupt_flags);
     return result;

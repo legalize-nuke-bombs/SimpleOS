@@ -20,7 +20,7 @@ typedef struct {
     const char* (*os_version)() API;
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
-    // stdout_fd is borrowed; parent must stay alive and keep it open until the child exits.
+    // stdout_fd belongs to parent; closing it later turns child output into discard.
     execute_status (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t args_num, const char** args) API;
 
     bool (*display_book_tab)(uint64_t tab) API;
