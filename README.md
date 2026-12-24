@@ -4,3 +4,30 @@ A simple amd64 operating system created for educational purposes.
 
 ![](docs/1.png)
 
+# Loader
+## Features
+* Simple initramfs builder
+* Recovery console (simple file operations, text editor, etc.)
+# Kernel
+## Features
+* Keyboard support (PC/2)
+* Allocator
+* VFS
+* Protected virtual terminals
+* Multitasking
+* Secure random module (memory noise, jitter, rdrand, rdseed, fast key erasure, periodic reseed, etc.)
+* Integrity module (software signatures checker)
+* Config support
+## Userspace
+## Libs
+### Libc
+Ported with picolibc. Located [here](applications/libs/picolibc).
+### SDL3
+Located [here](applications/libs/SDL3).
+## Applications
+### Initd
+A simple daemon designed to launch a list of startup processes. Located [here](applications/initd).
+### Window manager
+Launches the graphical user interface in the specified virtual terminal. Located [here](applications/window_manager).
+### Vterminal
+Launches a simple terminal capable of running applications in the specified virtual terminal. Located [here](applications/vterminal).

@@ -11,6 +11,8 @@ static const uint64_t TAB = 0;
 
 
 int main() {
+    // TODO добавить чтение вкладки из аргумента по аналогии с vterminal
+
     uint32_t *surface_data = NULL;
     SDL_Surface *surface = NULL;
     SDL_Renderer *renderer = NULL;
