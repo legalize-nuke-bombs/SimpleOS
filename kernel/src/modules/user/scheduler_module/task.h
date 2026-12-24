@@ -18,8 +18,8 @@ struct task {
     struct integrity_result integrity_result;
 
     uint64_t parent;
-    // Borrowed from parent; the child never closes it.
-    file *stdout;
+    // Missing handles discard writes.
+    file_handle stdout;
     struct elf_image image;
     enum task_state state;
 
@@ -37,7 +37,7 @@ struct task {
     int64_t exit_code;
 };
 
-bool task_create(struct task *this, uint64_t pid, const char* name, uint64_t parent, file *stdout, struct elf_image image, struct integrity_result integrity_result, const api *api, uint64_t args_num, const char **args);
+bool task_create(struct task *this, uint64_t pid, const char* name, uint64_t parent, file_handle stdout, struct elf_image image, struct integrity_result integrity_result, const api *api, uint64_t args_num, const char **args);
 void task_destroy(struct task *this);
 void task_save_state(struct task *this, void *interrupted_frame);
 void* task_prepare_restore(struct task *this);

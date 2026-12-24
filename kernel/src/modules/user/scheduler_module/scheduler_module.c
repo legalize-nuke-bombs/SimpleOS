@@ -82,7 +82,7 @@ static void scheduler_module_on_destroy() {
 }
 
 
-execute_status scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const uint64_t parent, file *stdout, const bool block_untrusted, const uint64_t args_num, const char **args) {
+execute_status scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const uint64_t parent, file_handle stdout, const bool block_untrusted, const uint64_t args_num, const char **args) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const enum logger_level rejection_log_level = parent == 0 ? WARN : INFO;
     execute_status result = execute_status_ok;

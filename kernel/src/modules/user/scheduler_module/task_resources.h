@@ -5,7 +5,7 @@
 #include "../disk_module/file_seek.h"
 #include "modules/user/heap_module/heap_module.h"
 
-TLIST_DEFINE(task_files, file*, MALLOC, FREE);
+TLIST_DEFINE(task_files, file_handle, MALLOC, FREE);
 TLIST_DEFINE(task_allocations, void*, MALLOC, FREE);
 
 struct task_resources {
@@ -16,7 +16,7 @@ struct task_resources {
 void task_resources_create(struct task_resources *this);
 void task_resources_destroy(struct task_resources *this);
 
-file *task_resources_get_file(const struct task_resources *this, uint64_t fd);
+file_handle task_resources_get_file_handle(const struct task_resources *this, uint64_t fd);
 uint64_t task_resources_file_open(struct task_resources *this, const char *path);
 bool task_resources_file_close(struct task_resources *this, uint64_t fd);
 int64_t task_resources_file_read(const struct task_resources *this, uint64_t fd, uint64_t size, void *buffer);

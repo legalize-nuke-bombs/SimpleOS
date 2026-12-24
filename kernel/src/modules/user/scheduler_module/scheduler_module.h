@@ -18,4 +18,4 @@ struct task_shared_resources *scheduler_module_get_shared_resources();
 api *scheduler_module_get_api();
 void scheduler_module_api_reset(api *table);
 
-execute_status scheduler_module_register_task(const char *name, const void *data, uint64_t size, uint64_t parent, file *stdout, bool block_untrusted, uint64_t args_num, const char **args);
+execute_status scheduler_module_register_task(const char *name, const void *data, uint64_t size, uint64_t parent, file_handle stdout, bool block_untrusted, uint64_t args_num, const char **args);

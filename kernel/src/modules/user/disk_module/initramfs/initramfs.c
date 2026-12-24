@@ -2,7 +2,7 @@
 // Created by nikita on 18.12.2026.
 //
 
-#include "kfs.h"
+#include "initramfs.h"
 #include "modules/user/heap_module/heap_module.h"
 #include <shared/string.h>
 #include <shared/memory.h>
@@ -11,19 +11,18 @@
 
 
 typedef struct {
-    file base;
     file_mode mode;
     const boot_file *record;
     uint64_t iterator;
-} kfs_file;
+} initramfs_file;
 
 typedef struct {
     filesystem base;
     const boot_initramfs *initramfs;
-} kfs;
+} initramfs;
 
 
-static const boot_file *kfs_try_find_file(const kfs *this, const char *name) {
+static const boot_file *initramfs_try_find_file(const initramfs *this, const char *name) {
     if (name == NULL) {
         return NULL;
     }
@@ -35,47 +34,46 @@ static const boot_file *kfs_try_find_file(const kfs *this, const char *name) {
     return NULL;
 }
 
-static bool kfs_on_create(filesystem *base, filesystem_init_context *context) {
+static bool initramfs_on_create(filesystem *base, filesystem_init_context *context) {
     if (context == NULL || context->initramfs == NULL) {
         return false;
     }
-    kfs *this = (kfs*)base;
+    initramfs *this = (initramfs*)base;
     this->initramfs = context->initramfs;
-    LOG(INFO, "KFS registered %llu files", this->initramfs->files_num);
+    LOG(INFO, "Initramfs registered %llu files", this->initramfs->files_num);
     return true;
 }
-static void kfs_on_destroy(filesystem *base) {
+static void initramfs_on_destroy(filesystem *base) {
 }
 
-static file* kfs_file_open(filesystem *base, const char *path, const file_mode mode) {
+static file* initramfs_file_open(filesystem *base, const char *path, const file_mode mode) {
     if (mode != file_mode_read) {
         return NULL;
     }
-    const boot_file *record = kfs_try_find_file((const kfs*)base, path);
+    const boot_file *record = initramfs_try_find_file((const initramfs*)base, path);
     if (record == NULL) {
         return NULL;
     }
-    kfs_file *f = CALLOC(sizeof(kfs_file));
+    initramfs_file *f = CALLOC(sizeof(initramfs_file));
     if (f == NULL) {
         return NULL;
     }
-    f->base.fs = base;
     f->mode = mode;
     f->record = record;
     return (file*)f;
 }
-static bool kfs_file_close(filesystem *base, file *bf) {
+static bool initramfs_file_close(filesystem *base, file *bf) {
     FREE(bf);
     return true;
 }
 
-static uint64_t kfs_file_size(filesystem *base, file *bf) {
-    kfs_file *f = (kfs_file*)bf;
+static uint64_t initramfs_file_size(filesystem *base, file *bf) {
+    initramfs_file *f = (initramfs_file*)bf;
     return f->record->size;
 }
 
-static uint64_t kfs_file_read(filesystem *base, file *bf, const uint64_t size, void *buffer) {
-    kfs_file *f = (kfs_file*)bf;
+static uint64_t initramfs_file_read(filesystem *base, file *bf, const uint64_t size, void *buffer) {
+    initramfs_file *f = (initramfs_file*)bf;
     if (f->iterator >= f->record->size) {
         return 0;
     }
@@ -85,8 +83,8 @@ static uint64_t kfs_file_read(filesystem *base, file *bf, const uint64_t size, v
     f->iterator += to_read;
     return to_read;
 }
-static int64_t kfs_file_seek(filesystem *base, file *bf, const int64_t offset, const file_seek_origin origin) {
-    kfs_file *f = (kfs_file*)bf;
+static int64_t initramfs_file_seek(filesystem *base, file *bf, const int64_t offset, const file_seek_origin origin) {
+    initramfs_file *f = (initramfs_file*)bf;
     uint64_t base_position;
     switch (origin) {
         case file_seek_set:
@@ -123,21 +121,21 @@ static int64_t kfs_file_seek(filesystem *base, file *bf, const int64_t offset, c
     f->iterator = position;
     return (int64_t)position;
 }
-static const void* kfs_file_direct_read(filesystem *base, file *bf) {
-    const kfs_file *f = (kfs_file*)bf;
+static const void* initramfs_file_direct_read(filesystem *base, file *bf) {
+    const initramfs_file *f = (initramfs_file*)bf;
     return f->record->data;
 }
 
 
-const filesystem_vtable kfs_vtable = {
-    .name = "kfs",
-    .size = sizeof(kfs),
-    .on_create = kfs_on_create,
-    .on_destroy = kfs_on_destroy,
-    .file_open = kfs_file_open,
-    .file_close = kfs_file_close,
-    .file_size = kfs_file_size,
-    .file_read = kfs_file_read,
-    .file_seek = kfs_file_seek,
-    .file_direct_read = kfs_file_direct_read
+const filesystem_vtable initramfs_vtable = {
+    .name = "initramfs",
+    .size = sizeof(initramfs),
+    .on_create = initramfs_on_create,
+    .on_destroy = initramfs_on_destroy,
+    .file_open = initramfs_file_open,
+    .file_close = initramfs_file_close,
+    .file_size = initramfs_file_size,
+    .file_read = initramfs_file_read,
+    .file_seek = initramfs_file_seek,
+    .file_direct_read = initramfs_file_direct_read
 };

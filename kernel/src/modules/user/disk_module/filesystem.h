@@ -1,7 +1,3 @@
-//
-// Created by nikita on 18.12.2026.
-//
-
 #pragma once
 
 #include <shared/types.h>
@@ -42,10 +38,10 @@ void filesystem_destroy(filesystem *this);
 const char* filesystem_get_name(const filesystem *this);
 
 file* filesystem_file_open(filesystem *this, const char *path, file_mode mode);
-bool filesystem_file_close(file *file);
+bool filesystem_file_close(filesystem *this, file *file);
 
-uint64_t filesystem_file_size(file *file);
-uint64_t filesystem_file_read(file *file, uint64_t size, void *buffer);
-bool filesystem_file_write(file *file, uint64_t size, const void *buffer);
-int64_t filesystem_file_seek(file *file, int64_t offset, file_seek_origin origin);
-const void* filesystem_file_direct_read(file *file);
+uint64_t filesystem_file_size(filesystem *this, file *file);
+uint64_t filesystem_file_read(filesystem *this, file *file, uint64_t size, void *buffer);
+bool filesystem_file_write(filesystem *this, file *file, uint64_t size, const void *buffer);
+int64_t filesystem_file_seek(filesystem *this, file *file, int64_t offset, file_seek_origin origin);
+const void* filesystem_file_direct_read(filesystem *this, file *file);

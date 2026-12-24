@@ -69,8 +69,8 @@ static int config_module_handle_entry(void *user, const char *section, const cha
     return 1;
 }
 static void config_module_parse_config_file() {
-    file *f = disk_module_file_open("A:/config.ini", file_mode_read);
-    if (f == NULL) {
+    file_handle f = disk_module_file_open("A:/config.ini", file_mode_read);
+    if (f == FILE_HANDLE_INVALID) {
         LOG(WARN, "Config module failed to open config file");
         return;
     }

@@ -13,8 +13,8 @@ void task_resources_create(struct task_resources *this) {
 }
 void task_resources_destroy(struct task_resources *this) {
     for (uint64_t i = 0; i < this->files.count; i++) {
-        file *handle = *task_files_get(&this->files, i);
-        if (handle != NULL) {
+        const file_handle handle = *task_files_get(&this->files, i);
+        if (handle != FILE_HANDLE_INVALID) {
             disk_module_file_close(handle);
         }
     }
@@ -27,12 +27,12 @@ void task_resources_destroy(struct task_resources *this) {
 }
 
 
-file *task_resources_get_file(const struct task_resources *this, const uint64_t fd) {
+file_handle task_resources_get_file_handle(const struct task_resources *this, const uint64_t fd) {
     if (fd == 0) {
-        return NULL;
+        return FILE_HANDLE_INVALID;
     }
-    file **handle = task_files_get(&this->files, fd);
-    return handle == NULL ? NULL : *handle;
+    file_handle *handle = task_files_get(&this->files, fd);
+    return handle == NULL ? FILE_HANDLE_INVALID : *handle;
 }
 
 uint64_t task_resources_file_open(struct task_resources *this, const char *path) {
@@ -44,17 +44,17 @@ uint64_t task_resources_file_open(struct task_resources *this, const char *path)
     }
 
     uint64_t fd = TASK_FIRST_FD;
-    while (fd < this->files.count && *task_files_get(&this->files, fd) != NULL) {
+    while (fd < this->files.count && *task_files_get(&this->files, fd) != FILE_HANDLE_INVALID) {
         fd++;
     }
 
     const bool appended = fd == this->files.count;
-    if (appended && !task_files_add(&this->files, NULL)) {
+    if (appended && !task_files_add(&this->files, FILE_HANDLE_INVALID)) {
         return 0;
     }
 
-    file *handle = disk_module_file_open(path, file_mode_read);
-    if (handle == NULL) {
+    const file_handle handle = disk_module_file_open(path, file_mode_read);
+    if (handle == FILE_HANDLE_INVALID) {
         if (appended) {
             task_files_pop_back(&this->files);
         }
@@ -64,23 +64,23 @@ uint64_t task_resources_file_open(struct task_resources *this, const char *path)
     return fd;
 }
 bool task_resources_file_close(struct task_resources *this, const uint64_t fd) {
-    file *handle = task_resources_get_file(this, fd);
-    if (handle == NULL || !disk_module_file_close(handle)) {
+    const file_handle handle = task_resources_get_file_handle(this, fd);
+    if (handle == FILE_HANDLE_INVALID || !disk_module_file_close(handle)) {
         return false;
     }
-    task_files_set(&this->files, fd, NULL);
+    task_files_set(&this->files, fd, FILE_HANDLE_INVALID);
     return true;
 }
 int64_t task_resources_file_read(const struct task_resources *this, const uint64_t fd, const uint64_t size, void *buffer) {
-    file *handle = task_resources_get_file(this, fd);
-    if (handle == NULL || size > INT64_MAX || (buffer == NULL && size != 0)) {
+    const file_handle handle = task_resources_get_file_handle(this, fd);
+    if (handle == FILE_HANDLE_INVALID || size > INT64_MAX || (buffer == NULL && size != 0)) {
         return -1;
     }
     return (int64_t)disk_module_file_read(handle, size, buffer);
 }
 int64_t task_resources_file_seek(const struct task_resources *this, const uint64_t fd, const int64_t offset, const file_seek_origin origin) {
-    file *handle = task_resources_get_file(this, fd);
-    if (handle == NULL) {
+    const file_handle handle = task_resources_get_file_handle(this, fd);
+    if (handle == FILE_HANDLE_INVALID) {
         return -1;
     }
     return disk_module_file_seek(handle, offset, origin);
