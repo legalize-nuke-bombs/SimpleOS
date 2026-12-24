@@ -34,6 +34,7 @@ struct disk_module {
 static void disk_module_add_kfs();
 static void disk_module_on_create() {
     fs_list_create(&disk_module.fss);
+    // TODO мб тут стоит на диске B создать вторую виртуальную систему для временных анонимных файлов (пайпы)
     disk_module_add_kfs();
 }
 static void disk_module_on_destroy() {
