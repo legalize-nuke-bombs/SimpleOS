@@ -30,6 +30,7 @@ void engine_create(const efi_context *efi_context) {
         .magic = BOOT_INFO_MAGIC,
         .version = BOOT_INFO_VERSION,
         .runtime.reset_system = (boot_reset_system)efi_context->system_table->RuntimeServices->ResetSystem,
+        .runtime.get_time = (boot_get_time)efi_context->system_table->RuntimeServices->GetTime,
     };
     printer_create(efi_context);
     memory_create(efi_context);
@@ -59,6 +60,7 @@ void engine_start() {
     cpu_cli();
     boot_services_quitter_execute(engine.efi_context, &engine.boot_info.memory_map);
     engine.boot_info.runtime.reset_system = (boot_reset_system)engine.efi_context->system_table->RuntimeServices->ResetSystem;
+    engine.boot_info.runtime.get_time = (boot_get_time)engine.efi_context->system_table->RuntimeServices->GetTime;
     elf_image_run(&engine.kernel_image, &engine.boot_info);
     cpu_hard_hlt();
 }

@@ -18,6 +18,7 @@ A simple amd64 operating system created for educational purposes.
 * Secure random module (memory noise, jitter, rdrand, rdseed, fast key erasure, periodic reseed, etc.)
 * Integrity module (software signatures checker)
 * Config support
+* Calendar clock (UEFI RTC, timer-driven)
 # Userspace
 ## Libс
 ### Libc
