@@ -136,7 +136,7 @@ execute_status scheduler_module_register_task(const char *name, const void *data
         goto done;
     }
 
-    LOG(INFO, "Scheduler module registered task name=%s pid=%llu trusted=%s args_num=%llu", name, pid, integrity_result.trusted ? integrity_result.trusted_name : "untrusted", args_num);
+    LOG(INFO, "Scheduler module registered task name=%s pid=%llu trusted=%s", name, pid, integrity_result.trusted ? integrity_result.trusted_name : "untrusted");
     scheduler_module.tasks_counter++;
 
 done:
