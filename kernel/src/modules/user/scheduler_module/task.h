@@ -30,7 +30,6 @@ struct task {
     void *fpu_state;
 
     struct task_resources resources;
-    // TODO мб вообще стоит сделать типо систему виртуальных файлов и для этих событий и для будущего stdout и отдавать юзерам указатели на файлы
     event_queue event_queue;
 
     int64_t exit_code;
