@@ -11,7 +11,8 @@ typedef enum {
     execute_status_untrusted,
     execute_status_unsupported_image,
     execute_status_invalid_image,
-    execute_status_memory_error
+    execute_status_memory_error,
+    execute_status_invalid_stdout
 } execute_status;
 
 typedef struct {
@@ -19,7 +20,8 @@ typedef struct {
     const char* (*os_version)() API;
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
-    execute_status (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t args_num, const char** args) API;
+    // stdout_fd is borrowed; parent must stay alive and keep it open until the child exits.
+    execute_status (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t args_num, const char** args) API;
 
     bool (*display_book_tab)(uint64_t tab) API;
     bool (*display_release_tab)(uint64_t tab) API;
@@ -33,6 +35,8 @@ typedef struct {
     uint64_t (*graphics_size)() API;
     bool (*graphics_put_pixels)(uint64_t tab, const uint32_t *bb) API;
 
+    // False means no bytes were written; userspace retries until the whole buffer fits.
+    bool (*stdout_write)(uint64_t size, const void *buffer) API;
     uint64_t (*file_open)(const char *path) API;
     bool (*file_close)(uint64_t fd) API;
     int64_t (*file_read)(uint64_t fd, uint64_t size, void *buffer) API;

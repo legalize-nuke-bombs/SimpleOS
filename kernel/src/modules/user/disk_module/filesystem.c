@@ -88,6 +88,13 @@ uint64_t filesystem_file_read(file *file, const uint64_t size, void *buffer) {
     filesystem *this = file->fs;
     return this->vtable->file_read ? this->vtable->file_read(this, file, size, buffer) : 0;
 }
+bool filesystem_file_write(file *file, const uint64_t size, const void *buffer) {
+    if (file == NULL || file->fs == NULL || (buffer == NULL && size != 0)) {
+        return false;
+    }
+    filesystem *this = file->fs;
+    return this->vtable->file_write ? this->vtable->file_write(this, file, size, buffer) : false;
+}
 int64_t filesystem_file_seek(file *file, const int64_t offset, const file_seek_origin origin) {
     if (file == NULL || file->fs == NULL) {
         return -1;

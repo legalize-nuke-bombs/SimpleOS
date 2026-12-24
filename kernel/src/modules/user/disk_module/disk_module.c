@@ -78,6 +78,12 @@ uint64_t disk_module_file_read(file *file, const uint64_t size, void *buffer) {
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
+bool disk_module_file_write(file *file, const uint64_t size, const void *buffer) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const bool result = filesystem_file_write(file, size, buffer);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
 int64_t disk_module_file_seek(file *file, const int64_t offset, const file_seek_origin origin) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const int64_t result = filesystem_file_seek(file, offset, origin);
