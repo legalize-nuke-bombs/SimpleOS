@@ -13,6 +13,8 @@
 #include "core/engine_boot_context.h"
 #include <shared/cpu.h>
 
+#include "pipefs/pipefs.h"
+
 
 TLIST_DEFINE(fs_list, filesystem*, MALLOC, FREE);
 
@@ -46,13 +48,14 @@ struct disk_module {
 } disk_module;
 
 
-static void disk_module_add_initramfs();
+static void disk_module_add_fs(const filesystem_vtable *fs_vtable);
 static open_file *disk_module_find_open_file(file_handle handle);
 
 static void disk_module_on_create() {
     fs_list_create(&disk_module.fss);
     open_files_create(&disk_module.files);
-    disk_module_add_initramfs();
+    disk_module_add_fs(&initramfs_vtable);
+    disk_module_add_fs(&pipefs_vtable);
 }
 static void disk_module_on_destroy() {
     open_files_iterator it = open_files_begin(&disk_module.files);
@@ -99,8 +102,8 @@ done:
 }
 bool disk_module_file_close(const file_handle handle) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    open_file *open = disk_module_find_open_file(handle);
-    bool result = open != NULL && filesystem_file_close(open->fs, open->file);
+    const open_file *open = disk_module_find_open_file(handle);
+    const bool result = open != NULL && filesystem_file_close(open->fs, open->file);
     if (result && !open_files_remove(&disk_module.files, &handle)) {
         PANIC(disk_module_vtable.base.name, "Failed to remove open file handle");
     }
@@ -145,17 +148,23 @@ const void* disk_module_file_direct_read(const file_handle handle) {
     return result;
 }
 
-static void disk_module_add_initramfs() {
+static void disk_module_add_fs(const filesystem_vtable *fs_vtable) {
+    if (fs_vtable == NULL) {
+        LOG(WARN, "Disk module failed to add fs: fs_vtable is NULL");
+        return;
+    }
+    const char* name = fs_vtable->name ? fs_vtable->name : "NULL";
     filesystem_init_context context = {
         .initramfs = &engine_get_boot_context()->info->initramfs,
     };
+
     if (!fs_list_add(&disk_module.fss, NULL)) {
-        LOG(WARN, "Disk module failed to reserve space for initramfs");
+        LOG(WARN, "Disk module failed to reserve space for %s", name);
         return;
     }
-    filesystem *filesystem = filesystem_create(&initramfs_vtable, &context);
+    filesystem *filesystem = filesystem_create(fs_vtable, &context);
     if (filesystem == NULL) {
-        LOG(WARN, "Disk module failed to create initramfs");
+        LOG(WARN, "Disk module failed to create %s", name);
         fs_list_pop_back(&disk_module.fss);
         return;
     }

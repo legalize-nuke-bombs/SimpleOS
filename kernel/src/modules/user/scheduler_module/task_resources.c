@@ -35,7 +35,7 @@ file_handle task_resources_get_file_handle(const struct task_resources *this, co
     return handle == NULL ? FILE_HANDLE_INVALID : *handle;
 }
 
-uint64_t task_resources_file_open(struct task_resources *this, const char *path) {
+uint64_t task_resources_file_open(struct task_resources *this, const char *path, const file_mode mode) {
     if (path == NULL) {
         return 0;
     }
@@ -53,7 +53,7 @@ uint64_t task_resources_file_open(struct task_resources *this, const char *path)
         return 0;
     }
 
-    const file_handle handle = disk_module_file_open(path, file_mode_read);
+    const file_handle handle = disk_module_file_open(path, mode);
     if (handle == FILE_HANDLE_INVALID) {
         if (appended) {
             task_files_pop_back(&this->files);

@@ -2,6 +2,7 @@
 
 #include <shared/types.h>
 #include "../disk_module/file_seek.h"
+#include "../disk_module/file_mode.h"
 #include "events/event.h"
 
 #define API __attribute__((sysv_abi))
@@ -37,7 +38,7 @@ typedef struct {
 
     // False means no bytes were written; userspace retries until the whole buffer fits.
     bool (*stdout_write)(uint64_t size, const void *buffer) API;
-    uint64_t (*file_open)(const char *path) API;
+    uint64_t (*file_open)(const char *path, file_mode mode) API;
     bool (*file_close)(uint64_t fd) API;
     int64_t (*file_read)(uint64_t fd, uint64_t size, void *buffer) API;
     int64_t (*file_seek)(uint64_t fd, int64_t offset, file_seek_origin origin) API;
