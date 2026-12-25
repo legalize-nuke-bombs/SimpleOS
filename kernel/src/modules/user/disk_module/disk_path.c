@@ -12,12 +12,15 @@ bool disk_path_parse(const char *text, disk_path *path) {
         return false;
     }
 
+
+    // TODO это как будто бред ебаный блядь есть парсер нормальный в shared
     disk_path parsed;
     const char *separator;
     if (text[0] >= 'A' && text[0] <= 'Z' && text[1] == ':') {
         parsed.disk = (uint64_t)(text[0] - 'A');
         separator = text + 1;
-    } else {
+    }
+    else {
         if (!disk_path_is_digit(text[0]) || text[0] == '0') {
             return false;
         }

@@ -129,7 +129,7 @@ uint64_t disk_module_file_read(const file_handle handle, const uint64_t size, vo
 bool disk_module_file_write(const file_handle handle, const uint64_t size, const void *buffer) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const open_file *open = disk_module_find_open_file(handle);
-    const bool result = open == NULL || filesystem_file_write(open->fs, open->file, size, buffer);
+    const bool result = open == NULL || filesystem_file_write(open->fs, open->file, size, buffer); // Null file semantic
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
