@@ -11,12 +11,24 @@ int open(const char *path, const int flags, ...)
         errno = EFAULT;
         return -1;
     }
-    if (flags != O_RDONLY) {
-        errno = EROFS;
-        return -1;
+
+    file_mode mode;
+    switch (flags & O_ACCMODE) {
+        case O_RDONLY:
+            mode = file_mode_read;
+            break;
+        case O_WRONLY:
+            mode = file_mode_write;
+            break;
+        case O_RDWR:
+            mode = file_mode_read_write;
+            break;
+        default:
+            errno = EINVAL;
+            return -1;
     }
 
-    const uint64_t fd = state.api->file_open(path);
+    const uint64_t fd = state.api->file_open(path, mode);
     if (fd == 0) {
         errno = ENOENT;
         return -1;

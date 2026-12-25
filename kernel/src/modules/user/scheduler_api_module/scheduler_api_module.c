@@ -162,10 +162,10 @@ static API bool scheduler_api_module_stdout_write(const uint64_t size, const voi
 }
 
 
-static API uint64_t scheduler_api_module_file_open(const char *path) {
+static API uint64_t scheduler_api_module_file_open(const char *path, const file_mode mode) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const uint64_t result = task == NULL ? 0 : task_resources_file_open(&task->resources, path);
+    const uint64_t result = task == NULL ? 0 : task_resources_file_open(&task->resources, path, mode);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }

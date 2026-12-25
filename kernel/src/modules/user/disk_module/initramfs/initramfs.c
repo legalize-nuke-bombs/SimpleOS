@@ -11,7 +11,6 @@
 
 
 typedef struct {
-    file_mode mode;
     const boot_file *record;
     uint64_t iterator;
 } initramfs_file;
@@ -58,7 +57,6 @@ static file* initramfs_file_open(filesystem *base, const char *path, const file_
     if (f == NULL) {
         return NULL;
     }
-    f->mode = mode;
     f->record = record;
     return (file*)f;
 }
@@ -107,7 +105,8 @@ static int64_t initramfs_file_seek(filesystem *base, file *bf, const int64_t off
             return -1;
         }
         position = base_position - decrement;
-    } else {
+    }
+    else {
         const uint64_t increment = (uint64_t)offset;
         if (increment > UINT64_MAX - base_position) {
             return -1;

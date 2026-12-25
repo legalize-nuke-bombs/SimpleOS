@@ -17,6 +17,7 @@
       <w>biggerf</w>
       <w>biggeri</w>
       <w>biggeru</w>
+      <w>cbuffer</w>
       <w>divf</w>
       <w>divi</w>
       <w>divu</w>
@@ -52,6 +53,7 @@
       <w>outw</w>
       <w>pathw</w>
       <w>picolibc</w>
+      <w>pipefs</w>
       <w>poweroff</w>
       <w>printfln</w>
       <w>pushf</w>
