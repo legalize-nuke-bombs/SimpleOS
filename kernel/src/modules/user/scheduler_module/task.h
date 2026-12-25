@@ -15,16 +15,10 @@
 struct task {
     uint64_t pid;
     char *name;
-    struct integrity_result integrity_result;
-
-    uint64_t parent;
-    // Missing handles discard writes.
-    file_handle stdout;
-    struct elf_image image;
     enum task_state state;
 
-    uint64_t args_num;
-    char** args;
+    struct elf_image image;
+    struct integrity_result integrity_result;
 
     void *stack;
     uint64_t stack_size;
@@ -34,10 +28,16 @@ struct task {
     struct task_resources resources;
     event_queue event_queue;
 
+    file_handle stdout; // Missing handles discard writes.
+
+    uint64_t args_num;
+    char** args;
+
     int64_t exit_code;
 };
 
-bool task_create(struct task *this, uint64_t pid, const char* name, uint64_t parent, file_handle stdout, struct elf_image image, struct integrity_result integrity_result, const api *api, uint64_t args_num, const char **args);
+// TODO порядки пиздец странные
+bool task_create(struct task *this, uint64_t pid, const char* name, file_handle stdout, struct elf_image image, struct integrity_result integrity_result, const api *api, uint64_t args_num, const char **args);
 void task_destroy(struct task *this);
 void task_save_state(struct task *this, void *interrupted_frame);
 void* task_prepare_restore(struct task *this);

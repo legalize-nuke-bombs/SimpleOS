@@ -66,7 +66,7 @@ static API execute_status scheduler_api_module_execute(const char* name, const c
             return execute_status_invalid_stdout;
         }
     }
-    return scheduler_module_register_task(name, script, script_size, parent->pid, stdout, block_untrusted, args_num, args);
+    return scheduler_module_register_task(name, script, script_size, stdout, block_untrusted, args_num, args);
 }
 
 
