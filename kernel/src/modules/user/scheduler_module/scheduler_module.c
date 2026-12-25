@@ -82,9 +82,8 @@ static void scheduler_module_on_destroy() {
 }
 
 
-execute_status scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const uint64_t parent, file_handle stdout, const bool block_untrusted, const uint64_t args_num, const char **args) {
+execute_status scheduler_module_register_task(const char *name, const void *data, const uint64_t size, file_handle stdout, const bool block_untrusted, const uint64_t args_num, const char **args) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const enum logger_level rejection_log_level = parent == 0 ? WARN : INFO;
     execute_status result = execute_status_ok;
     if (name == NULL) {
         name = "(null)";
@@ -95,7 +94,7 @@ execute_status scheduler_module_register_task(const char *name, const void *data
 
     const struct integrity_result integrity_result = integrity_module_check(data, size);
     if ((scheduler_module.block_untrusted || block_untrusted) && !integrity_result.trusted) {
-        LOG(rejection_log_level, "Schedule module blocked untrusted task %s", name);
+        LOG(INFO, "Schedule module blocked untrusted task %s", name);
         result = execute_status_untrusted;
         goto done;
     }
@@ -107,7 +106,7 @@ execute_status scheduler_module_register_task(const char *name, const void *data
     struct elf_image image;
     const enum elf_status status = elf_image_create(&image, data, size, MPAGE_SIZE, allocator);
     if (status != elf_status_ok) {
-        LOG(status == elf_status_memory_error ? WARN : rejection_log_level, "Schedule module failed to create elf_image for task %s status=%llu", name, status);
+        LOG(status == elf_status_memory_error ? WARN : INFO, "Schedule module failed to create elf_image for task %s status=%llu", name, status);
         if (status == elf_status_unsupported_image) {
             result = execute_status_unsupported_image;
         }
@@ -128,7 +127,7 @@ execute_status scheduler_module_register_task(const char *name, const void *data
     }
 
     struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
-    if (!task_create(task, pid, name, parent, stdout, image, integrity_result, &scheduler_module.api, args_num, args)) {
+    if (!task_create(task, pid, name, stdout, image, integrity_result, &scheduler_module.api, args_num, args)) {
         LOG(WARN, "Scheduler module failed to create task %s: out of memory", name);
         tasks_remove(&scheduler_module.tasks, &pid);
         elf_image_destroy(&image);
