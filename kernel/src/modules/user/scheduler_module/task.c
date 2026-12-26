@@ -11,7 +11,7 @@
 #define TASK_FPU_MXCSR_OFFSET 24
 
 
-bool task_create(struct task *this, const uint64_t pid, const char *name, file_handle stdout, const struct elf_image image, const struct integrity_result integrity_result, const api *api, const uint64_t args_num, const char** args) {
+bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const struct integrity_result integrity_result, const file_handle stdout, const api *api, const uint64_t args_num, const char** args) {
     void *stack = MALLOC(TASK_STACK_SIZE);
     char *copied_name = NULL;
     char **copied_args = NULL;
@@ -68,16 +68,16 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, file_h
     *this = (struct task) {
         .pid = pid,
         .name = copied_name,
-        .integrity_result = integrity_result,
-        .stdout = stdout,
-        .image = image,
         .state = task_state_created,
-        .args_num = copied_args != NULL ? args_num : 0,
-        .args = copied_args,
+        .image = image,
+        .integrity_result = integrity_result,
         .stack = stack,
         .stack_size = TASK_STACK_SIZE,
         .frame = frame,
         .fpu_state = fpu_state,
+        .stdout = stdout,
+        .args_num = copied_args != NULL ? args_num : 0,
+        .args = copied_args,
     };
     task_resources_create(&this->resources);
     event_queue_create(&this->event_queue);

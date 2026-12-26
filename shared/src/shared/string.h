@@ -22,4 +22,4 @@ bool string16_equals_ascii(const char16_t *input, const char *ascii);
 
 bool is_space(char c);
 char to_lower(char c);
-char* string_next_word(char **input, const char *separators);
+const char* string_next_word(const char **input, const char *separators, uint64_t *word_size);

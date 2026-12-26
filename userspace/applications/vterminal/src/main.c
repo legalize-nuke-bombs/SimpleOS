@@ -3,7 +3,6 @@
 //
 
 #include <simple_runtime.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include "args.h"
 #include "console.h"
@@ -31,15 +30,6 @@ int main(const int argc, char** argv) {
     printer_create();
     executioner_create();
     console_create();
-
-    {
-        // TODO drop
-        FILE *file = fopen("B:/tmp", "r+");
-        if (file == NULL) {
-            printer_println("Failed to open file");
-            printer_flush();
-        }
-    }
 
     bool running = true;
 

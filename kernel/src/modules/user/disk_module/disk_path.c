@@ -1,10 +1,5 @@
 #include "disk_path.h"
-#include <shared/limits.h>
-
-
-static bool disk_path_is_digit(const char c) {
-    return c >= '0' && c <= '9';
-}
+#include <shared/string.h>
 
 
 bool disk_path_parse(const char *text, disk_path *path) {
@@ -12,39 +7,28 @@ bool disk_path_parse(const char *text, disk_path *path) {
         return false;
     }
 
-
-    // TODO это как будто бред ебаный блядь есть парсер нормальный в shared
-    disk_path parsed;
-    const char *separator;
-    if (text[0] >= 'A' && text[0] <= 'Z' && text[1] == ':') {
-        parsed.disk = (uint64_t)(text[0] - 'A');
-        separator = text + 1;
-    }
-    else {
-        if (!disk_path_is_digit(text[0]) || text[0] == '0') {
-            return false;
-        }
-
-        parsed.disk = 0;
-        const char *cursor = text;
-        while (disk_path_is_digit(*cursor)) {
-            const uint64_t digit = (uint64_t)(*cursor - '0');
-            if (parsed.disk > (UINT64_MAX - digit) / 10) {
-                return false;
-            }
-            parsed.disk = parsed.disk * 10 + digit;
-            cursor++;
-        }
-        if (*cursor != ':' || parsed.disk < 26) {
-            return false;
-        }
-        separator = cursor;
-    }
-
-    if (separator[1] != '/') {
+    const char *cursor = text;
+    uint64_t device_size;
+    const char *device = string_next_word(&cursor, ":", &device_size);
+    if (device == NULL || device != text || device[device_size] != ':' || cursor[0] != '/') {
         return false;
     }
-    parsed.path = separator + 2;
+
+    disk_path parsed = {.path = cursor + 1};
+    if (device_size == 1 && device[0] >= 'A' && device[0] <= 'Z') {
+        parsed.disk = (uint64_t)(device[0] - 'A');
+    }
+    else {
+        if (device[0] < '1' || device[0] > '9') {
+            return false;
+        }
+        char *end;
+        parsed.disk = strtoull(device, &end, 10);
+        if (end != device + device_size || parsed.disk < 26) {
+            return false;
+        }
+    }
+
     *path = parsed;
     return true;
 }

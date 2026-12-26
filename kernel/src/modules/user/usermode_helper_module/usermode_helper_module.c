@@ -40,14 +40,16 @@ static void usermode_helper_module_on_create() {
         return;
     }
 
-    char *cursor = copy;
+    const char *cursor = copy;
     const char *words[USERMODE_HELPER_ARGS_MAX + 1];
     uint64_t words_num = 0;
     while (words_num < USERMODE_HELPER_ARGS_MAX + 1) {
-        char *word = string_next_word(&cursor, " \t\r\n");
+        uint64_t word_size;
+        const char *word = string_next_word(&cursor, " \t\r\n", &word_size);
         if (word == NULL) {
             break;
         }
+        ((char*)word)[word_size] = '\0';
         words[words_num++] = word;
     }
     if (words_num == 0) {
@@ -55,7 +57,7 @@ static void usermode_helper_module_on_create() {
         FREE(copy);
         return;
     }
-    if (words_num == USERMODE_HELPER_ARGS_MAX + 1 && string_next_word(&cursor, " \t\r\n") != NULL) {
+    if (words_num == USERMODE_HELPER_ARGS_MAX + 1 && string_next_word(&cursor, " \t\r\n", NULL) != NULL) {
         LOG(WARN, "Usermode helper module init command has too many arguments");
         FREE(copy);
         return;
