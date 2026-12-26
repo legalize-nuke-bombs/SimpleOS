@@ -21,7 +21,7 @@ typedef struct {
 
 
 static file* pipefs_file_open(filesystem *base, const char *path, const file_mode mode) {
-    if (mode != file_mode_read_write) {
+    if (mode != (FILE_MODE_READ | FILE_MODE_WRITE)) {
         return NULL;
     }
     pipefs_file *f = CALLOC(1 * sizeof(pipefs_file));

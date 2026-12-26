@@ -15,13 +15,13 @@ int open(const char *path, const int flags, ...)
     file_mode mode;
     switch (flags & O_ACCMODE) {
         case O_RDONLY:
-            mode = file_mode_read;
+            mode = FILE_MODE_READ;
             break;
         case O_WRONLY:
-            mode = file_mode_write;
+            mode = FILE_MODE_WRITE;
             break;
         case O_RDWR:
-            mode = file_mode_read_write;
+            mode = FILE_MODE_READ | FILE_MODE_WRITE;
             break;
         default:
             errno = EINVAL;

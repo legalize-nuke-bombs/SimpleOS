@@ -4,15 +4,9 @@
 
 #pragma once
 
-typedef enum {
-    file_mode_read,
-    file_mode_write,
-    file_mode_read_write
-} file_mode;
+#include <shared/types.h>
 
+typedef uint64_t file_mode;
 
-bool file_mode_can_read(file_mode this);
-bool file_mode_can_write(file_mode this);
-
-bool file_mode_requires_file_existence(file_mode this);
-bool file_mode_requires_file_absence(file_mode this);
+#define FILE_MODE_READ  ((file_mode)1 << 0)
+#define FILE_MODE_WRITE ((file_mode)1 << 1)

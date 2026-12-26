@@ -46,7 +46,7 @@ static void initramfs_on_destroy(filesystem *base) {
 }
 
 static file* initramfs_file_open(filesystem *base, const char *path, const file_mode mode) {
-    if (mode != file_mode_read) {
+    if (mode != FILE_MODE_READ) {
         return NULL;
     }
     const boot_file *record = initramfs_try_find_file((const initramfs*)base, path);
