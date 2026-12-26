@@ -11,12 +11,15 @@ void cmd_execute(char *line, const cmd *commands, const uint64_t commands_num) {
     if (line == NULL || commands == NULL) {
         return;
     }
-    char *name = string_next_word(&line, " \t\r\n");
+    const char *cursor = line;
+    uint64_t name_size;
+    const char *name = string_next_word(&cursor, " \t\r\n", &name_size);
     if (name == NULL) {
         return;
     }
+    ((char*)name)[name_size] = '\0';
 
-    char *args = line;
+    char *args = (char*)cursor;
     while (is_space(*args)) {
         args++;
     }

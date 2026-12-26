@@ -189,12 +189,12 @@ bool string16_equals_ascii(const char16_t *input, const char *ascii) {
 
 static bool string_is_separator(char c, const char *separators);
 
-char* string_next_word(char **input, const char *separators) {
+const char* string_next_word(const char **input, const char *separators, uint64_t *word_size) {
     if (input == NULL || *input == NULL || separators == NULL) {
         return NULL;
     }
 
-    char *current = *input;
+    const char *current = *input;
     while (*current != '\0' && string_is_separator(*current, separators)) {
         current++;
     }
@@ -203,12 +203,15 @@ char* string_next_word(char **input, const char *separators) {
         return NULL;
     }
 
-    char *word = current;
+    const char *word = current;
     while (*current != '\0' && !string_is_separator(*current, separators)) {
         current++;
     }
+    if (word_size != NULL) {
+        *word_size = (uint64_t)(current - word);
+    }
     if (*current != '\0') {
-        *current++ = '\0';
+        current++;
     }
     *input = current;
     return word;

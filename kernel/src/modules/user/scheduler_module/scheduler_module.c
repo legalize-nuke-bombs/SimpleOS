@@ -127,7 +127,7 @@ execute_status scheduler_module_register_task(const char *name, const void *data
     }
 
     struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
-    if (!task_create(task, pid, name, stdout, image, integrity_result, &scheduler_module.api, args_num, args)) {
+    if (!task_create(task, pid, name, image, integrity_result, stdout, &scheduler_module.api, args_num, args)) {
         LOG(WARN, "Scheduler module failed to create task %s: out of memory", name);
         tasks_remove(&scheduler_module.tasks, &pid);
         elf_image_destroy(&image);
