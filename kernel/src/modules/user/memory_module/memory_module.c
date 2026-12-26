@@ -169,7 +169,11 @@ void memory_module_get_stats(uint64_t *used, uint64_t *total) {
         u += page_region_used(region);
         t += page_region_size(region);
     }
-    *used = u;
-    *total = t;
+    if (used != NULL) {
+        *used = u;
+    }
+    if (total != NULL) {
+        *total = t;
+    }
     cpu_interrupts_restore(interrupt_flags);
 }

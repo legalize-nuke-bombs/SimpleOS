@@ -107,6 +107,16 @@ fail:
     return false;
 }
 
+task_representation task_get_representation(const struct task *this) {
+    return (task_representation){
+        .pid = this->pid,
+        .name = this->name,
+        .trusted_name = this->trusted_name,
+        .state = this->state,
+        .exit_code = this->exit_code,
+    };
+}
+
 void task_destroy_full(struct task *this) {
     task_resources_destroy(&this->resources);
 

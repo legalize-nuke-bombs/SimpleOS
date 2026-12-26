@@ -264,13 +264,7 @@ struct task *scheduler_module_get_task(const uint64_t pid) {
 bool scheduler_module_get_task_representation(const uint64_t pid, task_representation *representation) {
     const struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
     if (task != NULL) {
-        *representation = (task_representation){
-            .pid = task->pid,
-            .name = task->name,
-            .trusted_name = task->trusted_name,
-            .state = task->state,
-            .exit_code = task->exit_code,
-        };
+        *representation = task_get_representation(task);
         return true;
     }
 
@@ -278,13 +272,7 @@ bool scheduler_module_get_task_representation(const uint64_t pid, task_represent
     if (tombstone == NULL) {
         return false;
     }
-    *representation = (task_representation){
-        .pid = tombstone->pid,
-        .name = tombstone->name,
-        .trusted_name = tombstone->trusted_name,
-        .state = task_state_done,
-        .exit_code = tombstone->exit_code,
-    };
+    *representation = task_tombstone_get_representation(tombstone);
     return true;
 }
 struct task_shared_resources *scheduler_module_get_shared_resources() {
@@ -297,7 +285,7 @@ tasks_tombstones *scheduler_module_get_tasks_tombstones() {
     return &scheduler_module.tasks_tombstones;
 }
 uint64_t scheduler_module_get_tasks_lifetime_count() {
-    return scheduler_module.current_pid;
+    return scheduler_module.tasks_counter;
 }
 
 

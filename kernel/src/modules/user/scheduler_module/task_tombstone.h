@@ -1,6 +1,7 @@
 #pragma once
 
 #include <shared/types.h>
+#include "task_representation.h"
 
 struct task_tombstone {
     uint64_t pid;
@@ -9,4 +10,4 @@ struct task_tombstone {
     int64_t exit_code;
 };
 
-// TODO схуяли тут нет построения representation
+task_representation task_tombstone_get_representation(const struct task_tombstone *this);

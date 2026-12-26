@@ -9,6 +9,7 @@
 #include "task_state.h"
 #include "task_resources.h"
 #include "task_tombstone.h"
+#include "task_representation.h"
 #include "api.h"
 
 struct task {
@@ -33,9 +34,8 @@ struct task {
 };
 
 bool task_create(struct task *this, uint64_t pid, const char* name, struct elf_image image, const char *trusted_name, file_handle stdout, file_handle stderr, const api *api, uint64_t args_num, const char **args);
+task_representation task_get_representation(const struct task *this);
 void task_destroy_full(struct task *this);
 void task_destroy_tombstone(struct task *this, struct task_tombstone *tombstone);
 void task_save_state(struct task *this, void *interrupted_frame);
 void* task_prepare_restore(struct task *this);
-
-// TODO схуяли тут нет построения representation
