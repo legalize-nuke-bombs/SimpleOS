@@ -18,9 +18,11 @@ void task_resources_create(struct task_resources *this);
 void task_resources_destroy(struct task_resources *this);
 
 file_handle task_resources_get_file_handle(const struct task_resources *this, uint64_t fd);
+bool task_resources_file_install(struct task_resources *this, uint64_t fd, file_handle handle);
 uint64_t task_resources_file_open(struct task_resources *this, const char *path, file_mode mode);
 bool task_resources_file_close(struct task_resources *this, uint64_t fd);
 int64_t task_resources_file_read(const struct task_resources *this, uint64_t fd, uint64_t size, void *buffer);
+int64_t task_resources_file_write(struct task_resources *this, uint64_t fd, uint64_t size, const void *buffer);
 int64_t task_resources_file_seek(const struct task_resources *this, uint64_t fd, int64_t offset, file_seek_origin origin);
 
 void* task_resources_allocate_pages(struct task_resources *this, uint64_t pages_num);

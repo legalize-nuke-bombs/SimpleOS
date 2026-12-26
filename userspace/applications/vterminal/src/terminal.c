@@ -6,7 +6,10 @@
 #include "printer.h"
 
 
-#define TERMINAL_STDOUT_BUFFER_SIZE 256
+#define TERMINAL_OUTPUT_BUFFER_SIZE 256
+
+static const uint32_t color_white32 = 0xFFFFFFFF;
+static const uint32_t color_red32 = 0x00FF0000;
 
 struct terminal {
     printer printer;
@@ -15,12 +18,13 @@ struct terminal {
 };
 
 
-static bool terminal_pump_stdout(terminal *this);
+static bool terminal_pump_output(terminal *this);
+static bool terminal_pump_stream(terminal *this, executioner_stream stream, uint32_t color);
 static void terminal_handle_key(terminal *this, event_key key);
 
 
 terminal *terminal_create(const uint64_t tab) {
-    terminal *this = malloc(sizeof(terminal));
+    terminal *this = calloc(1, sizeof(terminal));
     if (this == NULL) {
         return NULL;
     }
@@ -34,7 +38,9 @@ void terminal_destroy(terminal *this) {
     if (this == NULL) {
         return;
     }
+    console_destroy(&this->console);
     executioner_destroy(&this->executioner);
+    printer_destroy(&this->printer);
     free(this);
 }
 
@@ -44,7 +50,7 @@ bool terminal_run(terminal *this) {
     }
 
     while (true) {
-        if (!terminal_pump_stdout(this)) {
+        if (!terminal_pump_output(this)) {
             return false;
         }
 
@@ -59,13 +65,17 @@ bool terminal_run(terminal *this) {
 }
 
 
-static bool terminal_pump_stdout(terminal *this) {
+static bool terminal_pump_output(terminal *this) {
     if (!executioner_active(&this->executioner)) {
         return true;
     }
+    return terminal_pump_stream(this, executioner_stream_stdout, color_white32) &&
+           terminal_pump_stream(this, executioner_stream_stderr, color_red32);
+}
 
-    char buffer[TERMINAL_STDOUT_BUFFER_SIZE];
-    const int64_t size = executioner_read_stdout(&this->executioner, sizeof(buffer), buffer);
+static bool terminal_pump_stream(terminal *this, const executioner_stream stream, const uint32_t color) {
+    char buffer[TERMINAL_OUTPUT_BUFFER_SIZE];
+    const int64_t size = executioner_read(&this->executioner, stream, sizeof(buffer), buffer);
     if (size < 0) {
         printer_println(&this->printer, "Failed to read the program output");
         printer_flush(&this->printer);
@@ -74,7 +84,7 @@ static bool terminal_pump_stdout(terminal *this) {
     if (size == 0) {
         return true;
     }
-    if (!printer_write(&this->printer, buffer, (uint64_t)size)) {
+    if (!printer_write(&this->printer, buffer, (uint64_t)size, color)) {
         return false;
     }
     printer_flush(&this->printer);

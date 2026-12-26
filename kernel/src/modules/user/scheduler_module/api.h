@@ -13,7 +13,8 @@ typedef enum {
     execute_status_unsupported_image,
     execute_status_invalid_image,
     execute_status_memory_error,
-    execute_status_invalid_stdout
+    execute_status_invalid_stdout,
+    execute_status_invalid_stderr
 } execute_status;
 
 typedef struct {
@@ -21,8 +22,7 @@ typedef struct {
     const char* (*os_version)() API;
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
-    // stdout_fd belongs to parent; closing it later turns child output into discard.
-    execute_status (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t args_num, const char** args) API;
+    execute_status (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t stderr_fd, uint64_t args_num, const char** args) API;
 
     bool (*display_book_tab)(uint64_t tab) API;
     bool (*display_release_tab)(uint64_t tab) API;
@@ -36,11 +36,10 @@ typedef struct {
     uint64_t (*graphics_size)() API;
     bool (*graphics_put_pixels)(uint64_t tab, const uint32_t *bb) API;
 
-    // False means no bytes were written; userspace retries until the whole buffer fits.
-    bool (*stdout_write)(uint64_t size, const void *buffer) API;
     uint64_t (*file_open)(const char *path, file_mode mode) API;
     bool (*file_close)(uint64_t fd) API;
     int64_t (*file_read)(uint64_t fd, uint64_t size, void *buffer) API;
+    int64_t (*file_write)(uint64_t fd, uint64_t size, const void *buffer) API;
     int64_t (*file_seek)(uint64_t fd, int64_t offset, file_seek_origin origin) API;
 
     void* (*memory_allocate_pages)(uint64_t pages_num) API;

@@ -102,16 +102,15 @@
         return result; \
     } \
     \
-    static inline bool NAME##_write(NAME *queue, const uint64_t size, const TYPE *input) { \
-        if (size == 0) { \
-            return true; \
+    static inline uint64_t NAME##_write(NAME *queue, const uint64_t size, const TYPE *input) { \
+        if (size == 0 || input == NULL || NAME##_full(queue) || !NAME##_ensure_storage(queue)) { \
+            return 0; \
         } \
-        if (input == NULL || size > queue->capacity - NAME##_count(queue) || !NAME##_ensure_storage(queue)) { \
-            return false; \
-        } \
-        for (uint64_t i = 0; i < size; i++) { \
+        const uint64_t available = queue->capacity - NAME##_count(queue); \
+        const uint64_t result = size < available ? size : available; \
+        for (uint64_t i = 0; i < result; i++) { \
             queue->data[queue->end % queue->capacity] = input[i]; \
             queue->end++; \
         } \
-        return true; \
+        return result; \
     }

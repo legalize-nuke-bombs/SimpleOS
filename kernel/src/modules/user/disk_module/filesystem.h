@@ -22,8 +22,7 @@ typedef struct {
     uint64_t (*file_size)(filesystem *this, file *file);
 
     uint64_t (*file_read)(filesystem *this, file *file, uint64_t size, void *buffer);
-    // Writes the whole buffer or nothing.
-    bool (*file_write)(filesystem *this, file *file, uint64_t size, const void *buffer);
+    int64_t (*file_write)(filesystem *this, file *file, uint64_t size, const void *buffer);
     int64_t (*file_seek)(filesystem *this, file *file, int64_t offset, file_seek_origin origin);
     const void* (*file_direct_read)(filesystem *this, file *file);
 } filesystem_vtable;
@@ -42,6 +41,6 @@ bool filesystem_file_close(filesystem *this, file *file);
 
 uint64_t filesystem_file_size(filesystem *this, file *file);
 uint64_t filesystem_file_read(filesystem *this, file *file, uint64_t size, void *buffer);
-bool filesystem_file_write(filesystem *this, file *file, uint64_t size, const void *buffer);
+int64_t filesystem_file_write(filesystem *this, file *file, uint64_t size, const void *buffer);
 int64_t filesystem_file_seek(filesystem *this, file *file, int64_t offset, file_seek_origin origin);
 const void* filesystem_file_direct_read(filesystem *this, file *file);

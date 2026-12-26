@@ -6,23 +6,19 @@
 #include <unistd.h>
 
 
-#define EXECUTIONER_STDOUT_INVALID (-1)
-#define EXECUTIONER_PIPE_PATH "B:/stdout"
-
-
 static bool executioner_read_file(const char *path, char **out_data, uint64_t *out_size);
 static void executioner_print_execute_status(executioner *this, execute_status status);
+static void executioner_close_fd(int *fd);
 
 
 void executioner_create(executioner *this, printer *printer) {
     this->printer = printer;
-    this->stdout_fd = EXECUTIONER_STDOUT_INVALID;
+    this->stdout_fd = 0;
+    this->stderr_fd = 0;
 }
 void executioner_destroy(executioner *this) {
-    if (executioner_active(this)) {
-        close(this->stdout_fd);
-    }
-    this->stdout_fd = EXECUTIONER_STDOUT_INVALID;
+    executioner_close_fd(&this->stderr_fd);
+    executioner_close_fd(&this->stdout_fd);
 }
 
 bool executioner_start(executioner *this, const char *command) {
@@ -41,32 +37,48 @@ bool executioner_start(executioner *this, const char *command) {
         return false;
     }
 
-    const int stdout_fd = open(EXECUTIONER_PIPE_PATH, O_RDWR | O_CREAT | O_EXCL);
+    const int stdout_fd = open("B:/tmp", O_RDWR | O_CREAT | O_EXCL);
     if (stdout_fd < 0) {
         printer_println(this->printer, "Failed to open the stdout pipe");
         free(data);
         return false;
     }
+    const int stderr_fd = open("B:/tmp", O_RDWR | O_CREAT | O_EXCL);
+    if (stderr_fd < 0) {
+        close(stdout_fd);
+        printer_println(this->printer, "Failed to open the stderr pipe");
+        free(data);
+        return false;
+    }
 
-    const execute_status status = state.api->execute(command, data, data_size, false, (uint64_t)stdout_fd, 0, NULL);
+    const execute_status status = state.api->execute(command, data, data_size, false, (uint64_t)stdout_fd, (uint64_t)stderr_fd, 0, NULL);
     free(data);
     if (status != execute_status_ok) {
+        close(stderr_fd);
         close(stdout_fd);
         executioner_print_execute_status(this, status);
         return false;
     }
 
     this->stdout_fd = stdout_fd;
+    this->stderr_fd = stderr_fd;
     return true;
 }
 bool executioner_active(const executioner *this) {
-    return this != NULL && this->stdout_fd != EXECUTIONER_STDOUT_INVALID;
+    return this != NULL && this->stdout_fd != 0;
 }
-int64_t executioner_read_stdout(executioner *this, const uint64_t size, char *buffer) {
+int64_t executioner_read(executioner *this, const executioner_stream stream, const uint64_t size, char *buffer) {
     if (!executioner_active(this)) {
         return -1;
     }
-    return read(this->stdout_fd, buffer, size);
+
+    switch (stream) {
+        case executioner_stream_stdout:
+            return read(this->stdout_fd, buffer, size);
+        case executioner_stream_stderr:
+            return read(this->stderr_fd, buffer, size);
+    }
+    return -1;
 }
 
 
@@ -129,5 +141,15 @@ static void executioner_print_execute_status(executioner *this, const execute_st
         case execute_status_invalid_stdout:
             printer_println(this->printer, "Invalid stdout file");
             break;
+        case execute_status_invalid_stderr:
+            printer_println(this->printer, "Invalid stderr file");
+            break;
+    }
+}
+
+static void executioner_close_fd(int *fd) {
+    if (*fd != 0) {
+        close(*fd);
+        *fd = 0;
     }
 }

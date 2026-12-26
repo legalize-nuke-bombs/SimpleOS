@@ -164,14 +164,14 @@ void console_tab_put_char(struct console_tab *this, const char c, const uint32_t
         console_tab_newline(this);
     }
 
-    console_tab_append_char(this, c, color);
+    console_tab_append_char(this, c, color8_from_color32(color));
     this->cursor_x++;
 }
 
 
 struct console_tab_fmt_put_char_context {
     struct console_tab *tab;
-    uint8_t color;
+    uint32_t color;
 };
 static void console_tab_handle_fmt_put_char(const char c, void *context) {
     const struct console_tab_fmt_put_char_context *cnt = context;

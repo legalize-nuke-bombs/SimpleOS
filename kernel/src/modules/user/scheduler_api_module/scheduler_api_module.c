@@ -6,7 +6,6 @@
 #include "modules/core/display_module/display_module.h"
 #include "modules/core/graphics_module/graphics_module.h"
 #include "modules/user/random_module/random_module.h"
-#include "modules/user/disk_module/disk_module.h"
 #include <shared/cpu.h>
 
 
@@ -53,7 +52,7 @@ static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_
         cpu_hlt();
     }
 }
-static API execute_status scheduler_api_module_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_fd, const uint64_t args_num, const char** args) {
+static API execute_status scheduler_api_module_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_fd, const uint64_t stderr_fd, const uint64_t args_num, const char** args) {
     struct task *parent = scheduler_module_current_task();
     if (parent == NULL) {
         return execute_status_invalid_stdout;
@@ -66,7 +65,15 @@ static API execute_status scheduler_api_module_execute(const char* name, const c
             return execute_status_invalid_stdout;
         }
     }
-    return scheduler_module_register_task(name, script, script_size, stdout, block_untrusted, args_num, args);
+
+    file_handle stderr = FILE_HANDLE_INVALID;
+    if (stderr_fd != 0) {
+        stderr = task_resources_get_file_handle(&parent->resources, stderr_fd);
+        if (stderr == FILE_HANDLE_INVALID) {
+            return execute_status_invalid_stderr;
+        }
+    }
+    return scheduler_module_register_task(name, script, script_size, stdout, stderr, block_untrusted, args_num, args);
 }
 
 
@@ -150,18 +157,6 @@ static API bool scheduler_api_module_graphics_put_pixels(const uint64_t tab, con
 }
 
 
-static API bool scheduler_api_module_stdout_write(const uint64_t size, const void *buffer) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    struct task *task = scheduler_module_current_task();
-    bool result = task != NULL && (buffer != NULL || size == 0);
-    if (result) {
-        result = task->stdout == FILE_HANDLE_INVALID || size == 0 || disk_module_file_write(task->stdout, size, buffer);
-    }
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
-}
-
-
 static API uint64_t scheduler_api_module_file_open(const char *path, const file_mode mode) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
@@ -180,6 +175,13 @@ static API int64_t scheduler_api_module_file_read(const uint64_t fd, const uint6
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
     const int64_t result = task == NULL ? -1 : task_resources_file_read(&task->resources, fd, size, buffer);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API int64_t scheduler_api_module_file_write(const uint64_t fd, const uint64_t size, const void *buffer) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    const int64_t result = task == NULL ? -1 : task_resources_file_write(&task->resources, fd, size, buffer);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
@@ -252,10 +254,10 @@ static void scheduler_api_module_set_functions() {
     table->graphics_pitch = scheduler_api_module_graphics_pitch;
     table->graphics_size = scheduler_api_module_graphics_size;
     table->graphics_put_pixels = scheduler_api_module_graphics_put_pixels;
-    table->stdout_write = scheduler_api_module_stdout_write;
     table->file_open = scheduler_api_module_file_open;
     table->file_close = scheduler_api_module_file_close;
     table->file_read = scheduler_api_module_file_read;
+    table->file_write = scheduler_api_module_file_write;
     table->file_seek = scheduler_api_module_file_seek;
     table->memory_allocate_pages = scheduler_api_module_memory_allocate_pages;
     table->memory_free_pages = scheduler_api_module_memory_free_pages;
