@@ -23,12 +23,13 @@ static void logger_module_print_time(uint32_t color);
 
 void logger_module_log(const uint8_t color, const char *fmt, ...) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    logger_module_print_time(color);
+    const uint32_t color32 = color32_from_color8(color);
+    logger_module_print_time(color32);
     va_list args;
     va_start(args, fmt);
-    display_module_vprintf(DISPLAY_MODULE_KERNEL_TAB, color, fmt, args);
+    display_module_vprintf(DISPLAY_MODULE_KERNEL_TAB, color32, fmt, args);
     va_end(args);
-    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color32);
     cpu_interrupts_restore(interrupt_flags);
 }
 void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
@@ -41,25 +42,26 @@ void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
     }
 
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    logger_module_print_time(color);
+    const uint32_t color32 = color32_from_color8(color);
+    logger_module_print_time(color32);
     const uint16_t name_len = (uint16_t)strlen(name);
     const uint16_t offset = (8 > name_len) ? (8 - name_len) : 0;
 
-    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '[', color);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '[', color32);
     for (uint16_t i = 0; i < name_len; i++) {
-        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, name[i], color);
+        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, name[i], color32);
     }
-    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ']', color);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ']', color32);
     for (uint16_t i = 0; i < offset; i++) {
-        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ' ', color);
+        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ' ', color32);
     }
 
     va_list args;
     va_start(args, fmt);
-    display_module_vprintf(DISPLAY_MODULE_KERNEL_TAB, color_white8, fmt, args);
+    display_module_vprintf(DISPLAY_MODULE_KERNEL_TAB, color_white32, fmt, args);
     va_end(args);
 
-    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color_white8);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color_white32);
     cpu_interrupts_restore(interrupt_flags);
 }
 
