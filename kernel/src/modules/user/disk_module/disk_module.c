@@ -21,6 +21,7 @@ TLIST_DEFINE(fs_list, filesystem*, MALLOC, FREE);
 typedef struct {
     filesystem *fs;
     file *file;
+    uint64_t references;
 } open_file;
 
 static uint64_t open_files_hash_fn(const uint64_t *key) {
@@ -88,7 +89,7 @@ file_handle disk_module_file_open(const char *path, const file_mode mode) {
     }
 
     const file_handle handle = disk_module.files_counter + 1;
-    if (!open_files_try_add(&disk_module.files, &handle, (open_file){.fs = fs, .file = file})) {
+    if (!open_files_try_add(&disk_module.files, &handle, (open_file){.fs = fs, .file = file, .references = 1})) {
         LOG(WARN, "Disk module failed to register open file: out of memory");
         filesystem_file_close(fs, file);
         goto done;
@@ -100,10 +101,30 @@ done:
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
+bool disk_module_file_retain(const file_handle handle) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    open_file *open = disk_module_find_open_file(handle);
+    const bool result = open != NULL && open->references < UINT64_MAX;
+    if (result) {
+        open->references++;
+    }
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
 bool disk_module_file_close(const file_handle handle) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const open_file *open = disk_module_find_open_file(handle);
-    const bool result = open != NULL && filesystem_file_close(open->fs, open->file);
+    open_file *open = disk_module_find_open_file(handle);
+    if (open == NULL) {
+        cpu_interrupts_restore(interrupt_flags);
+        return false;
+    }
+    if (open->references > 1) {
+        open->references--;
+        cpu_interrupts_restore(interrupt_flags);
+        return true;
+    }
+
+    const bool result = filesystem_file_close(open->fs, open->file);
     if (result && !open_files_remove(&disk_module.files, &handle)) {
         PANIC(disk_module_vtable.base.name, "Failed to remove open file handle");
     }
@@ -126,10 +147,10 @@ uint64_t disk_module_file_read(const file_handle handle, const uint64_t size, vo
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-bool disk_module_file_write(const file_handle handle, const uint64_t size, const void *buffer) {
+int64_t disk_module_file_write(const file_handle handle, const uint64_t size, const void *buffer) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const open_file *open = disk_module_find_open_file(handle);
-    const bool result = open == NULL || filesystem_file_write(open->fs, open->file, size, buffer); // Null file semantic
+    const int64_t result = open == NULL ? -1 : filesystem_file_write(open->fs, open->file, size, buffer);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }

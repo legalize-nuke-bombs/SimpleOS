@@ -1,4 +1,5 @@
 #include "state.h"
+#include <stdlib.h>
 
 
 struct state state;
@@ -15,7 +16,7 @@ void _start(const struct task_start_args *args)
     }
 
     state.api = args->api;
-    _exit(main((int)args->args_num, (char**)args->args));
+    exit(main((int)args->args_num, (char**)args->args));
 }
 
 _Noreturn void _exit(const int code) {

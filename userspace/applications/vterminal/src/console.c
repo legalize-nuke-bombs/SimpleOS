@@ -12,6 +12,9 @@ void console_create(console *this, printer *printer, const uint64_t tab) {
     console_welcome(this, tab);
     console_prompt(this);
 }
+void console_destroy(console *this) {
+
+}
 
 const char *console_notify_key_pressed(console *this, const char c) {
     if ((c != '\b' && c != '\n' && this->line_len >= CONSOLE_LINE_MAX_LEN) || (c == '\b' && this->line_len == 0)) {

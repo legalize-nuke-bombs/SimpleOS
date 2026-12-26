@@ -3,6 +3,7 @@
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/user/heap_module/heap_module.h"
 #include "modules/core/panic_module/panic_module.h"
+#include <shared/limits.h>
 
 
 filesystem* filesystem_create(const filesystem_vtable *vtable, filesystem_init_context *context) {
@@ -72,11 +73,11 @@ uint64_t filesystem_file_read(filesystem *this, file *file, const uint64_t size,
     }
     return this->vtable->file_read ? this->vtable->file_read(this, file, size, buffer) : 0;
 }
-bool filesystem_file_write(filesystem *this, file *file, const uint64_t size, const void *buffer) {
-    if (this == NULL || file == NULL || (buffer == NULL && size != 0)) {
-        return false;
+int64_t filesystem_file_write(filesystem *this, file *file, const uint64_t size, const void *buffer) {
+    if (this == NULL || file == NULL || size > INT64_MAX || (buffer == NULL && size != 0)) {
+        return -1;
     }
-    return this->vtable->file_write ? this->vtable->file_write(this, file, size, buffer) : false;
+    return this->vtable->file_write ? this->vtable->file_write(this, file, size, buffer) : -1;
 }
 int64_t filesystem_file_seek(filesystem *this, file *file, const int64_t offset, const file_seek_origin origin) {
     if (this == NULL || file == NULL) {

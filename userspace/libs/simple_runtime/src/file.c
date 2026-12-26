@@ -91,7 +91,7 @@ ssize_t read(const int __fd, void *__buf, const size_t __nbyte)
 
 ssize_t write(const int __fd, const void *__buf, const size_t __nbyte)
 {
-    if (__fd != 1) {
+    if (__fd < 0) {
         errno = EBADF;
         return -1;
     }
@@ -99,9 +99,24 @@ ssize_t write(const int __fd, const void *__buf, const size_t __nbyte)
         errno = EINVAL;
         return -1;
     }
+    if (__nbyte == 0) {
+        return 0;
+    }
 
-    while (!state.api->stdout_write(__nbyte, __buf)) {}
-    return (ssize_t)__nbyte;
+    for (;;) {
+        const int64_t result = state.api->file_write((uint64_t)__fd, __nbyte, __buf);
+        if (result < 0) {
+            errno = EBADF;
+            return -1;
+        }
+        if ((uint64_t)result > __nbyte) {
+            errno = EIO;
+            return -1;
+        }
+        if (result > 0) {
+            return result;
+        }
+    }
 }
 
 

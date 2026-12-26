@@ -49,19 +49,27 @@ static uint64_t pipefs_file_read(filesystem *base, file *bf, const uint64_t size
     pipefs_file *f = (pipefs_file*)bf;
     return pipe_buffer_read(&f->buffer, size, buffer);
 }
-static bool pipefs_file_write(filesystem *base, file *bf, const uint64_t size, const void *buffer) {
+static int64_t pipefs_file_write(filesystem *base, file *bf, const uint64_t size, const void *buffer) {
     pipefs_file *f = (pipefs_file*)bf;
     if (buffer == NULL && size != 0) {
-        return false;
+        return -1;
     }
+    if (size == 0) {
+        return 0;
+    }
+    if (!pipe_buffer_ensure_storage(&f->buffer)) {
+        return -1;
+    }
+
     if (!f->rewrite_on_overflow) {
-        return pipe_buffer_write(&f->buffer, size, buffer);
+        return (int64_t)pipe_buffer_write(&f->buffer, size, buffer);
     }
 
     const uint64_t capacity = pipe_buffer_capacity(&f->buffer);
     if (size >= capacity) {
         pipe_buffer_clear(&f->buffer);
-        return pipe_buffer_write(&f->buffer, capacity, (const char*)buffer + size - capacity);
+        pipe_buffer_write(&f->buffer, capacity, (const char*)buffer + size - capacity);
+        return (int64_t)size;
     }
 
     const uint64_t available = capacity - pipe_buffer_count(&f->buffer);
@@ -70,7 +78,8 @@ static bool pipefs_file_write(filesystem *base, file *bf, const uint64_t size, c
         pipe_buffer_pop_front(&f->buffer);
         discard--;
     }
-    return pipe_buffer_write(&f->buffer, size, buffer);
+    pipe_buffer_write(&f->buffer, size, buffer);
+    return (int64_t)size;
 }
 
 

@@ -4,7 +4,7 @@
 #include <shared/limits.h>
 
 
-#define TASK_FIRST_FD 1
+#define TASK_FIRST_FD 3
 
 
 void task_resources_create(struct task_resources *this) {
@@ -33,6 +33,20 @@ file_handle task_resources_get_file_handle(const struct task_resources *this, co
     }
     file_handle *handle = task_files_get(&this->files, fd);
     return handle == NULL ? FILE_HANDLE_INVALID : *handle;
+}
+
+bool task_resources_file_install(struct task_resources *this, const uint64_t fd, const file_handle handle) {
+    if (fd == 0 || handle == FILE_HANDLE_INVALID || task_resources_get_file_handle(this, fd) != FILE_HANDLE_INVALID) {
+        return false;
+    }
+    if (fd >= this->files.count && !task_files_resize(&this->files, fd + 1)) {
+        return false;
+    }
+    if (!disk_module_file_retain(handle)) {
+        return false;
+    }
+    task_files_set(&this->files, fd, handle);
+    return true;
 }
 
 uint64_t task_resources_file_open(struct task_resources *this, const char *path, const file_mode mode) {
@@ -77,6 +91,16 @@ int64_t task_resources_file_read(const struct task_resources *this, const uint64
         return -1;
     }
     return (int64_t)disk_module_file_read(handle, size, buffer);
+}
+int64_t task_resources_file_write(struct task_resources *this, const uint64_t fd, const uint64_t size, const void *buffer) {
+    if (size > INT64_MAX || (buffer == NULL && size != 0)) {
+        return -1;
+    }
+    const file_handle handle = task_resources_get_file_handle(this, fd);
+    if (handle == FILE_HANDLE_INVALID) {
+        return fd == 1 || fd == 2 ? (int64_t)size : -1;
+    }
+    return disk_module_file_write(handle, size, buffer);
 }
 int64_t task_resources_file_seek(const struct task_resources *this, const uint64_t fd, const int64_t offset, const file_seek_origin origin) {
     const file_handle handle = task_resources_get_file_handle(this, fd);
