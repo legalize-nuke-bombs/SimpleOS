@@ -1,36 +1,17 @@
 #include "disk_module.h"
 #include "disk_path.h"
-#include "modules/user/heap_module/heap_module.h"
 #include <shared/tlist.h>
-#include <shared/tdict.h>
-#include <shared/hash.h>
 #include <shared/limits.h>
-#include "filesystem.h"
 #include "modules/user/disk_module/initramfs/initramfs.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include "core/engine.h"
 #include "core/engine_boot_context.h"
 #include <shared/cpu.h>
-
 #include "pipefs/pipefs.h"
 
 
 TLIST_DEFINE(fs_list, filesystem*, MALLOC, FREE);
-
-typedef struct {
-    filesystem *fs;
-    file *file;
-    uint64_t references;
-} open_file;
-
-static uint64_t open_files_hash_fn(const uint64_t *key) {
-    return hash_u64(*key);
-}
-static bool open_files_equals_fn(const uint64_t *a, const uint64_t *b) {
-    return *a == *b;
-}
-DEFINE_TDICT(open_files, uint64_t, open_file, open_files_hash_fn, open_files_equals_fn, heap_module_allocate, heap_module_free);
 
 
 static void disk_module_on_create();
@@ -197,4 +178,13 @@ static open_file *disk_module_find_open_file(const file_handle handle) {
         return NULL;
     }
     return open_files_get_ptr(&disk_module.files, &handle);
+}
+
+
+
+open_files* disk_module_get_open_files() {
+    return &disk_module.files;
+}
+uint64_t disk_module_files_lifetime_count() {
+    return disk_module.files_counter;
 }

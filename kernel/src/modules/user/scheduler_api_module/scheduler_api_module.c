@@ -1,5 +1,5 @@
 #include "scheduler_api_module.h"
-#include "core/version.h"
+#include "core/name.h"
 #include "modules/user/scheduler_module/scheduler_module.h"
 #include "modules/user/scheduler_module/task.h"
 #include "modules/user/scheduler_module/task_shared_resources.h"
@@ -8,6 +8,10 @@
 #include "modules/user/random_module/random_module.h"
 #include <shared/cpu.h>
 
+#include "modules/core/clock_dumb_module/clock_dumb_module.h"
+#include "modules/user/disk_module/disk_module.h"
+#include "modules/user/memory_module/memory_module.h"
+
 
 static void scheduler_api_module_on_create();
 static void scheduler_api_module_on_destroy();
@@ -15,7 +19,7 @@ const struct user_module_vtable scheduler_api_module_vtable = {
     .base.name = "scheduler_api",
     .base.on_create = scheduler_api_module_on_create,
     .base.on_destroy = scheduler_api_module_on_destroy,
-    MODULE_DEPS(&scheduler_module, &random_module)
+    MODULE_DEPS(&scheduler_module, &random_module, &memory_module, &disk_module)
 };
 struct scheduler_api_module {
     struct user_module base;
@@ -33,11 +37,13 @@ static void scheduler_api_module_on_destroy() {
 }
 
 
-static API const char* scheduler_api_module_os_name() {
-    return "SimpleOS";
-}
-static API const char* scheduler_api_module_os_version() {
-    return VERSION_STR;
+static API void scheduler_api_module_os_name(const char **name, const char **version) {
+    if (name) {
+        *name = NAME;
+    }
+    if (version) {
+        *version = VERSION_STR;
+    }
 }
 
 static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_t code) {
@@ -75,12 +81,26 @@ static API task_execute_result scheduler_api_module_execute(const char* name, co
     }
     return scheduler_module_register_task(name, script, script_size, stdout, stderr, block_untrusted, args_num, args);
 }
-
 static API bool scheduler_api_module_task_get_representation(const uint64_t pid, task_representation *representation) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const bool result = representation != NULL && scheduler_module_get_task_representation(pid, representation);
     cpu_interrupts_restore(interrupt_flags);
     return result;
+}
+static API void scheduler_api_module_tasks_count(uint64_t *tasks_alive_count, uint64_t *tasks_tombstones_counter, uint64_t *tasks_lifetime_count) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    if (tasks_alive_count) {
+        const tasks *tasks = scheduler_module_get_tasks();
+        *tasks_alive_count = tasks_count(tasks);
+    }
+    if (tasks_tombstones_counter) {
+        const tasks_tombstones *tasks_tombstones = scheduler_module_get_tasks_tombstones();
+        *tasks_tombstones_counter = tasks_tombstones_count(tasks_tombstones);
+    }
+    if (tasks_lifetime_count) {
+        *tasks_lifetime_count = scheduler_module_get_tasks_lifetime_count();
+    }
+    cpu_interrupts_restore(interrupt_flags);
 }
 
 
@@ -199,6 +219,19 @@ static API int64_t scheduler_api_module_file_seek(const uint64_t fd, const int64
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
+static API void scheduler_api_module_files_count(uint64_t *files_opened_count, uint64_t *files_lifetime_count) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    if (files_opened_count) {
+        const open_files *open_files = disk_module_get_open_files();
+        *files_opened_count = open_files_count(open_files);
+    }
+    if (files_lifetime_count) {
+        *files_lifetime_count = disk_module_files_lifetime_count();
+    }
+    cpu_interrupts_restore(interrupt_flags);
+}
+
+
 
 
 static API void* scheduler_api_module_memory_allocate_pages(const uint64_t pages_num) {
@@ -215,6 +248,21 @@ static API bool scheduler_api_module_memory_free_pages(void *ptr) {
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
+static API void scheduler_api_module_memory_get_stats(uint64_t *used, uint64_t *total) {
+    if (used == NULL && total == NULL) {
+        return;
+    }
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    uint64_t u, t;
+    memory_module_get_stats(&u, &t);
+    if (used) {
+        *used = u;
+    }
+    if (total) {
+        *total = t;
+    }
+    cpu_interrupts_restore(interrupt_flags);
+}
 
 
 static API void scheduler_api_module_random_next(const uint64_t size, void *output) {
@@ -222,14 +270,24 @@ static API void scheduler_api_module_random_next(const uint64_t size, void *outp
 }
 
 
+static API void scheduler_api_module_clock_get_time(clock_time *time) {
+    if (time == NULL) {
+        return;
+    }
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    clock_dumb_get_time(time);
+    cpu_interrupts_restore(interrupt_flags);
+}
+
+
 static void scheduler_api_module_set_functions() {
     api *table = scheduler_module_get_api();
     scheduler_module_api_reset(table);
     table->os_name = scheduler_api_module_os_name;
-    table->os_version = scheduler_api_module_os_version;
     table->exit = scheduler_api_module_exit;
     table->execute = scheduler_api_module_execute;
     table->task_get_representation = scheduler_api_module_task_get_representation;
+    table->tasks_count = scheduler_api_module_tasks_count;
     table->display_book_tab = scheduler_api_module_display_book_tab;
     table->display_release_tab = scheduler_api_module_display_release_tab;
     table->display_get_current_tab = scheduler_api_module_display_get_current_tab;
@@ -246,7 +304,10 @@ static void scheduler_api_module_set_functions() {
     table->file_read = scheduler_api_module_file_read;
     table->file_write = scheduler_api_module_file_write;
     table->file_seek = scheduler_api_module_file_seek;
+    table->files_count = scheduler_api_module_files_count;
     table->memory_allocate_pages = scheduler_api_module_memory_allocate_pages;
     table->memory_free_pages = scheduler_api_module_memory_free_pages;
+    table->memory_get_stats = scheduler_api_module_memory_get_stats;
     table->random_next = scheduler_api_module_random_next;
+    table->clock_get_time = scheduler_api_module_clock_get_time;
 }

@@ -65,3 +65,8 @@ uint64_t page_region_begin(const page_region *this) {
 uint64_t page_region_size(const page_region *this) {
     return this->size;
 }
+
+
+uint64_t page_region_used(const page_region *this) {
+    return this->size - buddy_arena_free_size(this->buddy);
+}

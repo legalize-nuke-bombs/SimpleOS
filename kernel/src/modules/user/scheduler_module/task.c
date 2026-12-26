@@ -6,6 +6,7 @@
 #include <shared/string.h>
 #include <shared/memory.h>
 #include <shared/cpu.h>
+#include "events/event.h"
 
 
 #define TASK_STACK_SIZE (64 * 1024)

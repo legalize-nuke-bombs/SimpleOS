@@ -43,8 +43,9 @@ void console_prompt(console *this) {
 
 
 static void console_welcome(console *this, const uint64_t tab) {
-    const char *os_name = state.api->os_name();
-    const char *os_version = state.api->os_version();
+    const char *os_name;
+    const char *os_version;
+    state.api->os_name(&os_name, &os_version);
     char line[CONSOLE_LINE_MAX_LEN + 1];
     snprintf(line, sizeof(line), "%s %s tty%llu\n\n", os_name, os_version, (unsigned long long)(tab + 1));
     printer_print(this->printer, line);

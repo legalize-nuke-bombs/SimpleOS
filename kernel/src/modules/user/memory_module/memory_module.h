@@ -12,3 +12,5 @@ extern struct memory_module memory_module;
 
 void* memory_module_allocate_pages(uint64_t pages_num, bool wipe);
 bool memory_module_free_pages(void *ptr);
+
+void memory_module_get_stats(uint64_t *used, uint64_t *total);

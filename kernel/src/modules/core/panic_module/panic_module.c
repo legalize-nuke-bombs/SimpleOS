@@ -3,7 +3,7 @@
 //
 
 #include "panic_module.h"
-#include "core/version.h"
+#include "core/name.h"
 #include "modules/core/logger_module/logger_module.h"
 #include <shared/colors.h>
 #include <shared/cpu.h>

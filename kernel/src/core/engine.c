@@ -6,7 +6,7 @@
 #include "engine_boot_context.h"
 #include "modules/module_manager.h"
 #include "modules/core/logger_module/logger_module.h"
-#include "version.h"
+#include "name.h"
 #include <shared/cpu.h>
 #include "modules/core/panic_module/panic_module.h"
 

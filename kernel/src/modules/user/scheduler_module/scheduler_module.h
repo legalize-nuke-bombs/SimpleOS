@@ -6,16 +6,31 @@
 
 #include "modules/user_module.h"
 #include "task.h"
+#include <shared/tdict.h>
+#include <shared/hash.h>
 
 extern const struct user_module_vtable scheduler_module_vtable;
 extern struct scheduler_module scheduler_module;
 
 struct task_shared_resources;
 
+static uint64_t tasks_hash_fn(const uint64_t *key) {
+    return hash_u64(*key);
+}
+static bool tasks_equals_fn(const uint64_t *a, const uint64_t *b) {
+    return *a == *b;
+}
+DEFINE_TDICT(tasks, uint64_t, struct task, tasks_hash_fn, tasks_equals_fn, heap_module_allocate, heap_module_free);
+DEFINE_TDICT(tasks_tombstones, uint64_t, struct task_tombstone, tasks_hash_fn, tasks_equals_fn, heap_module_allocate, heap_module_free);
+
 struct task *scheduler_module_current_task();
 struct task *scheduler_module_get_task(uint64_t pid);
 bool scheduler_module_get_task_representation(uint64_t pid, task_representation *representation);
 struct task_shared_resources *scheduler_module_get_shared_resources();
+tasks *scheduler_module_get_tasks();
+tasks_tombstones *scheduler_module_get_tasks_tombstones();
+uint64_t scheduler_module_get_tasks_lifetime_count();
+
 api *scheduler_module_get_api();
 void scheduler_module_api_reset(api *table);
 

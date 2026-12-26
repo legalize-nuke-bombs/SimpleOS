@@ -9,8 +9,6 @@
 #include "task.h"
 #include "task_shared_resources.h"
 #include "modules/user/heap_module/heap_module.h"
-#include <shared/tdict.h>
-#include <shared/hash.h>
 #include "modules/user/integrity_module/integrity_module.h"
 #include "modules/user/config_module/config_module.h"
 #include "modules/user/disk_module/disk_module.h"
@@ -19,16 +17,6 @@
 #include "api.h"
 #include "core/engine.h"
 #include <shared/cpu.h>
-
-
-static uint64_t tasks_hash_fn(const uint64_t *key) {
-    return hash_u64(*key);
-}
-static bool tasks_equals_fn(const uint64_t *a, const uint64_t *b) {
-    return *a == *b;
-}
-DEFINE_TDICT(tasks, uint64_t, struct task, tasks_hash_fn, tasks_equals_fn, heap_module_allocate, heap_module_free);
-DEFINE_TDICT(tasks_tombstones, uint64_t, struct task_tombstone, tasks_hash_fn, tasks_equals_fn, heap_module_allocate, heap_module_free);
 
 
 static void scheduler_module_on_create();
@@ -94,7 +82,7 @@ static void scheduler_module_on_destroy() {
 }
 
 
-task_execute_result scheduler_module_register_task(const char *name, const void *data, const uint64_t size, file_handle stdout, file_handle stderr, const bool block_untrusted, const uint64_t args_num, const char **args) {
+task_execute_result scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const file_handle stdout, const file_handle stderr, const bool block_untrusted, const uint64_t args_num, const char **args) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     if (name == NULL) {
         name = "(null)";
@@ -302,11 +290,21 @@ bool scheduler_module_get_task_representation(const uint64_t pid, task_represent
 struct task_shared_resources *scheduler_module_get_shared_resources() {
     return &scheduler_module.shared_resources;
 }
-api *scheduler_module_get_api() {
-    return &scheduler_module.api;
+tasks *scheduler_module_get_tasks() {
+    return &scheduler_module.tasks;
+}
+tasks_tombstones *scheduler_module_get_tasks_tombstones() {
+    return &scheduler_module.tasks_tombstones;
+}
+uint64_t scheduler_module_get_tasks_lifetime_count() {
+    return scheduler_module.current_pid;
 }
 
 
+
+api *scheduler_module_get_api() {
+    return &scheduler_module.api;
+}
 static API void scheduler_module_api_undefined_function() {
     PANIC(scheduler_module_vtable.base.name, "Function not defined");
 }

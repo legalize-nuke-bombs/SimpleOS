@@ -156,3 +156,20 @@ done:
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
+
+
+void memory_module_get_stats(uint64_t *used, uint64_t *total) {
+    if (used == NULL && total == NULL) {
+        return;
+    }
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    uint64_t u = 0, t = 0;
+    for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
+        const page_region *region = &memory_module.uregions[i];
+        u += page_region_used(region);
+        t += page_region_size(region);
+    }
+    *used = u;
+    *total = t;
+    cpu_interrupts_restore(interrupt_flags);
+}

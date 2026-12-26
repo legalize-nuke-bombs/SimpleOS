@@ -6,6 +6,7 @@
 #include "modules/core/display_module/display_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include <shared/cpu.h>
+#include "modules/user/scheduler_module/events/event.h"
 
 
 static void scheduler_events_module_on_create();
