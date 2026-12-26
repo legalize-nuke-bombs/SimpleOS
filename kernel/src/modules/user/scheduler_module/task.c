@@ -15,7 +15,7 @@
 static bool task_create_resources(struct task_resources *resources, file_handle stdout, file_handle stderr);
 
 
-bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const struct integrity_result integrity_result, const file_handle stdout, const file_handle stderr, const api *api, const uint64_t args_num, const char** args) {
+bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const char *trusted_name, const file_handle stdout, const file_handle stderr, const api *api, const uint64_t args_num, const char** args) {
     void *stack = MALLOC(TASK_STACK_SIZE);
     char *copied_name = NULL;
     char **copied_args = NULL;
@@ -79,7 +79,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .name = copied_name,
         .state = task_state_created,
         .image = image,
-        .integrity_result = integrity_result,
+        .trusted_name = trusted_name,
         .stack = stack,
         .stack_size = TASK_STACK_SIZE,
         .frame = frame,
