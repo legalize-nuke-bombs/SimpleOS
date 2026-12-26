@@ -10,7 +10,6 @@
 #include "task_resources.h"
 #include "api.h"
 #include "modules/user/integrity_module/integrity_result.h"
-#include "events/event_queue.h"
 
 struct task {
     uint64_t pid;
@@ -26,7 +25,6 @@ struct task {
     void *fpu_state;
 
     struct task_resources resources;
-    event_queue event_queue;
 
     uint64_t args_num;
     char** args;

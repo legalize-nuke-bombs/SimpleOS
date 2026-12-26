@@ -59,7 +59,7 @@ static API execute_status scheduler_api_module_execute(const char* name, const c
     }
 
     file_handle stdout = FILE_HANDLE_INVALID;
-    if (stdout_fd != 0) {
+    if (stdout_fd != FD_INVALID) {
         stdout = task_resources_get_file_handle(&parent->resources, stdout_fd);
         if (stdout == FILE_HANDLE_INVALID) {
             return execute_status_invalid_stdout;
@@ -67,7 +67,7 @@ static API execute_status scheduler_api_module_execute(const char* name, const c
     }
 
     file_handle stderr = FILE_HANDLE_INVALID;
-    if (stderr_fd != 0) {
+    if (stderr_fd != FD_INVALID) {
         stderr = task_resources_get_file_handle(&parent->resources, stderr_fd);
         if (stderr == FILE_HANDLE_INVALID) {
             return execute_status_invalid_stderr;
@@ -215,27 +215,6 @@ static API void scheduler_api_module_random_next(const uint64_t size, void *outp
 }
 
 
-static API bool scheduler_api_module_event_queue_pop(event *output) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-
-    struct task *task = scheduler_module_current_task();
-    event_queue *event_queue = &task->event_queue;
-    const event *event = event_queue_front(event_queue);
-    if (event == NULL) {
-        cpu_interrupts_restore(interrupt_flags);
-        return false;
-    }
-
-    if (output) {
-        *output = *event;
-    }
-    event_queue_pop_front(event_queue);
-
-    cpu_interrupts_restore(interrupt_flags);
-    return true;
-}
-
-
 static void scheduler_api_module_set_functions() {
     api *table = scheduler_module_get_api();
     scheduler_module_api_reset(table);
@@ -262,5 +241,4 @@ static void scheduler_api_module_set_functions() {
     table->memory_allocate_pages = scheduler_api_module_memory_allocate_pages;
     table->memory_free_pages = scheduler_api_module_memory_free_pages;
     table->random_next = scheduler_api_module_random_next;
-    table->event_queue_pop = scheduler_api_module_event_queue_pop;
 }

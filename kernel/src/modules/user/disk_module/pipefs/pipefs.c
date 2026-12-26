@@ -10,6 +10,7 @@ DTQUEUE_DEFINE(pipe_buffer, char, PIPE_DEFAULT_MAX_SIZE, MALLOC, FREE);
 typedef struct {
     pipe_buffer buffer;
     bool rewrite_on_overflow;
+    uint64_t record_size;
 } pipefs_file;
 
 typedef struct {
@@ -27,11 +28,13 @@ static file* pipefs_file_open(filesystem *base, const char *path, const file_mod
         return NULL;
     }
     const uint64_t max_size = mode.handle.has_max_size ? mode.handle.max_size : PIPE_DEFAULT_MAX_SIZE;
-    if (!pipe_buffer_create_with_capacity(&f->buffer, max_size)) {
+    const uint64_t record_size = mode.handle.has_record_size ? mode.handle.record_size : 0;
+    if ((record_size != 0 && (record_size > max_size || max_size % record_size != 0)) || !pipe_buffer_create_with_capacity(&f->buffer, max_size)) {
         FREE(f);
         return NULL;
     }
     f->rewrite_on_overflow = mode.handle.rewrite_on_overflow;
+    f->record_size = record_size;
     return (file*)f;
 }
 static bool pipefs_file_close(filesystem *base, file *bf) {
@@ -47,6 +50,9 @@ static uint64_t pipefs_file_size(filesystem *base, file *bf) {
 }
 static uint64_t pipefs_file_read(filesystem *base, file *bf, const uint64_t size, void *buffer) {
     pipefs_file *f = (pipefs_file*)bf;
+    if (f->record_size != 0 && size % f->record_size != 0) {
+        return 0;
+    }
     return pipe_buffer_read(&f->buffer, size, buffer);
 }
 static int64_t pipefs_file_write(filesystem *base, file *bf, const uint64_t size, const void *buffer) {
@@ -56,6 +62,9 @@ static int64_t pipefs_file_write(filesystem *base, file *bf, const uint64_t size
     }
     if (size == 0) {
         return 0;
+    }
+    if (f->record_size != 0 && size % f->record_size != 0) {
+        return -1;
     }
     if (!pipe_buffer_ensure_storage(&f->buffer)) {
         return -1;

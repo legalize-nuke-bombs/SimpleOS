@@ -1,6 +1,7 @@
 #include "task.h"
 #include "task_frame.h"
 #include "modules/user/heap_module/heap_module.h"
+#include "modules/user/disk_module/disk_module.h"
 #include "api.h"
 #include <shared/string.h>
 #include <shared/memory.h>
@@ -9,6 +10,9 @@
 
 #define TASK_STACK_SIZE (64 * 1024)
 #define TASK_FPU_MXCSR_OFFSET 24
+
+
+static bool task_create_resources(struct task_resources *resources, file_handle stdout, file_handle stderr);
 
 
 bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const struct integrity_result integrity_result, const file_handle stdout, const file_handle stderr, const api *api, const uint64_t args_num, const char** args) {
@@ -66,10 +70,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
     }
 
     struct task_resources resources;
-    task_resources_create(&resources);
-    if ((stdout != FILE_HANDLE_INVALID && !task_resources_file_install(&resources, 1, stdout)) ||
-        (stderr != FILE_HANDLE_INVALID && !task_resources_file_install(&resources, 2, stderr))) {
-        task_resources_destroy(&resources);
+    if (!task_create_resources(&resources, stdout, stderr)) {
         goto fail;
     }
 
@@ -87,7 +88,6 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .args_num = copied_args != NULL ? args_num : 0,
         .args = copied_args,
     };
-    event_queue_create(&this->event_queue);
     return true;
 
 fail:
@@ -107,7 +107,6 @@ fail:
 }
 
 void task_destroy(struct task *this) {
-    event_queue_destroy(&this->event_queue);
     task_resources_destroy(&this->resources);
 
     if (this->name != NULL) {
@@ -144,4 +143,39 @@ void task_save_state(struct task *this, void *interrupted_frame) {
 void* task_prepare_restore(struct task *this) {
     cpu_fpu_restore(this->fpu_state);
     return this->frame;
+}
+
+
+static bool task_create_resources(struct task_resources *resources, const file_handle stdout, const file_handle stderr) {
+    task_resources_create(resources);
+    if ((stdout != FILE_HANDLE_INVALID && !task_resources_file_install(resources, FD_STDOUT, stdout)) ||
+        (stderr != FILE_HANDLE_INVALID && !task_resources_file_install(resources, FD_STDERR, stderr))) {
+        goto fail;
+    }
+
+    const file_mode event_mode = {
+        .access = file_access_read_write,
+        .existence = file_must_be_new,
+        .handle = {
+            .has_max_size = true,
+            .max_size = 1024 * sizeof(event),
+            .rewrite_on_overflow = true,
+            .has_record_size = true,
+            .record_size = sizeof(event),
+        },
+    };
+    const file_handle event_handle = disk_module_file_open("B:/tmp", event_mode);
+    if (event_handle == FILE_HANDLE_INVALID) {
+        goto fail;
+    }
+    const bool installed = task_resources_file_install(resources, FD_EVENT, event_handle);
+    disk_module_file_close(event_handle);
+    if (!installed) {
+        goto fail;
+    }
+    return true;
+
+fail:
+    task_resources_destroy(resources);
+    return false;
 }

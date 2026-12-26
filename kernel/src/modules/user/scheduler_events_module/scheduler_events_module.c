@@ -4,6 +4,7 @@
 #include "modules/user/scheduler_module/task_shared_resources.h"
 #include "modules/user/keyboard_module/keyboard_module.h"
 #include "modules/core/display_module/display_module.h"
+#include "modules/user/disk_module/disk_module.h"
 #include <shared/cpu.h>
 
 
@@ -40,11 +41,8 @@ static bool scheduler_events_module_push_event(const uint64_t pid, const event *
     if (task == NULL) {
         return false;
     }
-    event_queue *event_queue = &task->event_queue;
-    if (event_queue_full(event_queue)) {
-        event_queue_pop_front(event_queue);
-    }
-    return event_queue_push(event_queue, e);
+    const file_handle handle = task_resources_get_file_handle(&task->resources, FD_EVENT);
+    return handle != FILE_HANDLE_INVALID && disk_module_file_write(handle, sizeof(*e), e) == sizeof(*e);
 }
 static void scheduler_events_module_handle_key_event(void *listener, void *context) {
     const uint64_t interrupt_flag = cpu_interrupts_disable();

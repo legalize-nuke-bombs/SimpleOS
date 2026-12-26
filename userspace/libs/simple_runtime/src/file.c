@@ -5,6 +5,20 @@
 #include <unistd.h>
 
 
+static uint64_t file_from_posix_fd(const int fd) {
+    switch (fd) {
+        case 0:
+            return FD_STDIN;
+        case 1:
+            return FD_STDOUT;
+        case 2:
+            return FD_STDERR;
+        default:
+            return (uint64_t)fd;
+    }
+}
+
+
 int open(const char *path, const int flags, ...)
 {
     if (path == NULL) {
@@ -56,7 +70,7 @@ int open(const char *path, const int flags, ...)
     }
 
     const uint64_t fd = state.api->file_open(path, mode);
-    if (fd == 0) {
+    if (fd == FD_INVALID) {
         errno = ENOENT;
         return -1;
     }
@@ -80,7 +94,7 @@ ssize_t read(const int __fd, void *__buf, const size_t __nbyte)
         return -1;
     }
 
-    const int64_t result = state.api->file_read((uint64_t)__fd, __nbyte, __buf);
+    const int64_t result = state.api->file_read(file_from_posix_fd(__fd), __nbyte, __buf);
     if (result < 0) {
         errno = EBADF;
         return -1;
@@ -104,7 +118,7 @@ ssize_t write(const int __fd, const void *__buf, const size_t __nbyte)
     }
 
     for (;;) {
-        const int64_t result = state.api->file_write((uint64_t)__fd, __nbyte, __buf);
+        const int64_t result = state.api->file_write(file_from_posix_fd(__fd), __nbyte, __buf);
         if (result < 0) {
             errno = EBADF;
             return -1;
@@ -143,7 +157,7 @@ off_t lseek(const int __fildes, const off_t __offset, const int __whence)
             return -1;
     }
 
-    const int64_t result = state.api->file_seek((uint64_t)__fildes, __offset, origin);
+    const int64_t result = state.api->file_seek(file_from_posix_fd(__fildes), __offset, origin);
     if (result < 0) {
         errno = EINVAL;
         return -1;
@@ -154,7 +168,7 @@ off_t lseek(const int __fildes, const off_t __offset, const int __whence)
 
 int close(const int __fildes)
 {
-    if (__fildes < 0 || !state.api->file_close((uint64_t)__fildes)) {
+    if (__fildes < 0 || !state.api->file_close(file_from_posix_fd(__fildes))) {
         errno = EBADF;
         return -1;
     }

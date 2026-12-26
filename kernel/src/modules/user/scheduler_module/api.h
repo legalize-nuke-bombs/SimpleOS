@@ -7,6 +7,13 @@
 
 #define API __attribute__((sysv_abi))
 
+#define FD_INVALID 0
+#define FD_STDIN 1
+#define FD_STDOUT 2
+#define FD_STDERR 3
+#define FD_EVENT 4
+#define FD_FIRST_FREE (FD_EVENT + 1)
+
 typedef enum {
     execute_status_ok,
     execute_status_untrusted,
@@ -46,6 +53,4 @@ typedef struct {
     bool (*memory_free_pages)(void *ptr) API;
 
     void (*random_next)(uint64_t size, void *output) API;
-
-    bool (*event_queue_pop)(event *output) API;
 } api;
