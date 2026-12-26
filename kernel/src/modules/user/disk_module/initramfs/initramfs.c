@@ -6,13 +6,12 @@
 #include "modules/user/heap_module/heap_module.h"
 #include <shared/string.h>
 #include <shared/memory.h>
-#include <shared/limits.h>
 #include "modules/core/logger_module/logger_module.h"
 
 
 typedef struct {
     const boot_file *record;
-    uint64_t iterator;
+    uint64_t cursor;
 } initramfs_file;
 
 typedef struct {
@@ -72,53 +71,18 @@ static uint64_t initramfs_file_size(filesystem *base, file *bf) {
 
 static uint64_t initramfs_file_read(filesystem *base, file *bf, const uint64_t size, void *buffer) {
     initramfs_file *f = (initramfs_file*)bf;
-    if (f->iterator >= f->record->size) {
+    if (f->cursor >= f->record->size) {
         return 0;
     }
-    const uint64_t remaining = f->record->size - f->iterator;
+    const uint64_t remaining = f->record->size - f->cursor;
     const uint64_t to_read = size < remaining ? size : remaining;
-    memcpy(buffer, (const uint8_t*)f->record->data + f->iterator, to_read);
-    f->iterator += to_read;
+    memcpy(buffer, (const uint8_t*)f->record->data + f->cursor, to_read);
+    f->cursor += to_read;
     return to_read;
 }
 static int64_t initramfs_file_seek(filesystem *base, file *bf, const int64_t offset, const file_seek_origin origin) {
     initramfs_file *f = (initramfs_file*)bf;
-    uint64_t base_position;
-    switch (origin) {
-        case file_seek_set:
-            base_position = 0;
-            break;
-        case file_seek_current:
-            base_position = f->iterator;
-            break;
-        case file_seek_end:
-            base_position = f->record->size;
-            break;
-        default:
-            return -1;
-    }
-
-    uint64_t position;
-    if (offset < 0) {
-        const uint64_t decrement = (uint64_t)(-(offset + 1)) + 1;
-        if (decrement > base_position) {
-            return -1;
-        }
-        position = base_position - decrement;
-    }
-    else {
-        const uint64_t increment = (uint64_t)offset;
-        if (increment > UINT64_MAX - base_position) {
-            return -1;
-        }
-        position = base_position + increment;
-    }
-    if (position > INT64_MAX) {
-        return -1;
-    }
-
-    f->iterator = position;
-    return (int64_t)position;
+    return file_seek_apply(&f->cursor, f->record->size, offset, origin);
 }
 static const void* initramfs_file_direct_read(filesystem *base, file *bf) {
     const initramfs_file *f = (initramfs_file*)bf;
