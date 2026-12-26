@@ -64,7 +64,7 @@ static void usermode_helper_module_on_create() {
     }
 
     const char *path = words[0];
-    file_handle file = disk_module_file_open(path, FILE_MODE_READ);
+    file_handle file = disk_module_file_open(path, (file_mode){.access = file_access_read_only});
     if (file == FILE_HANDLE_INVALID) {
         LOG(WARN, "Usermode helper module failed to open %s", path);
         FREE(copy);

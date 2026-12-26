@@ -77,7 +77,7 @@ file_handle disk_module_file_open(const char *path, const file_mode mode) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     file_handle result = FILE_HANDLE_INVALID;
     disk_path parsed;
-    if (!disk_path_parse(path, &parsed) || parsed.disk >= fs_list_count(&disk_module.fss) || disk_module.files_counter == UINT64_MAX) {
+    if (!file_mode_valid(mode) || !disk_path_parse(path, &parsed) || parsed.disk >= fs_list_count(&disk_module.fss) || disk_module.files_counter == UINT64_MAX) {
         goto done;
     }
 

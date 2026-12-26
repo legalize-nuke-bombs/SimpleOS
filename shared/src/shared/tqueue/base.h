@@ -11,6 +11,10 @@
         return NAME##_count(queue) == 0; \
     } \
     \
+    static inline uint64_t NAME##_capacity(const NAME *queue) { \
+        return queue->capacity; \
+    } \
+    \
     static inline bool NAME##_full(const NAME *queue) { \
         return NAME##_count(queue) == queue->capacity; \
     } \
@@ -80,4 +84,34 @@
     static inline void NAME##_clear(NAME *queue) { \
         queue->begin = 0; \
         queue->end = 0; \
+    } \
+    \
+    static inline uint64_t NAME##_read(NAME *queue, const uint64_t size, TYPE *output) { \
+        if (output == NULL && size != 0) { \
+            return 0; \
+        } \
+        uint64_t result = 0; \
+        while (result < size) { \
+            TYPE *element = NAME##_front(queue); \
+            if (element == NULL) { \
+                break; \
+            } \
+            output[result++] = *element; \
+            NAME##_pop_front(queue); \
+        } \
+        return result; \
+    } \
+    \
+    static inline bool NAME##_write(NAME *queue, const uint64_t size, const TYPE *input) { \
+        if (size == 0) { \
+            return true; \
+        } \
+        if (input == NULL || size > queue->capacity - NAME##_count(queue) || !NAME##_ensure_storage(queue)) { \
+            return false; \
+        } \
+        for (uint64_t i = 0; i < size; i++) { \
+            queue->data[queue->end % queue->capacity] = input[i]; \
+            queue->end++; \
+        } \
+        return true; \
     }

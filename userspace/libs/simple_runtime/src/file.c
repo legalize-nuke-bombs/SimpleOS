@@ -12,20 +12,47 @@ int open(const char *path, const int flags, ...)
         return -1;
     }
 
-    file_mode mode;
+    const int supported_flags = O_ACCMODE | O_CREAT | O_EXCL | O_TRUNC | O_APPEND;
+    if ((flags & ~supported_flags) != 0) {
+        errno = ENOTSUP;
+        return -1;
+    }
+
+    file_mode mode = {
+        .existence = file_must_exist,
+        .initial_content = file_content_preserve,
+    };
     switch (flags & O_ACCMODE) {
         case O_RDONLY:
-            mode = FILE_MODE_READ;
+            mode.access = file_access_read_only;
             break;
         case O_WRONLY:
-            mode = FILE_MODE_WRITE;
+            mode.access = file_access_write_only;
             break;
         case O_RDWR:
-            mode = FILE_MODE_READ | FILE_MODE_WRITE;
+            mode.access = file_access_read_write;
             break;
         default:
             errno = EINVAL;
             return -1;
+    }
+
+    if ((flags & O_EXCL) != 0 && (flags & O_CREAT) == 0) {
+        errno = EINVAL;
+        return -1;
+    }
+    if ((flags & O_CREAT) != 0) {
+        mode.existence = (flags & O_EXCL) != 0 ? file_must_be_new : file_may_be_created;
+    }
+    if ((flags & (O_TRUNC | O_APPEND)) != 0 && mode.access == file_access_read_only) {
+        errno = EINVAL;
+        return -1;
+    }
+    if ((flags & O_TRUNC) != 0) {
+        mode.initial_content = file_content_clear;
+    }
+    if ((flags & O_APPEND) != 0) {
+        mode.handle.append = true;
     }
 
     const uint64_t fd = state.api->file_open(path, mode);
