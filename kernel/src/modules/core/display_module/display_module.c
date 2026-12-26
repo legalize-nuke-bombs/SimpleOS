@@ -98,11 +98,15 @@ void display_module_put_char(const uint16_t tab, const char c, const uint32_t co
     cpu_interrupts_restore(interrupt_flags);
 }
 void display_module_print(const uint16_t tab, const uint32_t color, const char *message) {
+    if (message != NULL) {
+        display_module_write(tab, color, message, strlen(message));
+    }
+}
+void display_module_write(const uint16_t tab, const uint32_t color, const char *data, const uint64_t size) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    if (display_module_valid_tab(tab)) {
-        while (*message != '\0') {
-            console_tab_put_char(&display_module.tabs[tab], *message, color);
-            message++;
+    if (display_module_valid_tab(tab) && (data != NULL || size == 0)) {
+        for (uint64_t i = 0; i < size; i++) {
+            console_tab_put_char(&display_module.tabs[tab], data[i], color);
         }
     }
     cpu_interrupts_restore(interrupt_flags);

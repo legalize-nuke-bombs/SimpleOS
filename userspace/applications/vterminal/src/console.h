@@ -1,10 +1,16 @@
-//
-// Created by nikita on 23.12.2026.
-//
-
 #pragma once
 
-void console_create();
-void console_destroy();
+#include "printer.h"
 
-void console_notify_key_pressed(char c);
+#define CONSOLE_LINE_MAX_LEN (1024 - 1)
+
+typedef struct {
+    printer *printer;
+    char line[CONSOLE_LINE_MAX_LEN + 1];
+    uint64_t line_len;
+} console;
+
+void console_create(console *this, printer *printer, uint64_t tab);
+
+const char *console_notify_key_pressed(console *this, char c);
+void console_prompt(console *this);
