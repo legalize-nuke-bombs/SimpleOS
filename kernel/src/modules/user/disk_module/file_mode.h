@@ -24,6 +24,8 @@ typedef struct {
     bool has_max_size;
     uint64_t max_size;
     bool rewrite_on_overflow;
+    bool has_record_size;
+    uint64_t record_size;
 } file_handle_options;
 
 typedef struct {

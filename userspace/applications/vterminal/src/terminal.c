@@ -55,8 +55,12 @@ bool terminal_run(terminal *this) {
         }
 
         event e;
-        if (!state.api->event_queue_pop(&e)) {
+        const int64_t size = state.api->file_read(FD_EVENT, sizeof(e), &e);
+        if (size == 0) {
             continue;
+        }
+        if (size != sizeof(e)) {
+            return false;
         }
         if (e.type == event_type_key && e.key.down) {
             terminal_handle_key(this, e.key);

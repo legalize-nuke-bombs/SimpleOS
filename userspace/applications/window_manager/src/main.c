@@ -58,7 +58,14 @@ int main(const int argc, char** argv) {
 
     while (running) {
         event e;
-        while (state.api->event_queue_pop(&e)) {
+        for (;;) {
+            const int64_t size = state.api->file_read(FD_EVENT, sizeof(e), &e);
+            if (size < 0 || (size > 0 && size != sizeof(e))) {
+                goto done;
+            }
+            if (size == 0) {
+                break;
+            }
             switch (e.type) {
                 case event_type_key: {
                     if (e.key.code == KEY_Q) {

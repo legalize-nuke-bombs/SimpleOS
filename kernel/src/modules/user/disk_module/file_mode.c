@@ -29,5 +29,15 @@ bool file_mode_valid(const file_mode mode) {
     if (mode.access == file_access_read_only && (mode.initial_content == file_content_clear || mode.handle.append)) {
         return false;
     }
-    return mode.handle.has_max_size || (mode.handle.max_size == 0 && !mode.handle.rewrite_on_overflow);
+    if (!mode.handle.has_max_size && (mode.handle.max_size != 0 || mode.handle.rewrite_on_overflow)) {
+        return false;
+    }
+    if (!mode.handle.has_record_size && mode.handle.record_size != 0) {
+        return false;
+    }
+    if (mode.handle.has_record_size && mode.handle.record_size == 0) {
+        return false;
+    }
+    return !mode.handle.has_record_size || !mode.handle.has_max_size ||
+           (mode.handle.max_size >= mode.handle.record_size && mode.handle.max_size % mode.handle.record_size == 0);
 }

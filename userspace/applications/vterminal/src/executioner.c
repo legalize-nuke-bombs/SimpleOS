@@ -13,8 +13,8 @@ static void executioner_close_fd(int *fd);
 
 void executioner_create(executioner *this, printer *printer) {
     this->printer = printer;
-    this->stdout_fd = 0;
-    this->stderr_fd = 0;
+    this->stdout_fd = FD_INVALID;
+    this->stderr_fd = FD_INVALID;
 }
 void executioner_destroy(executioner *this) {
     executioner_close_fd(&this->stderr_fd);
@@ -65,7 +65,7 @@ bool executioner_start(executioner *this, const char *command) {
     return true;
 }
 bool executioner_active(const executioner *this) {
-    return this != NULL && this->stdout_fd != 0;
+    return this != NULL && this->stdout_fd != FD_INVALID;
 }
 int64_t executioner_read(executioner *this, const executioner_stream stream, const uint64_t size, char *buffer) {
     if (!executioner_active(this)) {
@@ -148,8 +148,8 @@ static void executioner_print_execute_status(executioner *this, const execute_st
 }
 
 static void executioner_close_fd(int *fd) {
-    if (*fd != 0) {
+    if (*fd != FD_INVALID) {
         close(*fd);
-        *fd = 0;
+        *fd = FD_INVALID;
     }
 }
