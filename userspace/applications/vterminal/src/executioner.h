@@ -1,10 +1,15 @@
-//
-// Created by nikita on 23.12.2026.
-//
-
 #pragma once
 
-void executioner_create();
-void executioner_destroy();
+#include "printer.h"
 
-void executioner_execute(const char *command);
+typedef struct {
+    printer *printer;
+    int stdout_fd;
+} executioner;
+
+void executioner_create(executioner *this, printer *printer);
+void executioner_destroy(executioner *this);
+
+bool executioner_start(executioner *this, const char *command);
+bool executioner_active(const executioner *this);
+int64_t executioner_read_stdout(executioner *this, uint64_t size, char *buffer);

@@ -96,12 +96,12 @@ static API void scheduler_api_module_display_get_current_tab(bool *visible, uint
     }
     cpu_interrupts_restore(interrupt_flags);
 }
-static API bool scheduler_api_module_console_print(const uint64_t tab, const char *message, const uint32_t color) {
+static API bool scheduler_api_module_console_write(const uint64_t tab, const uint64_t size, const char *data, const uint32_t color) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
-    const bool result = task != NULL && message != NULL && task_shared_resources_owns_tab(scheduler_module_get_shared_resources(), task->pid, tab);
+    const bool result = task != NULL && (data != NULL || size == 0) && task_shared_resources_owns_tab(scheduler_module_get_shared_resources(), task->pid, tab);
     if (result) {
-        display_module_print((uint16_t)tab, color, message);
+        display_module_write((uint16_t)tab, color, data, size);
     }
     cpu_interrupts_restore(interrupt_flags);
     return result;
@@ -244,7 +244,7 @@ static void scheduler_api_module_set_functions() {
     table->display_book_tab = scheduler_api_module_display_book_tab;
     table->display_release_tab = scheduler_api_module_display_release_tab;
     table->display_get_current_tab = scheduler_api_module_display_get_current_tab;
-    table->console_print = scheduler_api_module_console_print;
+    table->console_write = scheduler_api_module_console_write;
     table->console_flush = scheduler_api_module_console_flush;
     table->console_set_bg_color = scheduler_api_module_console_set_bg_color;
     table->graphics_width = scheduler_api_module_graphics_width;

@@ -1,0 +1,96 @@
+#include "terminal.h"
+#include <simple_runtime.h>
+#include <stdlib.h>
+#include "console.h"
+#include "executioner.h"
+#include "printer.h"
+
+
+#define TERMINAL_STDOUT_BUFFER_SIZE 256
+
+struct terminal {
+    printer printer;
+    console console;
+    executioner executioner;
+};
+
+
+static bool terminal_pump_stdout(terminal *this);
+static void terminal_handle_key(terminal *this, event_key key);
+
+
+terminal *terminal_create(const uint64_t tab) {
+    terminal *this = malloc(sizeof(terminal));
+    if (this == NULL) {
+        return NULL;
+    }
+
+    printer_create(&this->printer, tab);
+    executioner_create(&this->executioner, &this->printer);
+    console_create(&this->console, &this->printer, tab);
+    return this;
+}
+void terminal_destroy(terminal *this) {
+    if (this == NULL) {
+        return;
+    }
+    executioner_destroy(&this->executioner);
+    free(this);
+}
+
+bool terminal_run(terminal *this) {
+    if (this == NULL) {
+        return false;
+    }
+
+    while (true) {
+        if (!terminal_pump_stdout(this)) {
+            return false;
+        }
+
+        event e;
+        if (!state.api->event_queue_pop(&e)) {
+            continue;
+        }
+        if (e.type == event_type_key && e.key.down) {
+            terminal_handle_key(this, e.key);
+        }
+    }
+}
+
+
+static bool terminal_pump_stdout(terminal *this) {
+    if (!executioner_active(&this->executioner)) {
+        return true;
+    }
+
+    char buffer[TERMINAL_STDOUT_BUFFER_SIZE];
+    const int64_t size = executioner_read_stdout(&this->executioner, sizeof(buffer), buffer);
+    if (size < 0) {
+        printer_println(&this->printer, "Failed to read the program output");
+        printer_flush(&this->printer);
+        return false;
+    }
+    if (size == 0) {
+        return true;
+    }
+    if (!printer_write(&this->printer, buffer, (uint64_t)size)) {
+        return false;
+    }
+    printer_flush(&this->printer);
+    return true;
+}
+
+static void terminal_handle_key(terminal *this, const event_key key) {
+    if (executioner_active(&this->executioner)) {
+        return;
+    }
+    if (key.key == '\0') {
+        return;
+    }
+
+    const char *command = console_notify_key_pressed(&this->console, key.key);
+    if (command != NULL && !executioner_start(&this->executioner, command)) {
+        console_prompt(&this->console);
+    }
+}

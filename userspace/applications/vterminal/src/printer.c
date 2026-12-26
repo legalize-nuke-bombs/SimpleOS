@@ -1,33 +1,30 @@
-//
-// Created by nikita on 23.12.2026.
-//
-
 #include "printer.h"
 #include <simple_runtime.h>
-#include "args.h"
+#include <string.h>
 
 
 static const uint32_t color_white32 = 0xFFFFFFFF;
 
 
-void printer_create() {
-
-}
-void printer_destroy() {
-
+void printer_create(printer *this, const uint64_t tab) {
+    this->tab = tab;
 }
 
-void printer_put_char(const char c) {
-    const char message[2] = {c, '\0'};
-    state.api->console_print(args_tab, message, color_white32);
+void printer_put_char(printer *this, const char c) {
+    printer_write(this, &c, 1);
 }
-void printer_print(const char* str) {
-    state.api->console_print(args_tab, str, color_white32);
+void printer_print(printer *this, const char *str) {
+    if (str != NULL) {
+        printer_write(this, str, strlen(str));
+    }
 }
-void printer_println(const char* str) {
-    printer_print(str);
-    printer_put_char('\n');
+void printer_println(printer *this, const char *str) {
+    printer_print(this, str);
+    printer_put_char(this, '\n');
 }
-void printer_flush() {
-    state.api->console_flush(args_tab);
+bool printer_write(printer *this, const char *data, const uint64_t size) {
+    return this != NULL && (data != NULL || size == 0) && state.api->console_write(this->tab, size, data, color_white32);
+}
+void printer_flush(printer *this) {
+    state.api->console_flush(this->tab);
 }

@@ -1,69 +1,49 @@
-//
-// Created by nikita on 23.12.2026.
-//
-
 #include "console.h"
 #include <simple_runtime.h>
 #include <stdio.h>
-#include "args.h"
-#include "executioner.h"
-#include "printer.h"
 
 
-#define LINE_MAX_LEN (1024 - 1)
+static void console_welcome(console *this, uint64_t tab);
 
 
-static struct {
-    char line[LINE_MAX_LEN + 1];
-    uint64_t line_len;
-} console;
-
-
-static void console_welcome();
-static void console_step();
-
-
-void console_create() {
-    console_welcome();
-    console_step();
-}
-void console_destroy() {
-
+void console_create(console *this, printer *printer, const uint64_t tab) {
+    this->printer = printer;
+    this->line_len = 0;
+    console_welcome(this, tab);
+    console_prompt(this);
 }
 
-
-void console_notify_key_pressed(const char c) {
-    if ((c != '\b' && c != '\n' && console.line_len >= LINE_MAX_LEN) || (c == '\b' && console.line_len == 0)) {
-        return;
+const char *console_notify_key_pressed(console *this, const char c) {
+    if ((c != '\b' && c != '\n' && this->line_len >= CONSOLE_LINE_MAX_LEN) || (c == '\b' && this->line_len == 0)) {
+        return NULL;
     }
-    printer_put_char(c);
-    printer_flush();
+
+    printer_put_char(this->printer, c);
+    printer_flush(this->printer);
     if (c == '\n') {
-        console.line[console.line_len] = '\0';
-        executioner_execute(console.line);
-        console_step();
-        console.line_len = 0;
+        this->line[this->line_len] = '\0';
+        this->line_len = 0;
+        return this->line;
     }
-    else if (c == '\b') {
-        console.line_len--;
+    if (c == '\b') {
+        this->line_len--;
     }
     else {
-        console.line[console.line_len++] = c;
+        this->line[this->line_len++] = c;
     }
+    return NULL;
+}
+void console_prompt(console *this) {
+    printer_put_char(this->printer, '>');
+    printer_flush(this->printer);
 }
 
 
-
-static void console_welcome() {
-    const char* os_name = state.api->os_name();
-    const char* os_version = state.api->os_version();
-    char line[LINE_MAX_LEN + 1];
-    snprintf(line, sizeof(line), "%s %s tty%llu\n\n", os_name, os_version, (unsigned long long)(args_tab + 1));
-    printer_print(line);
-    printer_flush();
-}
-
-static void console_step() {
-    printer_put_char('>');
-    printer_flush();
+static void console_welcome(console *this, const uint64_t tab) {
+    const char *os_name = state.api->os_name();
+    const char *os_version = state.api->os_version();
+    char line[CONSOLE_LINE_MAX_LEN + 1];
+    snprintf(line, sizeof(line), "%s %s tty%llu\n\n", os_name, os_version, (unsigned long long)(tab + 1));
+    printer_print(this->printer, line);
+    printer_flush(this->printer);
 }

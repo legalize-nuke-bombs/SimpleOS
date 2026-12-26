@@ -1,13 +1,16 @@
-//
-// Created by nikita on 23.12.2026.
-//
-
 #pragma once
 
-void printer_create();
-void printer_destroy();
+#include <stdbool.h>
+#include <stdint.h>
 
-void printer_put_char(char c);
-void printer_print(const char* str);
-void printer_println(const char* str);
-void printer_flush();
+typedef struct {
+    uint64_t tab;
+} printer;
+
+void printer_create(printer *this, uint64_t tab);
+
+void printer_put_char(printer *this, char c);
+void printer_print(printer *this, const char *str);
+void printer_println(printer *this, const char *str);
+bool printer_write(printer *this, const char *data, uint64_t size);
+void printer_flush(printer *this);

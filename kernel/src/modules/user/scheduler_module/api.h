@@ -27,7 +27,7 @@ typedef struct {
     bool (*display_book_tab)(uint64_t tab) API;
     bool (*display_release_tab)(uint64_t tab) API;
     void (*display_get_current_tab)(bool *visible, uint64_t *tab) API;
-    bool (*console_print)(uint64_t tab, const char *message, uint32_t color) API;
+    bool (*console_write)(uint64_t tab, uint64_t size, const char *data, uint32_t color) API;
     bool (*console_flush)(uint64_t tab) API;
     bool (*console_set_bg_color)(uint64_t tab, uint32_t color) API;
     uint32_t (*graphics_width)() API;
