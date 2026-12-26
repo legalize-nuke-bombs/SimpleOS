@@ -28,6 +28,7 @@ static bool tasks_equals_fn(const uint64_t *a, const uint64_t *b) {
     return *a == *b;
 }
 DEFINE_TDICT(tasks, uint64_t, struct task, tasks_hash_fn, tasks_equals_fn, heap_module_allocate, heap_module_free);
+DEFINE_TDICT(tasks_tombstones, uint64_t, struct task_tombstone, tasks_hash_fn, tasks_equals_fn, heap_module_allocate, heap_module_free);
 
 
 static void scheduler_module_on_create();
@@ -41,6 +42,7 @@ const struct user_module_vtable scheduler_module_vtable = {
 struct scheduler_module {
     struct user_module base;
     tasks tasks;
+    tasks_tombstones tasks_tombstones;
     struct task_shared_resources shared_resources;
     uint64_t tasks_counter;
     uint64_t current_pid;
@@ -63,6 +65,7 @@ static void scheduler_module_on_create() {
     scheduler_module_api_reset(&scheduler_module.api);
     task_shared_resources_create(&scheduler_module.shared_resources);
     tasks_create(&scheduler_module.tasks);
+    tasks_tombstones_create(&scheduler_module.tasks_tombstones);
     if (config_module_get_bool("block_untrusted", false, &scheduler_module.block_untrusted) != setting_status_ok) {
         LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
     }
@@ -76,26 +79,36 @@ static void scheduler_module_on_destroy() {
     while (tasks_next(&scheduler_module.tasks, &it, &node)) {
         struct task *task = node.value;
         task_shared_resources_release_all(&scheduler_module.shared_resources, task->pid);
-        task_destroy(task);
+        task_destroy_full(task);
     }
     tasks_destroy(&scheduler_module.tasks);
+
+    tasks_tombstones_iterator tombstones_it = tasks_tombstones_begin(&scheduler_module.tasks_tombstones);
+    tasks_tombstones_node tombstone_node;
+    while (tasks_tombstones_next(&scheduler_module.tasks_tombstones, &tombstones_it, &tombstone_node)) {
+        if (tombstone_node.value->name != NULL) {
+            FREE(tombstone_node.value->name);
+        }
+    }
+    tasks_tombstones_destroy(&scheduler_module.tasks_tombstones);
 }
 
 
-execute_status scheduler_module_register_task(const char *name, const void *data, const uint64_t size, file_handle stdout, file_handle stderr, const bool block_untrusted, const uint64_t args_num, const char **args) {
+task_execute_result scheduler_module_register_task(const char *name, const void *data, const uint64_t size, file_handle stdout, file_handle stderr, const bool block_untrusted, const uint64_t args_num, const char **args) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    execute_status result = execute_status_ok;
     if (name == NULL) {
         name = "(null)";
     }
 
     const uint64_t pid = scheduler_module.tasks_counter + 1;
+    task_execute_result result = {.ok = true, .pid = pid};
     LOG(INFO, "Scheduler module is trying to register task name=%s pid=%llu...", name, pid);
 
     const char *trusted_name = integrity_module_check(data, size);
     if ((scheduler_module.block_untrusted || block_untrusted) && trusted_name == NULL) {
         LOG(INFO, "Schedule module blocked untrusted task %s", name);
-        result = execute_status_untrusted;
+        result.ok = false;
+        result.error = task_execute_error_untrusted;
         goto done;
     }
 
@@ -107,14 +120,15 @@ execute_status scheduler_module_register_task(const char *name, const void *data
     const enum elf_status status = elf_image_create(&image, data, size, MPAGE_SIZE, allocator);
     if (status != elf_status_ok) {
         LOG(status == elf_status_memory_error ? WARN : INFO, "Schedule module failed to create elf_image for task %s status=%llu", name, status);
+        result.ok = false;
         if (status == elf_status_unsupported_image) {
-            result = execute_status_unsupported_image;
+            result.error = task_execute_error_unsupported_image;
         }
         else if (status == elf_status_memory_error) {
-            result = execute_status_memory_error;
+            result.error = task_execute_error_memory_error;
         }
         else {
-            result = execute_status_invalid_image;
+            result.error = task_execute_error_invalid_image;
         }
         goto done;
     }
@@ -122,7 +136,8 @@ execute_status scheduler_module_register_task(const char *name, const void *data
     if (!tasks_try_add(&scheduler_module.tasks, &pid, (struct task){0})) {
         LOG(WARN, "Scheduler module failed to register task %s: out of memory", name);
         elf_image_destroy(&image);
-        result = execute_status_memory_error;
+        result.ok = false;
+        result.error = task_execute_error_memory_error;
         goto done;
     }
 
@@ -131,7 +146,8 @@ execute_status scheduler_module_register_task(const char *name, const void *data
         LOG(WARN, "Scheduler module failed to create task %s: out of memory", name);
         tasks_remove(&scheduler_module.tasks, &pid);
         elf_image_destroy(&image);
-        result = execute_status_memory_error;
+        result.ok = false;
+        result.error = task_execute_error_memory_error;
         goto done;
     }
 
@@ -184,11 +200,16 @@ static void scheduler_module_reap_done() {
 
         const uint64_t task_pid = task->pid;
         const int64_t task_exit_code = task->exit_code;
-        LOG(INFO, "Scheduler module finished task pid=%llu with exit code %llu", task_pid, task_exit_code);
+        if (!tasks_tombstones_try_add(&scheduler_module.tasks_tombstones, &task_pid, (struct task_tombstone){0})) {
+            LOG(WARN, "Scheduler module failed to tombstone task pid=%llu: out of memory", task_pid);
+            continue;
+        }
 
+        struct task_tombstone *tombstone = tasks_tombstones_get_ptr(&scheduler_module.tasks_tombstones, &task_pid);
         task_shared_resources_release_all(&scheduler_module.shared_resources, task_pid);
-        task_destroy(task);
+        task_destroy_tombstone(task, tombstone);
         tasks_remove(&scheduler_module.tasks, &task_pid);
+        LOG(INFO, "Scheduler module finished task pid=%llu with exit code %llu", task_pid, task_exit_code);
     }
 }
 static struct task *scheduler_module_find_next() {
@@ -251,6 +272,32 @@ struct task* scheduler_module_current_task() {
 }
 struct task *scheduler_module_get_task(const uint64_t pid) {
     return tasks_get_ptr(&scheduler_module.tasks, &pid);
+}
+bool scheduler_module_get_task_representation(const uint64_t pid, task_representation *representation) {
+    const struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
+    if (task != NULL) {
+        *representation = (task_representation){
+            .pid = task->pid,
+            .name = task->name,
+            .trusted_name = task->trusted_name,
+            .state = task->state,
+            .exit_code = task->exit_code,
+        };
+        return true;
+    }
+
+    const struct task_tombstone *tombstone = tasks_tombstones_get_ptr(&scheduler_module.tasks_tombstones, &pid);
+    if (tombstone == NULL) {
+        return false;
+    }
+    *representation = (task_representation){
+        .pid = tombstone->pid,
+        .name = tombstone->name,
+        .trusted_name = tombstone->trusted_name,
+        .state = task_state_done,
+        .exit_code = tombstone->exit_code,
+    };
+    return true;
 }
 struct task_shared_resources *scheduler_module_get_shared_resources() {
     return &scheduler_module.shared_resources;

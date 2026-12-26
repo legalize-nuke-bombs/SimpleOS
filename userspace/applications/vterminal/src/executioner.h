@@ -11,6 +11,7 @@ typedef struct {
     printer *printer;
     int stdout_fd;
     int stderr_fd;
+    uint64_t pid;
 } executioner;
 
 void executioner_create(executioner *this, printer *printer);
@@ -18,4 +19,6 @@ void executioner_destroy(executioner *this);
 
 bool executioner_start(executioner *this, const char *command);
 bool executioner_active(const executioner *this);
+bool executioner_finished(const executioner *this, int64_t *exit_code);
+void executioner_finish(executioner *this);
 int64_t executioner_read(executioner *this, executioner_stream stream, uint64_t size, char *buffer);

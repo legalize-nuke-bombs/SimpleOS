@@ -7,7 +7,7 @@
 
 
 static bool executioner_read_file(const char *path, char **out_data, uint64_t *out_size);
-static void executioner_print_execute_status(executioner *this, execute_status status);
+static void executioner_print_task_execute_error(executioner *this, task_execute_error error);
 static void executioner_close_fd(int *fd);
 
 
@@ -15,10 +15,10 @@ void executioner_create(executioner *this, printer *printer) {
     this->printer = printer;
     this->stdout_fd = FD_INVALID;
     this->stderr_fd = FD_INVALID;
+    this->pid = 0;
 }
 void executioner_destroy(executioner *this) {
-    executioner_close_fd(&this->stderr_fd);
-    executioner_close_fd(&this->stdout_fd);
+    executioner_finish(this);
 }
 
 bool executioner_start(executioner *this, const char *command) {
@@ -51,21 +51,41 @@ bool executioner_start(executioner *this, const char *command) {
         return false;
     }
 
-    const execute_status status = state.api->execute(command, data, data_size, false, (uint64_t)stdout_fd, (uint64_t)stderr_fd, 0, NULL);
+    const task_execute_result result = state.api->execute(command, data, data_size, false, (uint64_t)stdout_fd, (uint64_t)stderr_fd, 0, NULL);
     free(data);
-    if (status != execute_status_ok) {
+    if (!result.ok) {
         close(stderr_fd);
         close(stdout_fd);
-        executioner_print_execute_status(this, status);
+        executioner_print_task_execute_error(this, result.error);
         return false;
     }
 
     this->stdout_fd = stdout_fd;
     this->stderr_fd = stderr_fd;
+    this->pid = result.pid;
     return true;
 }
 bool executioner_active(const executioner *this) {
     return this != NULL && this->stdout_fd != FD_INVALID;
+}
+bool executioner_finished(const executioner *this, int64_t *exit_code) {
+    if (!executioner_active(this)) {
+        return false;
+    }
+
+    task_representation representation;
+    if (!state.api->task_get_representation(this->pid, &representation) || representation.state != task_state_done) {
+        return false;
+    }
+    if (exit_code != NULL) {
+        *exit_code = representation.exit_code;
+    }
+    return true;
+}
+void executioner_finish(executioner *this) {
+    executioner_close_fd(&this->stderr_fd);
+    executioner_close_fd(&this->stdout_fd);
+    this->pid = 0;
 }
 int64_t executioner_read(executioner *this, const executioner_stream stream, const uint64_t size, char *buffer) {
     if (!executioner_active(this)) {
@@ -122,26 +142,24 @@ static bool executioner_read_file(const char *path, char **out_data, uint64_t *o
     return true;
 }
 
-static void executioner_print_execute_status(executioner *this, const execute_status status) {
-    switch (status) {
-        case execute_status_ok:
-            break;
-        case execute_status_untrusted:
+static void executioner_print_task_execute_error(executioner *this, const task_execute_error error) {
+    switch (error) {
+        case task_execute_error_untrusted:
             printer_println(this->printer, "Task is untrusted");
             break;
-        case execute_status_unsupported_image:
+        case task_execute_error_unsupported_image:
             printer_println(this->printer, "Unsupported executable image");
             break;
-        case execute_status_invalid_image:
+        case task_execute_error_invalid_image:
             printer_println(this->printer, "Invalid executable image");
             break;
-        case execute_status_memory_error:
+        case task_execute_error_memory_error:
             printer_println(this->printer, "Not enough memory to execute the file");
             break;
-        case execute_status_invalid_stdout:
+        case task_execute_error_invalid_stdout:
             printer_println(this->printer, "Invalid stdout file");
             break;
-        case execute_status_invalid_stderr:
+        case task_execute_error_invalid_stderr:
             printer_println(this->printer, "Invalid stderr file");
             break;
     }

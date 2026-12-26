@@ -106,7 +106,7 @@ fail:
     return false;
 }
 
-void task_destroy(struct task *this) {
+void task_destroy_full(struct task *this) {
     task_resources_destroy(&this->resources);
 
     if (this->name != NULL) {
@@ -134,6 +134,17 @@ void task_destroy(struct task *this) {
     }
 
     elf_image_destroy(&this->image);
+}
+
+void task_destroy_tombstone(struct task *this, struct task_tombstone *tombstone) {
+    *tombstone = (struct task_tombstone){
+        .pid = this->pid,
+        .name = this->name,
+        .trusted_name = this->trusted_name,
+        .exit_code = this->exit_code,
+    };
+    this->name = NULL;
+    task_destroy_full(this);
 }
 
 void task_save_state(struct task *this, void *interrupted_frame) {

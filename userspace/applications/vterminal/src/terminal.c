@@ -1,5 +1,6 @@
 #include "terminal.h"
 #include <simple_runtime.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include "console.h"
 #include "executioner.h"
@@ -19,7 +20,8 @@ struct terminal {
 
 
 static bool terminal_pump_output(terminal *this);
-static bool terminal_pump_stream(terminal *this, executioner_stream stream, uint32_t color);
+static int64_t terminal_pump_stream(terminal *this, executioner_stream stream, uint32_t color);
+static bool terminal_update_execution(terminal *this);
 static void terminal_handle_key(terminal *this, event_key key);
 
 
@@ -50,7 +52,7 @@ bool terminal_run(terminal *this) {
     }
 
     while (true) {
-        if (!terminal_pump_output(this)) {
+        if (!terminal_pump_output(this) || !terminal_update_execution(this)) {
             return false;
         }
 
@@ -73,25 +75,53 @@ static bool terminal_pump_output(terminal *this) {
     if (!executioner_active(&this->executioner)) {
         return true;
     }
-    return terminal_pump_stream(this, executioner_stream_stdout, color_white32) &&
-           terminal_pump_stream(this, executioner_stream_stderr, color_red32);
+    return terminal_pump_stream(this, executioner_stream_stdout, color_white32) >= 0 &&
+           terminal_pump_stream(this, executioner_stream_stderr, color_red32) >= 0;
 }
 
-static bool terminal_pump_stream(terminal *this, const executioner_stream stream, const uint32_t color) {
+static int64_t terminal_pump_stream(terminal *this, const executioner_stream stream, const uint32_t color) {
     char buffer[TERMINAL_OUTPUT_BUFFER_SIZE];
     const int64_t size = executioner_read(&this->executioner, stream, sizeof(buffer), buffer);
     if (size < 0) {
         printer_println(&this->printer, "Failed to read the program output");
         printer_flush(&this->printer);
-        return false;
+        return -1;
     }
     if (size == 0) {
-        return true;
+        return 0;
     }
     if (!printer_write(&this->printer, buffer, (uint64_t)size, color)) {
-        return false;
+        return -1;
     }
     printer_flush(&this->printer);
+    return size;
+}
+
+static bool terminal_update_execution(terminal *this) {
+    int64_t exit_code;
+    if (!executioner_finished(&this->executioner, &exit_code)) {
+        return true;
+    }
+
+    while (true) {
+        const int64_t stdout_size = terminal_pump_stream(this, executioner_stream_stdout, color_white32);
+        if (stdout_size < 0) {
+            return false;
+        }
+        const int64_t stderr_size = terminal_pump_stream(this, executioner_stream_stderr, color_red32);
+        if (stderr_size < 0) {
+            return false;
+        }
+        if (stdout_size == 0 && stderr_size == 0) {
+            break;
+        }
+    }
+
+    executioner_finish(&this->executioner);
+    char line[64];
+    snprintf(line, sizeof(line), "\nProcess exited with code %lld\n", (long long)exit_code);
+    printer_print(&this->printer, line);
+    console_prompt(&this->console);
     return true;
 }
 

@@ -4,6 +4,8 @@
 #include "../disk_module/file_seek.h"
 #include "../disk_module/file_mode.h"
 #include "events/event.h"
+#include "task_execute_result.h"
+#include "task_representation.h"
 
 #define API __attribute__((sysv_abi))
 
@@ -14,22 +16,13 @@
 #define FD_EVENT 4
 #define FD_FIRST_FREE (FD_EVENT + 1)
 
-typedef enum {
-    execute_status_ok,
-    execute_status_untrusted,
-    execute_status_unsupported_image,
-    execute_status_invalid_image,
-    execute_status_memory_error,
-    execute_status_invalid_stdout,
-    execute_status_invalid_stderr
-} execute_status;
-
 typedef struct {
     const char* (*os_name)() API;
     const char* (*os_version)() API;
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
-    execute_status (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t stderr_fd, uint64_t args_num, const char** args) API;
+    task_execute_result (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t stderr_fd, uint64_t args_num, const char** args) API;
+    bool (*task_get_representation)(uint64_t pid, task_representation *representation) API;
 
     bool (*display_book_tab)(uint64_t tab) API;
     bool (*display_release_tab)(uint64_t tab) API;

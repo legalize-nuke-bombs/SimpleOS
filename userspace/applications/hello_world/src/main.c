@@ -3,6 +3,6 @@
 
 int main() {
     printf("Hello world\n");
-    fprintf(stderr, "Hello error\n");
-    return 0;
+    fprintf(stderr, "Hello stderr\n");
+    return 228;
 }

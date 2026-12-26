@@ -52,17 +52,17 @@ static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_
         cpu_hlt();
     }
 }
-static API execute_status scheduler_api_module_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_fd, const uint64_t stderr_fd, const uint64_t args_num, const char** args) {
+static API task_execute_result scheduler_api_module_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_fd, const uint64_t stderr_fd, const uint64_t args_num, const char** args) {
     struct task *parent = scheduler_module_current_task();
     if (parent == NULL) {
-        return execute_status_invalid_stdout;
+        return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stdout};
     }
 
     file_handle stdout = FILE_HANDLE_INVALID;
     if (stdout_fd != FD_INVALID) {
         stdout = task_resources_get_file_handle(&parent->resources, stdout_fd);
         if (stdout == FILE_HANDLE_INVALID) {
-            return execute_status_invalid_stdout;
+            return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stdout};
         }
     }
 
@@ -70,10 +70,17 @@ static API execute_status scheduler_api_module_execute(const char* name, const c
     if (stderr_fd != FD_INVALID) {
         stderr = task_resources_get_file_handle(&parent->resources, stderr_fd);
         if (stderr == FILE_HANDLE_INVALID) {
-            return execute_status_invalid_stderr;
+            return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stderr};
         }
     }
     return scheduler_module_register_task(name, script, script_size, stdout, stderr, block_untrusted, args_num, args);
+}
+
+static API bool scheduler_api_module_task_get_representation(const uint64_t pid, task_representation *representation) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const bool result = representation != NULL && scheduler_module_get_task_representation(pid, representation);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 
 
@@ -222,6 +229,7 @@ static void scheduler_api_module_set_functions() {
     table->os_version = scheduler_api_module_os_version;
     table->exit = scheduler_api_module_exit;
     table->execute = scheduler_api_module_execute;
+    table->task_get_representation = scheduler_api_module_task_get_representation;
     table->display_book_tab = scheduler_api_module_display_book_tab;
     table->display_release_tab = scheduler_api_module_display_release_tab;
     table->display_get_current_tab = scheduler_api_module_display_get_current_tab;
