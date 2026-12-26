@@ -16,7 +16,7 @@ extern struct logger_module logger_module;
     logger_module_flush(); \
 } while (0)
 
-void logger_module_log(uint8_t color, const char *fmt, ...);
+void logger_module_log(uint32_t color, const char *fmt, ...);
 void logger_module_logl(enum logger_level level, const char *fmt, ...);
 
 void logger_module_clear();

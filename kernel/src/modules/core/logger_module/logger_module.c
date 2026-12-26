@@ -21,39 +21,37 @@ struct logger_module {
 
 static void logger_module_print_time(uint32_t color);
 
-void logger_module_log(const uint8_t color, const char *fmt, ...) {
+void logger_module_log(const uint32_t color, const char *fmt, ...) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const uint32_t color32 = color32_from_color8(color);
-    logger_module_print_time(color32);
+    logger_module_print_time(color);
     va_list args;
     va_start(args, fmt);
-    display_module_vprintf(DISPLAY_MODULE_KERNEL_TAB, color32, fmt, args);
+    display_module_vprintf(DISPLAY_MODULE_KERNEL_TAB, color, fmt, args);
     va_end(args);
-    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color32);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color);
     cpu_interrupts_restore(interrupt_flags);
 }
 void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
     const char *name;
-    uint8_t color;
+    uint32_t color;
     switch (level) {
-        case INFO:    name = "INFO";    color = color_gray8;    break;
-        case WARN:    name = "WARN";    color = color_yellow8;  break;
-        default:      name = "UNKNOWN"; color = color_yellow8; break;
+        case INFO:    name = "INFO";    color = color_gray32;    break;
+        case WARN:    name = "WARN";    color = color_yellow32;  break;
+        default:      name = "UNKNOWN"; color = color_yellow32; break;
     }
 
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const uint32_t color32 = color32_from_color8(color);
-    logger_module_print_time(color32);
+    logger_module_print_time(color);
     const uint16_t name_len = (uint16_t)strlen(name);
     const uint16_t offset = (8 > name_len) ? (8 - name_len) : 0;
 
-    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '[', color32);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '[', color);
     for (uint16_t i = 0; i < name_len; i++) {
-        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, name[i], color32);
+        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, name[i], color);
     }
-    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ']', color32);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ']', color);
     for (uint16_t i = 0; i < offset; i++) {
-        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ' ', color32);
+        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ' ', color);
     }
 
     va_list args;
