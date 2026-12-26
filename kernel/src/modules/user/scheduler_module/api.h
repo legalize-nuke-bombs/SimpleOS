@@ -24,6 +24,7 @@ typedef struct {
     task_execute_result (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t stderr_fd, uint64_t args_num, const char** args) API;
     bool (*task_get_representation)(uint64_t pid, task_representation *representation) API;
     void (*tasks_count)(uint64_t *tasks_active_count, uint64_t *tasks_tombstones_count, uint64_t *tasks_lifetime_count) API;
+    uint64_t (*tasks_list)(task_representation *representations, uint64_t len, bool include_tombstones) API;
 
     bool (*display_book_tab)(uint64_t tab) API;
     bool (*display_release_tab)(uint64_t tab) API;

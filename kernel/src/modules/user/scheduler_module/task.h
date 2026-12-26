@@ -37,3 +37,5 @@ void task_destroy_full(struct task *this);
 void task_destroy_tombstone(struct task *this, struct task_tombstone *tombstone);
 void task_save_state(struct task *this, void *interrupted_frame);
 void* task_prepare_restore(struct task *this);
+
+// TODO схуяли тут нет построения representation

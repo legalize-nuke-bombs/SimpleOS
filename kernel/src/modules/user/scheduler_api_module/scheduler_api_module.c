@@ -102,6 +102,45 @@ static API void scheduler_api_module_tasks_count(uint64_t *tasks_alive_count, ui
     }
     cpu_interrupts_restore(interrupt_flags);
 }
+static API uint64_t scheduler_api_module_tasks_list(task_representation *representations, const uint64_t len, const bool include_tombstones) {
+    if (representations == NULL || len == 0) {
+        return 0;
+    }
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const tasks *tasks = scheduler_module_get_tasks();
+    uint64_t index = 0;
+    tasks_iterator it = tasks_begin(tasks);
+    tasks_node node;
+    while (tasks_next(tasks, &it, &node) && index < len) {
+        const struct task *task = node.value;
+        const task_representation representation = {
+            .name = task->name,
+            .trusted_name = task->trusted_name,
+            .pid = task->pid,
+            .state = task->state,
+            .exit_code = task->exit_code,
+        };
+        representations[index++] = representation;
+    }
+    if (include_tombstones) {
+        const tasks_tombstones *tasks_tombstones = scheduler_module_get_tasks_tombstones();
+        tasks_tombstones_iterator it2 = tasks_tombstones_begin(tasks_tombstones);
+        tasks_tombstones_node node2;
+        while (tasks_tombstones_next(tasks_tombstones, &it2, &node2) && index < len) {
+            const struct task_tombstone *task_tombstone = node2.value;
+            const task_representation representation = {
+                .name = task_tombstone->name,
+                .trusted_name = task_tombstone->trusted_name,
+                .pid = task_tombstone->pid,
+                .state = task_state_done,
+                .exit_code = task_tombstone->exit_code,
+            };
+            representations[index++] = representation;
+        }
+    }
+    cpu_interrupts_restore(interrupt_flags);
+    return index;
+}
 
 
 static API bool scheduler_api_module_display_book_tab(const uint64_t tab) {
@@ -288,6 +327,7 @@ static void scheduler_api_module_set_functions() {
     table->execute = scheduler_api_module_execute;
     table->task_get_representation = scheduler_api_module_task_get_representation;
     table->tasks_count = scheduler_api_module_tasks_count;
+    table->tasks_list = scheduler_api_module_tasks_list;
     table->display_book_tab = scheduler_api_module_display_book_tab;
     table->display_release_tab = scheduler_api_module_display_release_tab;
     table->display_get_current_tab = scheduler_api_module_display_get_current_tab;

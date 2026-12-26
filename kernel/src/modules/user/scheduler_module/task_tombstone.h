@@ -8,3 +8,5 @@ struct task_tombstone {
     const char *trusted_name;
     int64_t exit_code;
 };
+
+// TODO схуяли тут нет построения representation

@@ -4,6 +4,23 @@
 
 #include <stdio.h>
 #include <simple_runtime.h>
+#include <stdlib.h>
+
+
+static const char* task_state_name(const enum task_state task_state) {
+    switch (task_state) {
+        case task_state_created:
+            return "created";
+        case task_state_running:
+            return "running";
+        case task_state_interrupted:
+            return "interrupted";
+        case task_state_done:
+            return "done";
+        default:
+            return "unknown";
+    }
+}
 
 
 int main() {
@@ -37,5 +54,22 @@ int main() {
     printf("Active tasks: %llu. Tombstones: %llu. Lifetime count: %llu\n", (unsigned long long)tasks_active_count, (unsigned long long)tasks_tombstones_count, (unsigned long long)tasks_lifetime_count);
     printf("Opened files: %llu. Lifetime count: %llu\n", (unsigned long long)files_open_count, (unsigned long long)files_lifetime_count);
 
+    uint64_t tasks_count = tasks_active_count + tasks_tombstones_count;
+    task_representation *tasks = calloc(tasks_count, sizeof(task_representation));
+    if (!tasks) {
+        goto done;
+    }
+    tasks_count = state.api->tasks_list(tasks, tasks_count, true);
+    for (uint64_t i = 0; i < tasks_count; i++) {
+        const task_representation task = tasks[i];
+        printf("Task %llu %s (%s) - %s", (unsigned long long)task.pid, task.name, task.trusted_name ? task.trusted_name : "untrusted", task_state_name(task.state));
+        if (task.state == task_state_done) {
+            printf(" (exit code %llu)", (unsigned long long)task.exit_code);
+        }
+        printf("\n");
+    }
+
+done:
+    if (tasks) free(tasks);
     return 0;
 }
