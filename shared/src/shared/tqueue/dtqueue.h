@@ -18,17 +18,25 @@
         if (queue->data != NULL) { \
             return true; \
         } \
-        queue->data = ALLOCATE((uint64_t)(CAPACITY) * sizeof(TYPE)); \
+        queue->data = ALLOCATE(queue->capacity * sizeof(TYPE)); \
         return queue->data != NULL; \
     } \
     \
     TQUEUE_BASE_DEFINE(NAME, TYPE) \
     \
-    static inline void NAME##_create(NAME *queue) { \
+    static inline bool NAME##_create_with_capacity(NAME *queue, const uint64_t capacity) { \
+        if (capacity == 0 || capacity > UINT64_MAX / sizeof(TYPE)) { \
+            return false; \
+        } \
         queue->data = NULL; \
-        queue->capacity = (CAPACITY); \
+        queue->capacity = capacity; \
         queue->begin = 0; \
         queue->end = 0; \
+        return true; \
+    } \
+    \
+    static inline void NAME##_create(NAME *queue) { \
+        NAME##_create_with_capacity(queue, (CAPACITY)); \
     } \
     \
     static inline void NAME##_destroy(NAME *queue) { \
