@@ -9,7 +9,6 @@
 #include "task_state.h"
 #include "task_resources.h"
 #include "api.h"
-#include "modules/user/integrity_module/integrity_result.h"
 
 struct task {
     uint64_t pid;
@@ -17,7 +16,7 @@ struct task {
     enum task_state state;
 
     struct elf_image image;
-    struct integrity_result integrity_result;
+    const char *trusted_name;
 
     void *stack;
     uint64_t stack_size;
@@ -32,7 +31,7 @@ struct task {
     int64_t exit_code;
 };
 
-bool task_create(struct task *this, uint64_t pid, const char* name, struct elf_image image, struct integrity_result integrity_result, file_handle stdout, file_handle stderr, const api *api, uint64_t args_num, const char **args);
+bool task_create(struct task *this, uint64_t pid, const char* name, struct elf_image image, const char *trusted_name, file_handle stdout, file_handle stderr, const api *api, uint64_t args_num, const char **args);
 void task_destroy(struct task *this);
 void task_save_state(struct task *this, void *interrupted_frame);
 void* task_prepare_restore(struct task *this);

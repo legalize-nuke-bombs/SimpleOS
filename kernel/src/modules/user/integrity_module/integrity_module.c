@@ -47,14 +47,11 @@ static void integrity_module_on_destroy() {
     signatures_destroy(&integrity_module.signatures);
 }
 
-struct integrity_result integrity_module_check(const void *content, const uint64_t content_size) {
+const char *integrity_module_check(const void *content, const uint64_t content_size) {
     uint512_t hash;
     crypto_blake2b((uint8_t*)&hash, sizeof(hash), content, content_size);
     const char** name = signatures_get_ptr(&integrity_module.signatures, &hash);
-    return (struct integrity_result){
-        .trusted = name,
-        .trusted_name = name ? *name : NULL,
-    };
+    return name != NULL ? *name : NULL;
 }
 
 static int32_t integrity_module_hex_char_to_val(const char c) {

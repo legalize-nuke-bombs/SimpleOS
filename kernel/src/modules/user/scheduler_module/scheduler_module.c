@@ -92,8 +92,8 @@ execute_status scheduler_module_register_task(const char *name, const void *data
     const uint64_t pid = scheduler_module.tasks_counter + 1;
     LOG(INFO, "Scheduler module is trying to register task name=%s pid=%llu...", name, pid);
 
-    const struct integrity_result integrity_result = integrity_module_check(data, size);
-    if ((scheduler_module.block_untrusted || block_untrusted) && !integrity_result.trusted) {
+    const char *trusted_name = integrity_module_check(data, size);
+    if ((scheduler_module.block_untrusted || block_untrusted) && trusted_name == NULL) {
         LOG(INFO, "Schedule module blocked untrusted task %s", name);
         result = execute_status_untrusted;
         goto done;
@@ -127,7 +127,7 @@ execute_status scheduler_module_register_task(const char *name, const void *data
     }
 
     struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
-    if (!task_create(task, pid, name, image, integrity_result, stdout, stderr, &scheduler_module.api, args_num, args)) {
+    if (!task_create(task, pid, name, image, trusted_name, stdout, stderr, &scheduler_module.api, args_num, args)) {
         LOG(WARN, "Scheduler module failed to create task %s: out of memory", name);
         tasks_remove(&scheduler_module.tasks, &pid);
         elf_image_destroy(&image);
@@ -135,7 +135,7 @@ execute_status scheduler_module_register_task(const char *name, const void *data
         goto done;
     }
 
-    LOG(INFO, "Scheduler module registered task name=%s pid=%llu trusted=%s", name, pid, integrity_result.trusted ? integrity_result.trusted_name : "untrusted");
+    LOG(INFO, "Scheduler module registered task name=%s pid=%llu trusted=%s", name, pid, trusted_name != NULL ? trusted_name : "untrusted");
     scheduler_module.tasks_counter++;
 
 done:
