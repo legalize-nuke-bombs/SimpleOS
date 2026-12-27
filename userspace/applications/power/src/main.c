@@ -34,7 +34,8 @@ int main(const int argc, char *argv[]) {
         return 1;
     }
 
-    printf("Resetting...\n");
+    const char *action = reset_type_code == BOOT_RESET_SHUTDOWN ? "Shutting down" : "Resetting";
+    printf("%s in %llu seconds\n", action, (unsigned long long)delay_s);
 
     const uint64_t ns_per_s = 1000000000ULL;
     const uint64_t delay_ns = (delay_s > UINT64_MAX / ns_per_s) ? UINT64_MAX : (delay_s * ns_per_s);
