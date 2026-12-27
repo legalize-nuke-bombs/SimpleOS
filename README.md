@@ -31,7 +31,7 @@ The deploy target builds the required targets and recreates `deploy/EFI/BOOT`. A
 * Secure random module (memory noise, jitter, rdrand, rdseed, fast key erasure, periodic reseed, etc.)
 * Integrity module (software signatures checker)
 * Config support
-* Clock module (UEFI RTC, timer-driven)
+* Clock module (UEFI-calibrated TSC)
 # Userspace
 ## Libс
 ### Libc

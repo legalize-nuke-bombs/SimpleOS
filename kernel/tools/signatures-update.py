@@ -7,7 +7,7 @@ OUTPUT_FILE = DATA_DIR / "signatures.ini"
 
 
 def main():
-    elf_files = sorted(DATA_DIR.glob("*.elf"))
+    elf_files = sorted(path for path in DATA_DIR.glob("*.elf") if path.name != "kernel.elf")
     lines = []
 
     for elf_path in elf_files:
