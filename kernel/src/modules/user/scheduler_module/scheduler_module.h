@@ -34,4 +34,4 @@ uint64_t scheduler_module_get_tasks_lifetime_count();
 api *scheduler_module_get_api();
 void scheduler_module_api_reset(api *table);
 
-task_execute_result scheduler_module_register_task(const char *name, const void *data, uint64_t size, file_handle stdout, file_handle stderr, bool block_untrusted, uint64_t args_num, const char **args);
+task_execute_result scheduler_module_register_task(const char *name, const void *data, uint64_t size, file_handle stdout, file_handle stderr, bool block_untrusted, uint64_t user_args_num, const char **user_args);

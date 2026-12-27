@@ -98,15 +98,15 @@ cleanup:
 
 
 int main(const int argc, char **argv) {
-    if (argc < 1 || argv[0] == NULL) {
-        fprintf(stderr, "usage: wallpaper <tab>\n");
+    if (argc < 2) {
+        fprintf(stderr, "usage: %s <tab>\n", argv[0]);
         return 1;
     }
 
     char *end = NULL;
-    const uint64_t tab = strtoull(argv[0], &end, 10);
-    if (end == argv[0] || *end != '\0') {
-        fprintf(stderr, "usage: wallpaper <tab>\n");
+    const uint64_t tab = strtoull(argv[1], &end, 10);
+    if (end == argv[1] || *end != '\0') {
+        fprintf(stderr, "invalid tab: %s\n", argv[1]);
         return 1;
     }
 
@@ -117,7 +117,7 @@ int main(const int argc, char **argv) {
     SDL_Surface *image = NULL;
 
     if (!state.api->display_book_tab(tab)) {
-        fprintf(stderr, "failed to book tab\n");
+        fprintf(stderr, "failed to book display tab %llu\n", (unsigned long long)tab);
         return 1;
     }
 

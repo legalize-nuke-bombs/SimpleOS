@@ -82,7 +82,7 @@ static void scheduler_module_on_destroy() {
 }
 
 
-task_execute_result scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const file_handle stdout, const file_handle stderr, const bool block_untrusted, const uint64_t args_num, const char **args) {
+task_execute_result scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const file_handle stdout, const file_handle stderr, const bool block_untrusted, const uint64_t user_args_num, const char **user_args) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     if (name == NULL) {
         name = "(null)";
@@ -130,7 +130,7 @@ task_execute_result scheduler_module_register_task(const char *name, const void 
     }
 
     struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
-    if (!task_create(task, pid, name, image, trusted_name, stdout, stderr, &scheduler_module.api, args_num, args)) {
+    if (!task_create(task, pid, name, image, trusted_name, stdout, stderr, &scheduler_module.api, user_args_num, user_args)) {
         LOG(WARN, "Scheduler module failed to create task %s: out of memory", name);
         tasks_remove(&scheduler_module.tasks, &pid);
         elf_image_destroy(&image);

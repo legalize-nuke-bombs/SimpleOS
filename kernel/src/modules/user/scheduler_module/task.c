@@ -16,7 +16,12 @@
 static bool task_create_resources(struct task_resources *resources, file_handle stdout, file_handle stderr);
 
 
-bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const char *trusted_name, const file_handle stdout, const file_handle stderr, const api *api, const uint64_t args_num, const char** args) {
+bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const char *trusted_name, const file_handle stdout, const file_handle stderr, const api *api, const uint64_t user_args_num, const char **user_args) {
+    if (user_args != NULL && user_args_num >= UINT64_MAX / sizeof(char *)) {
+        return false;
+    }
+    const uint64_t args_num = (user_args != NULL ? user_args_num : 0) + 1;
+
     void *stack = MALLOC(TASK_STACK_SIZE);
     char *copied_name = NULL;
     char **copied_args = NULL;
@@ -25,27 +30,30 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         return false;
     }
 
-    if (name != NULL) {
-        copied_name = strdup(name, heap_module_allocate);
-        if (copied_name == NULL) {
-            goto fail;
-        }
+    if (name == NULL) {
+        name = "(null)";
+    }
+    copied_name = strdup(name, heap_module_allocate);
+    if (copied_name == NULL) {
+        goto fail;
     }
 
-    if (args_num > 0 && args != NULL) {
-        copied_args = CALLOC(args_num * sizeof(char*));
-        if (copied_args == NULL) {
-            goto fail;
-        }
+    copied_args = CALLOC(args_num * sizeof(char *));
+    if (copied_args == NULL) {
+        goto fail;
+    }
+    copied_args[0] = strdup(copied_name, heap_module_allocate);
+    if (copied_args[0] == NULL) {
+        goto fail;
+    }
 
-        for (uint64_t i = 0; i < args_num; i++) {
-            if (args[i] == NULL) {
-                continue;
-            }
-            copied_args[i] = strdup(args[i], heap_module_allocate);
-            if (copied_args[i] == NULL) {
-                goto fail;
-            }
+    for (uint64_t i = 1; i < args_num; i++) {
+        if (user_args[i - 1] == NULL) {
+            continue;
+        }
+        copied_args[i] = strdup(user_args[i - 1], heap_module_allocate);
+        if (copied_args[i] == NULL) {
+            goto fail;
         }
     }
 
@@ -59,7 +67,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .magic = TASK_START_ARGS_MAGIC,
         .version = TASK_START_ARGS_VERSION,
         .api = api,
-        .args_num = copied_args != NULL ? args_num : 0,
+        .args_num = args_num,
         .args = (const char**)copied_args,
     };
     const uint64_t entry = (uint64_t)(image.memory + (image.entry - image.min_vaddr));
@@ -86,7 +94,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .frame = frame,
         .fpu_state = fpu_state,
         .resources = resources,
-        .args_num = copied_args != NULL ? args_num : 0,
+        .args_num = args_num,
         .args = copied_args,
     };
     return true;

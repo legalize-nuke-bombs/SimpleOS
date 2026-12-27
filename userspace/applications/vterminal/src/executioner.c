@@ -76,7 +76,7 @@ bool executioner_start(executioner *this, const char *command) {
         return false;
     }
 
-    const task_execute_result result = state.api->execute(argv[0], data, data_size, false, stdout_fd, stderr_fd, (uint64_t)argc, (const char *const *)argv);
+    const task_execute_result result = state.api->execute(argv[0], data, data_size, false, stdout_fd, stderr_fd, (uint64_t)(argc - 1), (const char **)(argv + 1));
     free(data);
     free(cmd_copy);
     if (!result.ok) {

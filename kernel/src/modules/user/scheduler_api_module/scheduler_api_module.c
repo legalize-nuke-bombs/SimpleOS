@@ -63,7 +63,7 @@ static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_
         cpu_hlt();
     }
 }
-static API task_execute_result scheduler_api_module_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_fd, const uint64_t stderr_fd, const uint64_t args_num, const char** args) {
+static API task_execute_result scheduler_api_module_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_fd, const uint64_t stderr_fd, const uint64_t user_args_num, const char** user_args) {
     struct task *parent = scheduler_module_current_task();
     if (parent == NULL) {
         return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stdout};
@@ -84,7 +84,7 @@ static API task_execute_result scheduler_api_module_execute(const char* name, co
             return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stderr};
         }
     }
-    return scheduler_module_register_task(name, script, script_size, stdout, stderr, block_untrusted, args_num, args);
+    return scheduler_module_register_task(name, script, script_size, stdout, stderr, block_untrusted, user_args_num, user_args);
 }
 static API bool scheduler_api_module_task_get_representation(const uint64_t pid, task_representation *representation) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();

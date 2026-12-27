@@ -45,11 +45,11 @@ static bool execute_line(char *line) {
         return true;
     }
 
-    char *args[MAX_ARGS];
-    uint64_t args_num = 0;
+    char *user_args[MAX_ARGS];
+    uint64_t user_args_num = 0;
     char *token = strtok_r(NULL, " \t\r", &save);
-    while (token != NULL && args_num < MAX_ARGS) {
-        args[args_num++] = token;
+    while (token != NULL && user_args_num < MAX_ARGS) {
+        user_args[user_args_num++] = token;
         token = strtok_r(NULL, " \t\r", &save);
     }
     if (token != NULL) {
@@ -62,7 +62,7 @@ static bool execute_line(char *line) {
         return false;
     }
 
-    const task_execute_result result = state.api->execute(path, data, data_size, false, FD_INVALID, FD_INVALID, args_num, (const char **)args);
+    const task_execute_result result = state.api->execute(path, data, data_size, false, FD_INVALID, FD_INVALID, user_args_num, (const char **)user_args);
     free(data);
     return result.ok;
 }

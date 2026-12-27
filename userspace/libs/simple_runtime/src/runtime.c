@@ -5,7 +5,7 @@
 struct state state;
 
 
-int main(int argc, char* args[]);
+int main(int argc, char *argv[]);
 _Noreturn void _exit(int code);
 
 

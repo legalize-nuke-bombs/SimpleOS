@@ -33,7 +33,7 @@ struct task {
     int64_t exit_code;
 };
 
-bool task_create(struct task *this, uint64_t pid, const char* name, struct elf_image image, const char *trusted_name, file_handle stdout, file_handle stderr, const api *api, uint64_t args_num, const char **args);
+bool task_create(struct task *this, uint64_t pid, const char* name, struct elf_image image, const char *trusted_name, file_handle stdout, file_handle stderr, const api *api, uint64_t user_args_num, const char **user_args);
 task_representation task_get_representation(const struct task *this);
 void task_destroy_full(struct task *this);
 void task_destroy_tombstone(struct task *this, struct task_tombstone *tombstone);

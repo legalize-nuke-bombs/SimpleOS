@@ -23,7 +23,7 @@ typedef struct {
     bool (*reset)(uint32_t reset_type) API;
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
-    task_execute_result (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t stderr_fd, uint64_t args_num, const char** args) API;
+    task_execute_result (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t stderr_fd, uint64_t user_args_num, const char** user_args) API;
     bool (*task_get_representation)(uint64_t pid, task_representation *representation) API;
     void (*tasks_count)(uint64_t *tasks_active_count, uint64_t *tasks_tombstones_count, uint64_t *tasks_lifetime_count) API;
     uint64_t (*tasks_list)(task_representation *representations, uint64_t len, bool include_tombstones) API;
