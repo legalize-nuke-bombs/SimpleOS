@@ -227,7 +227,7 @@ static void pic_module_handle_irq_1(const struct interruption_handler_args *args
     saction_invoke(&pic_module.on_keyboard_input, &context);
 }
 static void pic_module_handle_irq_7(const struct interruption_handler_args *args) {
-    LOG(INFO, "Pic module: spurious interrupt (irq7)");
+    // Removing this handler will cause panic on first irq7
 }
 
 
