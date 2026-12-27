@@ -24,6 +24,14 @@ void cpu_div0();
 
 void cpu_pause();
 
+struct cpu_cpuid_result {
+    uint32_t eax;
+    uint32_t ebx;
+    uint32_t ecx;
+    uint32_t edx;
+};
+struct cpu_cpuid_result cpu_cpuid(uint32_t leaf, uint32_t subleaf);
+
 #define CPU_FPU_STATE_SIZE 512
 // The buffer must be aligned to 16 bytes.
 void cpu_fpu_save(void *state);

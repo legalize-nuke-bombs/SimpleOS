@@ -66,6 +66,13 @@ void cpu_pause() {
 }
 
 
+struct cpu_cpuid_result cpu_cpuid(const uint32_t leaf, const uint32_t subleaf) {
+    struct cpu_cpuid_result result;
+    __asm__ volatile ("cpuid" : "=a"(result.eax), "=b"(result.ebx), "=c"(result.ecx), "=d"(result.edx) : "a"(leaf), "c"(subleaf));
+    return result;
+}
+
+
 void cpu_fpu_save(void *state) {
     if (state == NULL) return;
     __asm__ volatile("fxsave64 %0" : "=m"(*(uint8_t (*)[CPU_FPU_STATE_SIZE])state) : : "memory");

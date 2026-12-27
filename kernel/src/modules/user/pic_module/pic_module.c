@@ -8,6 +8,7 @@
 #include "modules/core/interruption_handler_module/interruption_handler_module.h"
 #include <shared/saction.h>
 #include "modules/core/logger_module/logger_module.h"
+#include "modules/user/config_module/config_module.h"
 
 // Legacy dual-8259 controllers use the separate x86 I/O-port address space.
 // Command ports accept controller commands; data ports carry initialization bytes and IRQ masks.
@@ -37,6 +38,9 @@
 
 
 #define PIT_INPUT_FREQUENCY 1193182U
+#define PIT_FREQUENCY_DEFAULT 100
+#define PIT_FREQUENCY_MIN 19
+#define PIT_FREQUENCY_MAX 10000
 #define PIT_COMMAND_PORT 0x43
 #define PIT_CHANNEL_0_DATA_PORT 0x40
 
@@ -51,13 +55,14 @@ static void pic_module_on_destroy();
 const struct user_module_vtable pic_module_vtable = {
     .base.name = "pic",
     .base.on_create = pic_module_on_create,
-    .base.on_destroy = pic_module_on_destroy
+    .base.on_destroy = pic_module_on_destroy,
+    MODULE_DEPS(&config_module)
 };
 struct pic_module {
     struct user_module base;
 
     bool keyboard_e0_active_prefix;
-    uint32_t pit_frequency;
+    uint64_t pit_tick_nanoseconds;
 
     struct saction on_timer;
     struct saction on_keyboard_input;
@@ -68,7 +73,7 @@ struct pic_module {
 
 static bool pic_module_set_irq_enabled(uint8_t irq, bool enabled); // IRQ numbers identify PIC input lines 0-15, not CPU interrupt vectors.
 static void pic_module_send_eoi(uint8_t irq); // Acknowledge an IRQ after its device has been serviced so the PIC can continue delivery.
-static bool pic_module_set_pit_frequency(uint32_t frequency);
+static bool pic_module_set_pit_frequency(uint64_t frequency);
 
 static void pic_module_setup_callbacks();
 static void pic_module_drop_callbacks();
@@ -99,7 +104,17 @@ static void pic_module_on_create() {
     cpu_outb(PIC_MASTER_DATA_PORT, 0xFF);
     cpu_outb(PIC_SLAVE_DATA_PORT, 0xFF);
 
-    pic_module_set_pit_frequency(1000);
+    uint64_t pit_frequency;
+    const setting_status status = config_module_get_u64("pit_frequency", PIT_FREQUENCY_DEFAULT, &pit_frequency);
+    if (status != setting_status_ok || pit_frequency < PIT_FREQUENCY_MIN || pit_frequency > PIT_FREQUENCY_MAX) {
+        pit_frequency = PIT_FREQUENCY_DEFAULT;
+        LOG(WARN, "PIC module invalid pit_frequency, fallback to %llu", pit_frequency);
+    }
+    if (!pic_module_set_pit_frequency(pit_frequency)) {
+        pit_frequency = PIT_FREQUENCY_DEFAULT;
+        pic_module_set_pit_frequency(pit_frequency);
+    }
+    LOG(INFO, "PIC module pit_frequency=%llu", pit_frequency);
 
     pic_module_setup_callbacks();
 
@@ -150,17 +165,17 @@ static void pic_module_send_eoi(const uint8_t irq) {
     cpu_outb(PIC_MASTER_COMMAND_PORT, PIC_EOI);
 }
 
-static bool pic_module_set_pit_frequency(const uint32_t frequency) {
+static bool pic_module_set_pit_frequency(const uint64_t frequency) {
     if (frequency == 0) {
         return false;
     }
 
-    const uint32_t divisor = (PIT_INPUT_FREQUENCY + frequency / 2) / frequency;
+    const uint64_t divisor = (PIT_INPUT_FREQUENCY + frequency / 2) / frequency;
     if (divisor == 0 || divisor > 0xFFFF) {
         return false;
     }
 
-    pic_module.pit_frequency = frequency;
+    pic_module.pit_tick_nanoseconds = (uint64_t)MATH_1B * divisor / PIT_INPUT_FREQUENCY;
 
     const uint8_t command = PIT_CHANNEL_0 | PIT_ACCESS_LOW_HIGH | PIT_MODE_PERIODIC;
     cpu_outb(PIT_COMMAND_PORT, command);
@@ -191,7 +206,7 @@ static void pic_module_drop_callbacks() {
 static void pic_module_handle_irq_0(const struct interruption_handler_args *args) {
     pic_module_send_eoi(0);
     struct pic_timer_callback_args context = {
-        .nanoseconds = MATH_1B * 1 / pic_module.pit_frequency,
+        .nanoseconds = pic_module.pit_tick_nanoseconds,
         .interrupted_frame = args->interrupted_frame,
         .next_frame = args->next_frame,
         .next_frame_is_initial = args->next_frame_is_initial,

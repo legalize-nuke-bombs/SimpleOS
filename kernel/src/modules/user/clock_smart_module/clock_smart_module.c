@@ -1,43 +1,49 @@
 #include "clock_smart_module.h"
 #include "modules/core/clock_dumb_module/clock_dumb_module.h"
-#include "modules/user/timer_module/timer_module.h"
 #include "modules/core/logger_module/logger_module.h"
+#include "modules/core/panic_module/panic_module.h"
 #include "core/engine.h"
 #include "core/engine_boot_context.h"
+#include <shared/cpu.h>
+#include <shared/limits.h>
+#include <shared/math.h>
+
+
+#define CPUID_TSC_RDTSCP (1U << 27)
+#define CPUID_INVARIANT_TSC (1U << 8)
+#define TSC_FREQUENCY_MIN ((uint64_t)1000000)
 
 
 static void clock_smart_module_on_create();
-static void clock_smart_module_on_destroy();
 const struct user_module_vtable clock_smart_module_vtable = {
     .base.name = "clock_smart",
-    .base.on_create = clock_smart_module_on_create,
-    .base.on_destroy = clock_smart_module_on_destroy,
-    MODULE_DEPS(&timer_module)
+    .base.on_create = clock_smart_module_on_create
 };
 struct clock_smart_module {
     struct user_module base;
     clock_time base_time;
-    uint64_t elapsed_nanoseconds;
+    uint64_t start_tsc;
+    uint64_t tsc_frequency;
 } clock_smart_module;
 
 
 static bool clock_smart_get_time(clock_time *output);
 static bool clock_smart_get_ns(uint64_t *output);
-static void clock_smart_handle_tick(void *listener, void *context);
+static uint64_t clock_smart_elapsed_nanoseconds();
+static bool clock_smart_tsc_is_supported();
 
 
 static void clock_smart_module_on_create() {
-    const boot_get_time get_time = engine_get_boot_context()->info->runtime.get_time;
+    const boot_info *info = engine_get_boot_context()->info;
+    const boot_get_time get_time = info->runtime.get_time;
     if (get_time == NULL) {
-        LOG(WARN, "Clock smart module firmware GetTime is unavailable");
-        return;
+        PANIC(clock_smart_module_vtable.base.name, "Firmware GetTime is unavailable");
     }
 
     boot_time firmware = {0};
     const uint64_t status = get_time(&firmware, NULL);
     if (status != 0) {
-        LOG(WARN, "Clock smart module firmware GetTime failed status=%llu", status);
-        return;
+        PANIC(clock_smart_module_vtable.base.name, "Firmware GetTime failed status=%llu", (unsigned long long)status);
     }
 
     const clock_time base_time = {
@@ -52,39 +58,57 @@ static void clock_smart_module_on_create() {
         .daylight = firmware.daylight,
     };
     if (!clock_time_is_valid(&base_time)) {
-        LOG(WARN, "Clock smart module firmware returned invalid calendar time");
-        return;
+        PANIC(clock_smart_module_vtable.base.name, "Firmware returned invalid calendar time");
+    }
+    if (!clock_smart_tsc_is_supported()) {
+        PANIC(clock_smart_module_vtable.base.name, "Invariant TSC with RDTSCP is required");
     }
 
-    clock_smart_module.base_time = base_time;
-    clock_smart_module.elapsed_nanoseconds = 0;
-    if (!timer_module_subscribe(&clock_smart_module, clock_smart_handle_tick)) {
-        LOG(WARN, "Clock smart module failed to subscribe to timer");
-        return;
+    const uint64_t tsc_frequency = info->tsc_frequency;
+    if (tsc_frequency < TSC_FREQUENCY_MIN || tsc_frequency > UINT64_MAX / (uint64_t)MATH_1B) {
+        PANIC(clock_smart_module_vtable.base.name, "Firmware supplied invalid TSC frequency=%llu", (unsigned long long)tsc_frequency);
     }
+
+    uint64_t start_tsc;
+    cpu_rdtscp(&start_tsc, NULL);
+
+    clock_smart_module.base_time = base_time;
+    clock_smart_module.start_tsc = start_tsc;
+    clock_smart_module.tsc_frequency = tsc_frequency;
     clock_dumb_set_executioner((clock_executioner){
         .get_time = clock_smart_get_time,
         .get_ns = clock_smart_get_ns,
     });
-    LOG(INFO, "Clock smart module calendar clock initialized");
-}
-static void clock_smart_module_on_destroy() {
-    timer_module_unsubscribe(&clock_smart_module);
+    LOG(INFO, "Clock smart module initialized with TSC frequency=%llu Hz", clock_smart_module.tsc_frequency);
 }
 
 
 static bool clock_smart_get_time(clock_time *output) {
     *output = clock_smart_module.base_time;
-    clock_time_add_nanoseconds(output, clock_smart_module.elapsed_nanoseconds);
+    clock_time_add_nanoseconds(output, clock_smart_elapsed_nanoseconds());
     return true;
 }
 static bool clock_smart_get_ns(uint64_t *output) {
-    *output = clock_smart_module.elapsed_nanoseconds;
+    *output = clock_smart_elapsed_nanoseconds();
     return true;
 }
 
 
-static void clock_smart_handle_tick(void *listener, void *context) {
-    const struct timer_callback_args *args = context;
-    clock_smart_module.elapsed_nanoseconds += args->nanoseconds;
+static uint64_t clock_smart_elapsed_nanoseconds() {
+    uint64_t now;
+    cpu_rdtscp(&now, NULL);
+    const uint64_t cycles = now - clock_smart_module.start_tsc;
+    const uint64_t seconds = cycles / clock_smart_module.tsc_frequency;
+    const uint64_t remaining_cycles = cycles % clock_smart_module.tsc_frequency;
+    return seconds * (uint64_t)MATH_1B + remaining_cycles * (uint64_t)MATH_1B / clock_smart_module.tsc_frequency;
+}
+static bool clock_smart_tsc_is_supported() {
+    const uint32_t max_extended_leaf = cpu_cpuid(0x80000000, 0).eax;
+    if (max_extended_leaf < 0x80000007) {
+        return false;
+    }
+
+    const struct cpu_cpuid_result features = cpu_cpuid(0x80000001, 0);
+    const struct cpu_cpuid_result power = cpu_cpuid(0x80000007, 0);
+    return (features.edx & CPUID_TSC_RDTSCP) != 0 && (power.edx & CPUID_INVARIANT_TSC) != 0;
 }

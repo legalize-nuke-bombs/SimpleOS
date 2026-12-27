@@ -7,7 +7,7 @@
 #include "boot_runtime.h"
 
 #define BOOT_INFO_MAGIC 0x53494D504C454F53ULL
-#define BOOT_INFO_VERSION 3
+#define BOOT_INFO_VERSION 4
 
 typedef struct {
     uint64_t magic;
@@ -16,4 +16,5 @@ typedef struct {
     boot_initramfs initramfs;
     boot_memory_map memory_map;
     boot_runtime runtime;
+    uint64_t tsc_frequency;
 } boot_info;
