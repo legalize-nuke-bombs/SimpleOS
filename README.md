@@ -29,7 +29,7 @@ Ported with picolibc. Located [here](userspace/libs/picolibc).
 Located [here](userspace/libs/SDL3).
 ## Applications
 ### Initd
-A simple daemon designed to launch a list of startup processes. Located [here](userspace/applications/initd).
+A simple daemon that reads A:/initd.conf and launches one executable per line with the specified arguments. Located [here](userspace/applications/initd).
 ### Window manager
 Launches the graphical user interface in the specified virtual terminal. Located [here](userspace/applications/window_manager).
 ### Vterminal

@@ -5,17 +5,77 @@
 #include <simple_runtime.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
-static bool read_file(const char* path, char** out_data, uint64_t* out_size) {
+#define CONFIG_PATH "A:/initd.conf"
+#define MAX_ARGS 64
+
+static bool execute_config(char *config);
+static bool execute_line(char *line);
+static bool read_file(const char *path, char **out_data, uint64_t *out_size);
+
+int main() {
+    char *config;
+    if (!read_file(CONFIG_PATH, &config, NULL)) {
+        return 1;
+    }
+
+    const bool result = execute_config(config);
+    free(config);
+    return result ? 0 : 1;
+}
+
+static bool execute_config(char *config) {
+    bool result = true;
+    char *save = NULL;
+    char *line = strtok_r(config, "\n", &save);
+    while (line != NULL) {
+        if (!execute_line(line)) {
+            result = false;
+        }
+        line = strtok_r(NULL, "\n", &save);
+    }
+    return result;
+}
+
+static bool execute_line(char *line) {
+    char *save = NULL;
+    char *path = strtok_r(line, " \t\r", &save);
+    if (path == NULL) {
+        return true;
+    }
+
+    char *args[MAX_ARGS];
+    uint64_t args_num = 0;
+    char *token = strtok_r(NULL, " \t\r", &save);
+    while (token != NULL && args_num < MAX_ARGS) {
+        args[args_num++] = token;
+        token = strtok_r(NULL, " \t\r", &save);
+    }
+    if (token != NULL) {
+        return false;
+    }
+
+    char *data;
+    uint64_t data_size;
+    if (!read_file(path, &data, &data_size)) {
+        return false;
+    }
+
+    const task_execute_result result = state.api->execute(path, data, data_size, false, FD_INVALID, FD_INVALID, args_num, (const char **)args);
+    free(data);
+    return result.ok;
+}
+
+static bool read_file(const char *path, char **out_data, uint64_t *out_size) {
     if (!path || !out_data) {
         return false;
     }
 
-    FILE* f = fopen(path, "rb");
+    FILE *f = fopen(path, "rb");
     if (f == NULL) {
         return false;
     }
-
     if (fseek(f, 0, SEEK_END) != 0) {
         fclose(f);
         return false;
@@ -28,7 +88,7 @@ static bool read_file(const char* path, char** out_data, uint64_t* out_size) {
     }
     rewind(f);
 
-    char* buffer = malloc((uint64_t)size + 1);
+    char *buffer = malloc((uint64_t)size + 1);
     if (!buffer) {
         fclose(f);
         return false;
@@ -48,40 +108,4 @@ static bool read_file(const char* path, char** out_data, uint64_t* out_size) {
         *out_size = (uint64_t)size;
     }
     return true;
-}
-
-
-int main() {
-    char* window_manager;
-    uint64_t window_manager_size;
-    if (!read_file("A:/window_manager.elf", &window_manager, &window_manager_size)) {
-        return 1;
-    }
-
-    char* vterminal;
-    uint64_t vterminal_size;
-    if (!read_file("A:/vterminal.elf", &vterminal, &vterminal_size)) {
-        free(window_manager);
-        return 1;
-    }
-
-    char arg[32];
-    char* args[1];
-    args[0] = arg;
-
-    snprintf(args[0], sizeof(arg), "%llu", (unsigned long long)DISPLAY_MODULE_USER_PRIMARY_TAB);
-    state.api->execute("window_manager", window_manager, window_manager_size, false, FD_INVALID, FD_INVALID, 1, args);
-
-    for (uint64_t i = 0; i < DISPLAY_MODULE_TABS_NUM; i++) {
-        if (i == DISPLAY_MODULE_USER_PRIMARY_TAB || i == DISPLAY_MODULE_KERNEL_TAB) {
-            continue;
-        }
-        snprintf(args[0], sizeof(arg), "%llu", (unsigned long long)i);
-        state.api->execute("vterminal", vterminal, vterminal_size, false, FD_INVALID, FD_INVALID, 1, args);
-    }
-
-    free(window_manager);
-    free(vterminal);
-
-    return 0;
 }
