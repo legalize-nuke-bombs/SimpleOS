@@ -11,7 +11,7 @@
 #include <shared/elf/elf.h>
 #include "modules/keyboard.h"
 #include "modules/power.h"
-#include "modules/tsc.h"
+#include "scripts/common/tsc_calibration.h"
 #include "scripts/common/boot_services_quitter.h"
 #include "scripts/common/framebuffer_loader.h"
 #include "scripts/common/kernel_loader.h"
@@ -38,7 +38,7 @@ void engine_create(const efi_context *efi_context) {
     keyboard_create(efi_context);
     disk_create(efi_context);
     power_create(efi_context);
-    engine.boot_info.tsc_frequency = tsc_measure_frequency(efi_context);
+    engine.boot_info.tsc_frequency = tsc_calibration_measure(efi_context);
 }
 
 

@@ -68,15 +68,19 @@ void DG_DrawFrame() {
     const uint32_t dst_h = state.api->graphics_height();
     const uint32_t pitch = state.api->graphics_pitch();
 
+    const uint64_t x_step = ((uint64_t)DOOMGENERIC_RESX << 32) / dst_w;
+    const uint64_t y_step = ((uint64_t)DOOMGENERIC_RESY << 32) / dst_h;
+    uint64_t src_y = 0;
     for (uint32_t y = 0; y < dst_h; y++) {
-        const uint32_t src_y = (y * DOOMGENERIC_RESY) / dst_h;
-        const uint32_t* src_row = DG_ScreenBuffer + src_y * DOOMGENERIC_RESX;
+        const uint32_t* src_row = DG_ScreenBuffer + (src_y >> 32) * DOOMGENERIC_RESX;
         uint32_t* dst_row = bb + y * pitch;
+        uint64_t src_x = 0;
 
         for (uint32_t x = 0; x < dst_w; x++) {
-            const uint32_t src_x = (x * DOOMGENERIC_RESX) / dst_w;
-            dst_row[x] = src_row[src_x];
+            dst_row[x] = src_row[src_x >> 32];
+            src_x += x_step;
         }
+        src_y += y_step;
     }
 
     state.api->graphics_put_pixels(tab, bb);
