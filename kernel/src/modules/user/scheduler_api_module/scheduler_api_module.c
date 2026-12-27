@@ -7,7 +7,7 @@
 #include "modules/core/graphics_module/graphics_module.h"
 #include "modules/user/random_module/random_module.h"
 #include <shared/cpu.h>
-
+#include "core/engine.h"
 #include "modules/core/clock_dumb_module/clock_dumb_module.h"
 #include "modules/core/interruption_handler_module/interruption_code.h"
 #include "modules/core/interruption_handler_module/interruption_handler_module.h"
@@ -46,6 +46,9 @@ static API void scheduler_api_module_os_name(const char **name, const char **ver
     if (version) {
         *version = VERSION_STR;
     }
+}
+static API bool scheduler_api_module_reset(const uint32_t reset_type) {
+    return engine_mark_stop(reset_type);
 }
 
 static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_t code) {
@@ -320,12 +323,21 @@ static API void scheduler_api_module_clock_get_time(clock_time *time) {
     clock_dumb_get_time(time);
     cpu_interrupts_restore(interrupt_flags);
 }
+static API void scheduler_api_module_clock_get_ns(uint64_t *ns) {
+    if (ns == NULL) {
+        return;
+    }
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    clock_dumb_get_ns(ns);
+    cpu_interrupts_restore(interrupt_flags);
+}
 
 
 static void scheduler_api_module_set_functions() {
     api *table = scheduler_module_get_api();
     scheduler_module_api_reset(table);
     table->os_name = scheduler_api_module_os_name;
+    table->reset = scheduler_api_module_reset;
     table->exit = scheduler_api_module_exit;
     table->execute = scheduler_api_module_execute;
     table->task_get_representation = scheduler_api_module_task_get_representation;
@@ -354,4 +366,5 @@ static void scheduler_api_module_set_functions() {
     table->interruptions_count = scheduler_api_module_interruptions_count;
     table->random_next = scheduler_api_module_random_next;
     table->clock_get_time = scheduler_api_module_clock_get_time;
+    table->clock_get_ns = scheduler_api_module_clock_get_ns;
 }

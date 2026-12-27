@@ -69,9 +69,13 @@ struct engine_boot_context* engine_get_boot_context() {
 bool engine_is_running() {
     return engine.running;
 }
-void engine_mark_stop(const uint32_t reset_type) {
+bool engine_mark_stop(const uint32_t reset_type) {
+    if (reset_type != BOOT_RESET_COLD && reset_type != BOOT_RESET_SHUTDOWN && reset_type != BOOT_RESET_WARM) {
+        return false;
+    }
     engine.reset_type = reset_type;
     engine.running = false;
+    return true;
 }
 
 

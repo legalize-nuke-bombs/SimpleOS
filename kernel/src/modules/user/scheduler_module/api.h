@@ -7,6 +7,7 @@
 #include "task_representation.h"
 #include "../../core/clock_dumb_module/clock_time.h"
 #include "events/event.h"
+#include "../../loader/src/boot_info/boot_runtime.h"
 
 #define API __attribute__((sysv_abi))
 
@@ -19,6 +20,7 @@
 
 typedef struct {
     void (*os_name)(const char **name, const char **version) API;
+    bool (*reset)(uint32_t reset_type) API;
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
     task_execute_result (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t stderr_fd, uint64_t args_num, const char** args) API;
@@ -54,4 +56,5 @@ typedef struct {
     void (*random_next)(uint64_t size, void *output) API;
 
     void (*clock_get_time)(clock_time *time) API;
+    void (*clock_get_ns)(uint64_t *ns) API;
 } api;

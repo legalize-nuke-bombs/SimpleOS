@@ -22,6 +22,7 @@ struct clock_smart_module {
 
 
 static bool clock_smart_get_time(clock_time *output);
+static bool clock_smart_get_ns(uint64_t *output);
 static void clock_smart_handle_tick(void *listener, void *context);
 
 
@@ -61,7 +62,10 @@ static void clock_smart_module_on_create() {
         LOG(WARN, "Clock smart module failed to subscribe to timer");
         return;
     }
-    clock_dumb_set_executioner(clock_smart_get_time);
+    clock_dumb_set_executioner((clock_executioner){
+        .get_time = clock_smart_get_time,
+        .get_ns = clock_smart_get_ns,
+    });
     LOG(INFO, "Clock smart module calendar clock initialized");
 }
 static void clock_smart_module_on_destroy() {
@@ -74,6 +78,12 @@ static bool clock_smart_get_time(clock_time *output) {
     clock_time_add_nanoseconds(output, clock_smart_module.elapsed_nanoseconds);
     return true;
 }
+static bool clock_smart_get_ns(uint64_t *output) {
+    *output = clock_smart_module.elapsed_nanoseconds;
+    return true;
+}
+
+
 static void clock_smart_handle_tick(void *listener, void *context) {
     const struct timer_callback_args *args = context;
     clock_smart_module.elapsed_nanoseconds += args->nanoseconds;

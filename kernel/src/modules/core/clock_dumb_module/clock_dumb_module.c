@@ -1,8 +1,6 @@
 #include "clock_dumb_module.h"
 #include "modules/core/panic_module/panic_module.h"
-
-
-static bool clock_dumb_unavailable(clock_time *output);
+#include <shared/memory.h>
 
 
 const struct core_module_vtable clock_dumb_module_vtable = {
@@ -11,25 +9,44 @@ const struct core_module_vtable clock_dumb_module_vtable = {
 struct clock_dumb_module {
     struct core_module base;
     clock_executioner executioner;
-} clock_dumb_module = {
-    .executioner = clock_dumb_unavailable
-};
-
+} clock_dumb_module;
 
 bool clock_dumb_get_time(clock_time *output) {
-    if (output == NULL || clock_dumb_module.executioner == NULL) {
+    if (output == NULL) {
         return false;
     }
-    return clock_dumb_module.executioner(output);
-}
-void clock_dumb_set_executioner(const clock_executioner executioner) {
-    if (executioner == NULL || clock_dumb_module.executioner != clock_dumb_unavailable) {
-        PANIC(clock_dumb_module_vtable.base.name, "Executioner is already set");
+    if (clock_dumb_module.executioner.get_time == NULL || !clock_dumb_module.executioner.get_time(output)) {
+        memset(output, 0, sizeof(*output));
+        return false;
     }
-    clock_dumb_module.executioner = executioner;
+    return true;
+}
+bool clock_dumb_get_ns(uint64_t *output) {
+    if (output == NULL) {
+        return false;
+    }
+    if (clock_dumb_module.executioner.get_ns == NULL || !clock_dumb_module.executioner.get_ns(output)) {
+        *output = 0;
+        return false;
+    }
+    return true;
 }
 
 
-static bool clock_dumb_unavailable(clock_time *output) {
-    return false;
+void clock_dumb_set_executioner(const clock_executioner executioner) {
+    if (executioner.get_time == NULL) {
+        PANIC(clock_dumb_module_vtable.base.name, "Passed NULL get_time executioner");
+    }
+    if (executioner.get_ns == NULL) {
+        PANIC(clock_dumb_module_vtable.base.name, "Passed NULL get_ns executioner");
+    }
+
+    if (clock_dumb_module.executioner.get_time != NULL) {
+        PANIC(clock_dumb_module_vtable.base.name, "get_time executioner is already set");
+    }
+    if (clock_dumb_module.executioner.get_ns != NULL) {
+        PANIC(clock_dumb_module_vtable.base.name, "get_ns executioner is already set");
+    }
+
+    clock_dumb_module.executioner = executioner;
 }
