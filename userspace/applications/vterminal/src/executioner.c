@@ -1,17 +1,16 @@
 #include "executioner.h"
 #include <simple_runtime.h>
-#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #define MAX_ARGS 64
+#define PIPE_MAX_SIZE (4 * 1024)
 
 static int executioner_parse_args(char *cmd, char **argv, int max_args);
 static bool executioner_read_file(const char *path, char **out_data, uint64_t *out_size);
 static void executioner_print_task_execute_error(const executioner *this, task_execute_error error);
-static void executioner_close_fd(int *fd);
+static void executioner_close_fd(uint64_t *fd);
 
 void executioner_create(executioner *this, printer *printer) {
     this->printer = printer;
@@ -53,28 +52,36 @@ bool executioner_start(executioner *this, const char *command) {
         return false;
     }
 
-    const int stdout_fd = open("B:/tmp", O_RDWR | O_CREAT | O_EXCL);
-    if (stdout_fd < 0) {
+    const file_mode pipe_mode = {
+        .access = file_access_read_write,
+        .existence = file_must_be_new,
+        .handle = {
+            .has_max_size = true,
+            .max_size = PIPE_MAX_SIZE,
+        },
+    };
+    const uint64_t stdout_fd = state.api->file_open("B:/tmp", pipe_mode);
+    if (stdout_fd == FD_INVALID) {
         printer_println(this->printer, "Failed to open the stdout pipe");
         free(data);
         free(cmd_copy);
         return false;
     }
-    const int stderr_fd = open("B:/tmp", O_RDWR | O_CREAT | O_EXCL);
-    if (stderr_fd < 0) {
-        close(stdout_fd);
+    const uint64_t stderr_fd = state.api->file_open("B:/tmp", pipe_mode);
+    if (stderr_fd == FD_INVALID) {
+        state.api->file_close(stdout_fd);
         printer_println(this->printer, "Failed to open the stderr pipe");
         free(data);
         free(cmd_copy);
         return false;
     }
 
-    const task_execute_result result = state.api->execute(argv[0], data, data_size, false, (uint64_t)stdout_fd, (uint64_t)stderr_fd, (uint64_t)argc, (const char *const *)argv);
+    const task_execute_result result = state.api->execute(argv[0], data, data_size, false, stdout_fd, stderr_fd, (uint64_t)argc, (const char *const *)argv);
     free(data);
     free(cmd_copy);
     if (!result.ok) {
-        close(stderr_fd);
-        close(stdout_fd);
+        state.api->file_close(stderr_fd);
+        state.api->file_close(stdout_fd);
         executioner_print_task_execute_error(this, result.error);
         return false;
     }
@@ -113,9 +120,9 @@ int64_t executioner_read(const executioner *this, const executioner_stream strea
 
     switch (stream) {
         case executioner_stream_stdout:
-            return read(this->stdout_fd, buffer, size);
+            return state.api->file_read(this->stdout_fd, size, buffer);
         case executioner_stream_stderr:
-            return read(this->stderr_fd, buffer, size);
+            return state.api->file_read(this->stderr_fd, size, buffer);
     }
     return -1;
 }
@@ -194,9 +201,9 @@ static void executioner_print_task_execute_error(const executioner *this, const 
     }
 }
 
-static void executioner_close_fd(int *fd) {
+static void executioner_close_fd(uint64_t *fd) {
     if (*fd != FD_INVALID) {
-        close(*fd);
+        state.api->file_close(*fd);
         *fd = FD_INVALID;
     }
 }

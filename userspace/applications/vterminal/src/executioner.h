@@ -9,8 +9,8 @@ typedef enum {
 
 typedef struct {
     printer *printer;
-    int stdout_fd;
-    int stderr_fd;
+    uint64_t stdout_fd;
+    uint64_t stderr_fd;
     uint64_t pid;
 } executioner;
 

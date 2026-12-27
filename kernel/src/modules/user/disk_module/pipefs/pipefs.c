@@ -19,7 +19,7 @@ typedef struct {
 
 
 static file* pipefs_file_open(filesystem *base, const char *path, const file_mode mode) {
-    if (mode.access != file_access_read_write || mode.existence == file_must_exist) {
+    if (mode.access != file_access_read_write || mode.existence == file_must_exist || !mode.handle.has_max_size) {
         return NULL;
     }
 
@@ -27,7 +27,7 @@ static file* pipefs_file_open(filesystem *base, const char *path, const file_mod
     if (f == NULL) {
         return NULL;
     }
-    const uint64_t max_size = mode.handle.has_max_size ? mode.handle.max_size : PIPE_DEFAULT_MAX_SIZE;
+    const uint64_t max_size = mode.handle.max_size;
     const uint64_t record_size = mode.handle.has_record_size ? mode.handle.record_size : 0;
     if ((record_size != 0 && (record_size > max_size || max_size % record_size != 0)) || !pipe_buffer_create_with_capacity(&f->buffer, max_size)) {
         FREE(f);
