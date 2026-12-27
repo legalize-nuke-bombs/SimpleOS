@@ -26,7 +26,7 @@ void engine_create(struct engine_boot_context *context) {
     engine.name = "engine";
     engine.boot_context = context;
     engine.reset_type = BOOT_RESET_SHUTDOWN;
-    LOG(INFO, "SimpleOS kernel %s is creating...", VERSION_STR);
+    LOG(INFO, "%s kernel %s is creating...", NAME, VERSION_STR);
     cpu_cli();
     module_manager_create();
 }
