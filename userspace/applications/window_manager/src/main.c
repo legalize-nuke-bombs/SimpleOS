@@ -68,7 +68,7 @@ int main(const int argc, char** argv) {
             }
             switch (e.type) {
                 case event_type_key: {
-                    if (e.key.code == KEY_Q) {
+                    if (e.key.code == PIC_KEY_Q) {
                         running = false;
                     }
                     break;

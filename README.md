@@ -55,3 +55,5 @@ A ported lua interpreter. Located [here](userspace/applications/lua).
 Simple application for printing files. Located [here](userspace/applications/cat).
 ### Power
 Simple application for powering off / rebooting the PC. Located [here](userspace/applications/power).
+### Doom
+Doom, ported with the doomgeneric project. Located [here](userspace/applications/doom).

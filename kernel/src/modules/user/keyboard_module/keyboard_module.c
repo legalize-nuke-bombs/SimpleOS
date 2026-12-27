@@ -53,11 +53,11 @@ static void keyboard_module_handle_pic_input(void *listener, void *context) {
     const bool repeat = cnt->down && keyboard_module.is_key_pressed[cnt->code];
     keyboard_module.is_key_pressed[cnt->code] = cnt->down;
 
-    if (cnt->down && !repeat && cnt->code == KEY_CAPSLOCK) {
+    if (cnt->down && !repeat && cnt->code == PIC_KEY_CAPSLOCK) {
         keyboard_module.caps_lock = !keyboard_module.caps_lock;
     }
 
-    const bool shift = keyboard_module.is_key_pressed[KEY_LSHIFT] | keyboard_module.is_key_pressed[KEY_RSHIFT];
+    const bool shift = keyboard_module.is_key_pressed[PIC_KEY_LSHIFT] | keyboard_module.is_key_pressed[PIC_KEY_RSHIFT];
     char key = shift ? keymap_shifted[cnt->code] : keymap_common[cnt->code];
     if (keyboard_module.caps_lock) {
         if (key >= 'a' && key <= 'z') key -= 32;

@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <stdint.h>
 #include <unistd.h>
+#include <sys/types.h>
 
 
 static uint64_t file_from_posix_fd(const int fd) {
@@ -183,5 +184,12 @@ int unlink(const char *__path) {
 }
 int rename(const char *old_path, const char *new_path) {
     errno = ENOSYS;
+    return -1;
+}
+
+
+
+int mkdir(const char* path, mode_t mode) {
+    errno = EROFS;
     return -1;
 }

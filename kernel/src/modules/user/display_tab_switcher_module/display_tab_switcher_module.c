@@ -33,33 +33,33 @@ static void display_tab_switcher_module_on_destroy() {
 
 static void display_tab_switcher_handle_key_pressed(void *listener, void *context) {
     struct keyboard_key_pressed_callback_args *cnt = context;
-    if (cnt->repeat || !keyboard_module_is_key_pressed(KEY_LCTRL) || !keyboard_module_is_key_pressed(KEY_LALT)) {
+    if (cnt->repeat || !keyboard_module_is_key_pressed(PIC_KEY_LCTRL) || !keyboard_module_is_key_pressed(PIC_KEY_LALT)) {
         return;
     }
     uint16_t tab;
     switch (cnt->code) {
-        case KEY_F1:
+        case PIC_KEY_F1:
             tab = 0;
             break;
-        case KEY_F2:
+        case PIC_KEY_F2:
             tab = 1;
             break;
-        case KEY_F3:
+        case PIC_KEY_F3:
             tab = 2;
             break;
-        case KEY_F4:
+        case PIC_KEY_F4:
             tab = 3;
             break;
-        case KEY_F5:
+        case PIC_KEY_F5:
             tab = 4;
             break;
-        case KEY_F6:
+        case PIC_KEY_F6:
             tab = 5;
             break;
-        case KEY_F7:
+        case PIC_KEY_F7:
             tab = 6;
             break;
-        case KEY_F8:
+        case PIC_KEY_F8:
             tab = 7;
             break;
         default:
