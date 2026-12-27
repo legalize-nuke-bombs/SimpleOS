@@ -82,11 +82,8 @@ static int64_t pipefs_file_write(filesystem *base, file *bf, const uint64_t size
     }
 
     const uint64_t available = capacity - pipe_buffer_count(&f->buffer);
-    uint64_t discard = size > available ? size - available : 0;
-    while (discard > 0) {
-        pipe_buffer_pop_front(&f->buffer);
-        discard--;
-    }
+    const uint64_t discard = size > available ? size - available : 0;
+    pipe_buffer_discard_front(&f->buffer, discard);
     pipe_buffer_write(&f->buffer, size, buffer);
     return (int64_t)size;
 }

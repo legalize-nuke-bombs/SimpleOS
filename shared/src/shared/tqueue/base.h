@@ -57,6 +57,13 @@
         } \
     } \
     \
+    static inline uint64_t NAME##_discard_front(NAME *queue, const uint64_t size) { \
+        const uint64_t count = NAME##_count(queue); \
+        const uint64_t result = size < count ? size : count; \
+        queue->begin += result; \
+        return result; \
+    } \
+    \
     static inline void NAME##_pop_back(NAME *queue) { \
         if (!NAME##_empty(queue)) { \
             queue->end--; \
