@@ -9,6 +9,8 @@
 #include <shared/cpu.h>
 
 #include "modules/core/clock_dumb_module/clock_dumb_module.h"
+#include "modules/core/interruption_handler_module/interruption_code.h"
+#include "modules/core/interruption_handler_module/interruption_handler_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include "modules/user/memory_module/memory_module.h"
 
@@ -290,8 +292,23 @@ static API void scheduler_api_module_memory_get_stats(uint64_t *used, uint64_t *
 }
 
 
+
+static API void scheduler_api_module_interruptions_count(uint64_t *calls_count_arr) {
+    if (calls_count_arr == NULL) {
+        return;
+    }
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    for (uint64_t i = 0; i < INTERRUPTION_CODES_NUM; i++) {
+        calls_count_arr[i] = interruption_handler_module_calls_count(i);
+    }
+    cpu_interrupts_restore(interrupt_flags);
+}
+
+
 static API void scheduler_api_module_random_next(const uint64_t size, void *output) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
     random_module_next(output, size);
+    cpu_interrupts_restore(interrupt_flags);
 }
 
 
@@ -334,6 +351,7 @@ static void scheduler_api_module_set_functions() {
     table->memory_allocate_pages = scheduler_api_module_memory_allocate_pages;
     table->memory_free_pages = scheduler_api_module_memory_free_pages;
     table->memory_get_stats = scheduler_api_module_memory_get_stats;
+    table->interruptions_count = scheduler_api_module_interruptions_count;
     table->random_next = scheduler_api_module_random_next;
     table->clock_get_time = scheduler_api_module_clock_get_time;
 }

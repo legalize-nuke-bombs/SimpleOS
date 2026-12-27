@@ -49,6 +49,8 @@ typedef struct {
     bool (*memory_free_pages)(void *ptr) API;
     void (*memory_get_stats)(uint64_t *used, uint64_t *total) API;
 
+    void (*interruptions_count)(uint64_t *calls_count_arr) API;
+
     void (*random_next)(uint64_t size, void *output) API;
 
     void (*clock_get_time)(clock_time *time) API;

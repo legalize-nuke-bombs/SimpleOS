@@ -69,6 +69,16 @@ int main() {
         printf("\n");
     }
 
+    printf("Interruptions calls count\n");
+    uint64_t interruptions_calls_count[256];
+    state.api->interruptions_count(interruptions_calls_count);
+    for (uint64_t i = 0; i + 8 <= sizeof(interruptions_calls_count) / sizeof(interruptions_calls_count[0]); i += 8) {
+        for (uint64_t j = 0; j < 8; j++) {
+            printf("%llu ", (unsigned long long)interruptions_calls_count[i + j]);
+        }
+        printf("\n");
+    }
+
 done:
     if (tasks != NULL) {
         free(tasks);
