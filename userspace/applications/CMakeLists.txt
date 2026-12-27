@@ -1,0 +1,7 @@
+add_subdirectory(hello_world)
+add_subdirectory(sysinfo)
+add_subdirectory(vterminal)
+add_subdirectory(window_manager)
+add_subdirectory(initd)
+add_subdirectory(lua)
+add_subdirectory(cat)

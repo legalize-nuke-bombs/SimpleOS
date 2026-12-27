@@ -1,0 +1,7 @@
+function(simpleos_add_lua_application name)
+    set(LUA_APPLICATION_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/${name}.lua")
+    if(NOT EXISTS "${LUA_APPLICATION_SOURCE}")
+        message(FATAL_ERROR "Lua application ${name} has no src/${name}.lua")
+    endif()
+    install(FILES "${LUA_APPLICATION_SOURCE}" DESTINATION ".")
+endfunction()

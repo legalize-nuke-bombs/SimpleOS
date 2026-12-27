@@ -6,6 +6,17 @@ A simple amd64 operating system created for educational purposes.
 
 ![](docs/2.png)
 
+# Build
+Requires CMake 4.0, Ninja and LLVM. Debug and Release use `cmake-build-debug` and `cmake-build-release` respectively.
+
+```sh
+cmake --preset debug
+ninja -C cmake-build-debug
+ninja -C cmake-build-debug deploy
+```
+
+The deploy target builds the required targets and recreates `deploy/EFI/BOOT`. Application data is copied directly from each `data/` directory on every deploy, including files added after CMake configuration.
+
 # Loader
 ## Features
 * Simple initramfs builder
@@ -40,4 +51,6 @@ Simple stdout / stderr test application. Located [here](userspace/applications/h
 Simple cli application for getting system info. Located [here](userspace/applications/sysinfo).
 ### Lua
 A ported lua interpreter. Located [here](userspace/applications/lua).
+### Cat
+Simple Lua application for printing files. Located [here](userspace/applications/cat).
 

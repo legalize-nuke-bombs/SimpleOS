@@ -1,1 +1,1 @@
-simpleos_add_application(initd src/main.c)
+simpleos_add_application(initd)

@@ -12,6 +12,6 @@ set(__THREAD_LOCAL_STORAGE OFF)
 set(__THREAD_LOCAL_STORAGE_API OFF)
 set(TESTS OFF)
 
-add_subdirectory(.. upstream)
+add_subdirectory(.. upstream EXCLUDE_FROM_ALL)
 
 add_library(simpleos_libc ALIAS c)

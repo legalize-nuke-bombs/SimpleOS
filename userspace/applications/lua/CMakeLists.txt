@@ -1,3 +1,2 @@
-simpleos_add_application(lua onelua.c)
-target_compile_definitions(lua PRIVATE MAKE_LUA)
-target_include_directories(lua PRIVATE src)
+simpleos_add_application(lua)
+target_link_libraries(lua PRIVATE simpleos_lua)
