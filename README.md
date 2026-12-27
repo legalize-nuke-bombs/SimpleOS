@@ -6,17 +6,6 @@ A simple amd64 operating system created for educational purposes.
 
 ![](docs/2.png)
 
-# Build
-Requires CMake 4.0, Ninja and LLVM. Debug and Release use `cmake-build-debug` and `cmake-build-release` respectively.
-
-```sh
-cmake --preset debug
-ninja -C cmake-build-debug
-ninja -C cmake-build-debug deploy
-```
-
-The deploy target builds the required targets and recreates `deploy/EFI/BOOT`. Application data is copied directly from each `data/` directory on every deploy, including files added after CMake configuration.
-
 # Loader
 ## Features
 * Simple initramfs builder
@@ -38,6 +27,8 @@ The deploy target builds the required targets and recreates `deploy/EFI/BOOT`. A
 Ported with picolibc. Located [here](userspace/libs/picolibc).
 ### SDL3
 Located [here](userspace/libs/SDL3).
+### BearSSL
+Located [here](userspace/libs/BearSSL).
 ## Applications
 ### Initd
 A simple daemon that reads A:/initd.conf and launches one executable per line with the specified arguments. Located [here](userspace/applications/initd).
