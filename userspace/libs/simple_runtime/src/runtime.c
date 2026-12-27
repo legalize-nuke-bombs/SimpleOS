@@ -16,8 +16,17 @@ void _start(const struct task_start_args *args)
     }
 
     state.api = args->api;
-    exit(main((int)args->args_num, (char**)args->args));
+
+    const int argc = (int)args->args_num;
+    char *argv[argc + 1];
+    for (int i = 0; i < argc; i++) {
+        argv[i] = (char *)args->args[i];
+    }
+    argv[argc] = NULL;
+
+    exit(main(argc, argv));
 }
+
 
 _Noreturn void _exit(const int code) {
     state.api->exit(code);

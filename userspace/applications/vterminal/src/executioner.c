@@ -3,13 +3,15 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
+#define MAX_ARGS 64
 
+static int executioner_parse_args(char *cmd, char **argv, int max_args);
 static bool executioner_read_file(const char *path, char **out_data, uint64_t *out_size);
-static void executioner_print_task_execute_error(executioner *this, task_execute_error error);
+static void executioner_print_task_execute_error(const executioner *this, task_execute_error error);
 static void executioner_close_fd(int *fd);
-
 
 void executioner_create(executioner *this, printer *printer) {
     this->printer = printer;
@@ -30,10 +32,24 @@ bool executioner_start(executioner *this, const char *command) {
         return false;
     }
 
+    char *cmd_copy = strdup(command);
+    if (cmd_copy == NULL) {
+        printer_println(this->printer, "Out of memory");
+        return false;
+    }
+
+    char *argv[MAX_ARGS];
+    const int argc = executioner_parse_args(cmd_copy, argv, MAX_ARGS);
+    if (argc == 0) {
+        free(cmd_copy);
+        return false;
+    }
+
     char *data;
     uint64_t data_size;
-    if (!executioner_read_file(command, &data, &data_size)) {
+    if (!executioner_read_file(argv[0], &data, &data_size)) {
         printer_println(this->printer, "Failed to read the file");
+        free(cmd_copy);
         return false;
     }
 
@@ -41,6 +57,7 @@ bool executioner_start(executioner *this, const char *command) {
     if (stdout_fd < 0) {
         printer_println(this->printer, "Failed to open the stdout pipe");
         free(data);
+        free(cmd_copy);
         return false;
     }
     const int stderr_fd = open("B:/tmp", O_RDWR | O_CREAT | O_EXCL);
@@ -48,11 +65,13 @@ bool executioner_start(executioner *this, const char *command) {
         close(stdout_fd);
         printer_println(this->printer, "Failed to open the stderr pipe");
         free(data);
+        free(cmd_copy);
         return false;
     }
 
-    const task_execute_result result = state.api->execute(command, data, data_size, false, (uint64_t)stdout_fd, (uint64_t)stderr_fd, 0, NULL);
+    const task_execute_result result = state.api->execute(argv[0], data, data_size, false, (uint64_t)stdout_fd, (uint64_t)stderr_fd, (uint64_t)argc, (const char *const *)argv);
     free(data);
+    free(cmd_copy);
     if (!result.ok) {
         close(stderr_fd);
         close(stdout_fd);
@@ -87,7 +106,7 @@ void executioner_finish(executioner *this) {
     executioner_close_fd(&this->stdout_fd);
     this->pid = 0;
 }
-int64_t executioner_read(executioner *this, const executioner_stream stream, const uint64_t size, char *buffer) {
+int64_t executioner_read(const executioner *this, const executioner_stream stream, const uint64_t size, char *buffer) {
     if (!executioner_active(this)) {
         return -1;
     }
@@ -101,6 +120,16 @@ int64_t executioner_read(executioner *this, const executioner_stream stream, con
     return -1;
 }
 
+static int executioner_parse_args(char *cmd, char **argv, const int max_args) {
+    int argc = 0;
+    char *token = strtok(cmd, " \t");
+    while (token != NULL && argc < max_args - 1) {
+        argv[argc++] = token;
+        token = strtok(NULL, " \t");
+    }
+    argv[argc] = NULL;
+    return argc;
+}
 
 static bool executioner_read_file(const char *path, char **out_data, uint64_t *out_size) {
     if (path == NULL || out_data == NULL || out_size == NULL) {
@@ -142,7 +171,7 @@ static bool executioner_read_file(const char *path, char **out_data, uint64_t *o
     return true;
 }
 
-static void executioner_print_task_execute_error(executioner *this, const task_execute_error error) {
+static void executioner_print_task_execute_error(const executioner *this, const task_execute_error error) {
     switch (error) {
         case task_execute_error_untrusted:
             printer_println(this->printer, "Task is untrusted");

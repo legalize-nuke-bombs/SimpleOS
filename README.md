@@ -34,3 +34,10 @@ A simple daemon designed to launch a list of startup processes. Located [here](u
 Launches the graphical user interface in the specified virtual terminal. Located [here](userspace/applications/window_manager).
 ### Vterminal
 Launches a simple terminal capable of running applications in the specified virtual terminal. Located [here](userspace/applications/vterminal).
+### Hello world
+Simple stdout / stderr test application. Located [here](userspace/applications/hello_world).
+### Sysinfo
+Simple cli application for getting system info. Located [here](userspace/applications/sysinfo).
+### Lua
+A ported lua interpreter. Located [here](userspace/applications/lua).
+

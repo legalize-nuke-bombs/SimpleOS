@@ -1,0 +1,41 @@
+//
+// Created by nikita on 27.12.2026.
+//
+
+#include <errno.h>
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include "state.h"
+
+
+// TODO
+pid_t fork() {
+    errno = ENOSYS;
+    return -1;
+}
+int execve(const char *pathname, char *const argv[], char *const envp[]) {
+    errno = ENOSYS;
+    return -1;
+}
+pid_t waitpid(const pid_t pid, int *status, int options) {
+    if (pid == -1) {
+        errno = ENOSYS;
+        return -1;
+    }
+    while (true) {
+        task_representation representation;
+        if (!state.api->task_get_representation(pid, &representation)) {
+            errno = ECHILD;
+            return -1;
+        }
+        if (representation.state == task_state_done) {
+            if (status) *status = representation.exit_code;
+            return pid;
+        }
+        if (options & WNOHANG) {
+            return 0;
+        }
+    }
+}

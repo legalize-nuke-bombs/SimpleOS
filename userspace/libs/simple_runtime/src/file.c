@@ -26,7 +26,7 @@ int open(const char *path, const int flags, ...)
         return -1;
     }
 
-    const int supported_flags = O_ACCMODE | O_CREAT | O_EXCL | O_TRUNC | O_APPEND;
+    const int supported_flags = O_ACCMODE | O_CREAT | O_EXCL | O_TRUNC | O_APPEND | O_CLOEXEC;
     if ((flags & ~supported_flags) != 0) {
         errno = ENOTSUP;
         return -1;
@@ -173,4 +173,15 @@ int close(const int __fildes)
         return -1;
     }
     return 0;
+}
+
+
+// TODO
+int unlink(const char *__path) {
+    errno = ENOSYS;
+    return -1;
+}
+int rename(const char *old_path, const char *new_path) {
+    errno = ENOSYS;
+    return -1;
 }

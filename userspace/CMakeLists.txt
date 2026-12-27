@@ -17,3 +17,4 @@ add_subdirectory(applications/initd)
 
 add_subdirectory(applications/hello_world)
 add_subdirectory(applications/sysinfo)
+add_subdirectory(applications/lua)
