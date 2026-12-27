@@ -1,1 +1,1 @@
-simpleos_add_lua_application(cat)
+simpleos_add_application(cat)

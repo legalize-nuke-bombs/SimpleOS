@@ -44,18 +44,19 @@ static uint32_t console_tab_max_visible_line_length() {
 }
 
 
-static void console_tab_append_char(struct console_tab *this, const char c, const uint8_t color) {
+static void console_tab_append_char(struct console_tab *this, const char c, const uint8_t color, const bool automatic_newline) {
     if (console_chars_full(&this->chars)) {
         console_chars_pop_front(&this->chars);
     }
     console_chars_push(&this->chars, &(struct console_char){
         .c = c,
-        .color = color
+        .color = color,
+        .automatic_newline = automatic_newline
     });
 }
 
-static void console_tab_newline(struct console_tab *this) {
-    console_tab_append_char(this, '\n', color_white8);
+static void console_tab_newline(struct console_tab *this, const bool automatic) {
+    console_tab_append_char(this, '\n', color_white8, automatic);
     this->line_start = console_chars_end(&this->chars);
     this->cursor_x = 0;
 }
@@ -137,34 +138,43 @@ void console_tab_clear(struct console_tab *this) {
 void console_tab_put_char(struct console_tab *this, const char c, const uint32_t color) {
     const uint32_t max_len = console_tab_max_visible_line_length();
 
-    if (c == '\n') {
-        console_tab_newline(this);
+    if (c == '\r') {
         return;
     }
-    if (c == '\r') {
-        const uint64_t begin = console_chars_begin(&this->chars);
-        if (this->line_start >= begin) {
-            console_chars_resize(&this->chars, this->line_start - begin);
-        }
-        this->cursor_x = 0;
+    if (c == '\n') {
+        console_tab_newline(this, false);
         return;
     }
     if (c == '\b') {
+        const uint64_t begin = console_chars_begin(&this->chars);
+        const uint64_t end = console_chars_end(&this->chars);
         if (this->cursor_x > 0) {
-            const uint64_t begin = console_chars_begin(&this->chars);
-            const uint64_t end = console_chars_end(&this->chars);
             if (end > begin && end > this->line_start) {
                 console_chars_resize(&this->chars, (end - 1) - begin);
             }
             this->cursor_x--;
+            return;
         }
+
+        const struct console_char *previous = console_chars_get(&this->chars, end - 1);
+        if (previous == NULL || previous->c != '\n' || !previous->automatic_newline) {
+            return;
+        }
+        console_chars_pop_back(&this->chars);
+
+        uint64_t line_start = end - 1;
+        while (line_start > begin && console_chars_get(&this->chars, line_start - 1)->c != '\n') {
+            line_start--;
+        }
+        this->line_start = line_start;
+        this->cursor_x = (uint32_t)(end - 1 - line_start);
         return;
     }
     if (this->cursor_x >= max_len) {
-        console_tab_newline(this);
+        console_tab_newline(this, true);
     }
 
-    console_tab_append_char(this, c, color8_from_color32(color));
+    console_tab_append_char(this, c, color8_from_color32(color), false);
     this->cursor_x++;
 }
 
