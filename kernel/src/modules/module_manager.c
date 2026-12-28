@@ -29,7 +29,7 @@
 #include "modules/user/timer_module/timer_module.h"
 #include "modules/user/clock_smart_module/clock_smart_module.h"
 #include "modules/user/usermode_helper_module/usermode_helper_module.h"
-#include "user/config_module/config_module.h"
+#include "modules/user/config_module/config_module.h"
 
 
 #define MAX_CORE_MODULES_NUM 16
@@ -94,7 +94,6 @@ void module_manager_stop() {
 static void module_manager_reg_core(void *module, const struct core_module_vtable *module_vtable) {
     if (module_manager.core_modules_count >= MAX_CORE_MODULES_NUM) {
         PANIC(module_manager.name, "Too many core modules");
-        return;
     }
     struct module *base = module;
     base->vtable = &module_vtable->base;
@@ -103,7 +102,6 @@ static void module_manager_reg_core(void *module, const struct core_module_vtabl
 static void module_manager_reg_user(void *module, const struct user_module_vtable *module_vtable) {
     if (module_manager.user_modules_count >= MAX_USER_MODULES_NUM) {
         PANIC(module_manager.name, "Too many user modules");
-        return;
     }
     struct module *base = module;
     base->vtable = &module_vtable->base;
@@ -151,6 +149,8 @@ static void module_manager_resolve_dependencies(struct module **modules, const u
             PANIC(module_manager.name, "Module unknown dependency");
         case tsort_status_cycle:
             PANIC(module_manager.name, "Module dependency cycle");
+        default:
+            PANIC(module_manager.name, "Module topology unknown status");
     }
 }
 static uint32_t module_manager_dependencies_count(const struct module *module) {

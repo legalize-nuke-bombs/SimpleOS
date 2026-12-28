@@ -12,6 +12,7 @@
 
 
 #define USERMODE_HELPER_ARGS_MAX 16
+#define USERMODE_HELPER_MAX_WORDS (USERMODE_HELPER_ARGS_MAX + 1)
 
 
 static void usermode_helper_module_on_create();
@@ -28,7 +29,7 @@ struct usermode_helper_module {
 
 static void usermode_helper_module_on_create() {
     const char* init;
-    if (config_module_get_string("init", "A:/init.elf", &init) != setting_status_ok) {
+    if (config_module_get_string("init", "A:/initd.elf", &init) != setting_status_ok) {
         LOG(WARN, "Usermode helper module failed to find init setting, fallback to %s", init);
     }
     LOG(INFO, "Usermode helper init=%s", init);
@@ -40,9 +41,9 @@ static void usermode_helper_module_on_create() {
     }
 
     const char *cursor = copy;
-    const char *words[USERMODE_HELPER_ARGS_MAX + 1];
+    const char *words[USERMODE_HELPER_MAX_WORDS];
     uint64_t words_num = 0;
-    while (words_num < USERMODE_HELPER_ARGS_MAX + 1) {
+    while (words_num < USERMODE_HELPER_MAX_WORDS) {
         uint64_t word_size;
         const char *word = string_next_word(&cursor, " \t\r\n", &word_size);
         if (word == NULL) {
@@ -56,7 +57,7 @@ static void usermode_helper_module_on_create() {
         FREE(copy);
         return;
     }
-    if (words_num == USERMODE_HELPER_ARGS_MAX + 1 && string_next_word(&cursor, " \t\r\n", NULL) != NULL) {
+    if (words_num == USERMODE_HELPER_MAX_WORDS && string_next_word(&cursor, " \t\r\n", NULL) != NULL) {
         LOG(WARN, "Usermode helper module init command has too many arguments");
         FREE(copy);
         return;

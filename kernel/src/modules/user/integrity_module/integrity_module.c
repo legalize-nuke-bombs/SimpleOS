@@ -18,7 +18,7 @@ static uint64_t signatures_hash_fn(const uint512_t *a) {
 static bool signatures_equals_fn(const uint512_t *a, const uint512_t *b) {
     return memcmp(a, b, sizeof(uint512_t)) == 0;
 }
-TDICT_DEFINE(signatures, uint512_t, const char*, signatures_hash_fn, signatures_equals_fn, heap_module_allocate, heap_module_free);
+TDICT_DEFINE(signatures, uint512_t, char*, signatures_hash_fn, signatures_equals_fn, heap_module_allocate, heap_module_free);
 
 static void integrity_module_on_create();
 static void integrity_module_on_destroy();
@@ -40,9 +40,9 @@ static void integrity_module_on_create() {
 }
 static void integrity_module_on_destroy() {
     signatures_iterator iterator = signatures_begin(&integrity_module.signatures);
-    const char **value;
+    char **value;
     while (signatures_next(&integrity_module.signatures, &iterator, NULL, &value)) {
-        FREE((void*)*value);
+        FREE(*value);
     }
     signatures_destroy(&integrity_module.signatures);
 }
@@ -53,7 +53,7 @@ const char *integrity_module_check(const void *content, const uint64_t content_s
     }
     uint512_t hash;
     crypto_blake2b((uint8_t*)&hash, sizeof(hash), content, content_size);
-    const char** name = signatures_get_ptr(&integrity_module.signatures, &hash);
+    char **name = signatures_get_ptr(&integrity_module.signatures, &hash);
     return name != NULL ? *name : NULL;
 }
 

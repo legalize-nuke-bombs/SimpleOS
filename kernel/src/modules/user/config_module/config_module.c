@@ -18,7 +18,7 @@ static uint64_t settings_hash_fn(const char *const *a) {
 static bool settings_equals_fn(const char *const *a, const char *const *b) {
     return strcmp(*a, *b) == 0;
 }
-TDICT_DEFINE(settings, const char*, const char*, settings_hash_fn, settings_equals_fn, heap_module_allocate, heap_module_free);
+TDICT_DEFINE(settings, const char*, char*, settings_hash_fn, settings_equals_fn, heap_module_allocate, heap_module_free);
 
 
 static void config_module_on_create();
@@ -36,6 +36,60 @@ struct config_module {
 } config_module;
 
 
+setting_status config_module_get_bool(const char* key, const bool fallback, bool *output) {
+    char **p = settings_get_ptr(&config_module.settings, &key);
+    if (p == NULL) {
+        *output = fallback;
+        return setting_status_not_found;
+    }
+    const char* value = *p;
+    if (strcmp(value, "0") == 0 || strcmp_case_soft(value, "false") == 0 || strcmp_case_soft(value, "no") == 0) {
+        *output = false;
+        return setting_status_ok;
+    }
+    if (strcmp(value, "1") == 0 || strcmp_case_soft(value, "true") == 0 || strcmp_case_soft(value, "yes") == 0) {
+        *output = true;
+        return setting_status_ok;
+    }
+    *output = fallback;
+    return setting_status_type_error;
+}
+
+
+setting_status config_module_get_u64(const char* key, const uint64_t fallback, uint64_t *output) {
+    char **p = settings_get_ptr(&config_module.settings, &key);
+    if (p == NULL) {
+        *output = fallback;
+        return setting_status_not_found;
+    }
+
+    const char *value = *p;
+    while (is_space(*value)) value++;
+    if (*value == '-') {
+        *output = fallback;
+        return setting_status_type_error;
+    }
+
+    uint64_t number;
+    if (!string_parse_u64(value, value + strlen(value), 10, &number)) {
+        *output = fallback;
+        return setting_status_type_error;
+    }
+    *output = number;
+    return setting_status_ok;
+}
+
+
+setting_status config_module_get_string(const char* key, const char* fallback, const char **output) {
+    char **p = settings_get_ptr(&config_module.settings, &key);
+    if (p == NULL) {
+        *output = fallback;
+        return setting_status_not_found;
+    }
+    *output = *p;
+    return setting_status_ok;
+}
+
 
 static void config_module_parse_config_file();
 
@@ -46,10 +100,10 @@ static void config_module_on_create() {
 static void config_module_on_destroy() {
     settings_iterator iterator = settings_begin(&config_module.settings);
     const char *const *key;
-    const char **value;
+    char **value;
     while (settings_next(&config_module.settings, &iterator, &key, &value)) {
         FREE((void*)*key);
-        FREE((void*)*value);
+        FREE(*value);
     }
     settings_destroy(&config_module.settings);
 }
@@ -66,17 +120,17 @@ static int32_t config_module_handle_entry(void *user, const char *section, const
     }
 
     const char *k = strdup(key, heap_module_allocate);
-    const char *v = strdup(value, heap_module_allocate);
+    char *v = strdup(value, heap_module_allocate);
     if (k == NULL || v == NULL) {
         LOG(WARN, "Config module failed to allocate memory for setting %s", key);
         FREE((void*)k);
-        FREE((void*)v);
+        FREE(v);
         return 1;
     }
     if (!settings_try_add(&config_module.settings, &k, v)) {
         LOG(WARN, "Config module failed to add setting %s: out of memory", key);
         FREE((void*)k);
-        FREE((void*)v);
+        FREE(v);
     }
     return 1;
 }
@@ -109,61 +163,4 @@ static void config_module_parse_config_file() {
     LOG(INFO, "Config module knows %llu settings", settings_count(&config_module.settings));
 
     disk_module_file_close(f);
-}
-
-
-
-
-setting_status config_module_get_bool(const char* key, const bool fallback, bool *output) {
-    const char **p = settings_get_ptr(&config_module.settings, &key);
-    if (p == NULL) {
-        *output = fallback;
-        return setting_status_not_found;
-    }
-    const char* value = *p;
-    if (strcmp(value, "0") == 0 || strcmp_case_soft(value, "false") == 0 || strcmp_case_soft(value, "no") == 0) {
-        *output = false;
-        return setting_status_ok;
-    }
-    if (strcmp(value, "1") == 0 || strcmp_case_soft(value, "true") == 0 || strcmp_case_soft(value, "yes") == 0) {
-        *output = true;
-        return setting_status_ok;
-    }
-    *output = fallback;
-    return setting_status_type_error;
-}
-
-
-setting_status config_module_get_u64(const char* key, const uint64_t fallback, uint64_t *output) {
-    const char **p = settings_get_ptr(&config_module.settings, &key);
-    if (p == NULL) {
-        *output = fallback;
-        return setting_status_not_found;
-    }
-
-    const char *value = *p;
-    while (is_space(*value)) value++;
-    if (*value == '-') {
-        *output = fallback;
-        return setting_status_type_error;
-    }
-
-    uint64_t number;
-    if (!string_parse_u64(value, value + strlen(value), 10, &number)) {
-        *output = fallback;
-        return setting_status_type_error;
-    }
-    *output = number;
-    return setting_status_ok;
-}
-
-
-setting_status config_module_get_string(const char* key, const char* fallback, const char **output) {
-    const char **p = settings_get_ptr(&config_module.settings, &key);
-    if (p == NULL) {
-        *output = fallback;
-        return setting_status_not_found;
-    }
-    *output = *p;
-    return setting_status_ok;
 }
