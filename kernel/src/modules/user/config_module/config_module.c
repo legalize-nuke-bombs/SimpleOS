@@ -7,18 +7,13 @@
 #include "modules/user/heap_module/heap_module.h"
 #include <shared/tdict.h>
 #include <shared/string.h>
+#include <shared/hash.h>
 #include "modules/core/logger_module/logger_module.h"
 #include <shared/ini.h>
 
 
 static uint64_t settings_hash_fn(const char **a) {
-    const uint8_t *p = (const uint8_t *)(*a);
-    uint64_t hash = 14695981039346656037ULL;
-    while (*p != '\0') {
-        hash ^= (uint64_t)(*p++);
-        hash *= 1099511628211ULL;
-    }
-    return hash;
+    return hash_string(*a);
 }
 static bool settings_equals_fn(const char **a, const char **b) {
     return strcmp(*a, *b) == 0;
@@ -136,9 +131,8 @@ setting_status config_module_get_u64(const char* key, const uint64_t fallback, u
         return setting_status_type_error;
     }
 
-    char *end = NULL;
-    const uint64_t number = strtoull(value, &end, 10);
-    if (end == value || *end != '\0') {
+    uint64_t number;
+    if (!string_parse_u64(value, value + strlen(value), 10, &number)) {
         *output = fallback;
         return setting_status_type_error;
     }

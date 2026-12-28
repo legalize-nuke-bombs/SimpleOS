@@ -22,9 +22,7 @@ bool disk_path_parse(const char *text, disk_path *path) {
         if (device[0] < '1' || device[0] > '9') {
             return false;
         }
-        char *end;
-        parsed.disk = strtoull(device, &end, 10);
-        if (end != device + device_size || parsed.disk < 26) {
+        if (!string_parse_u64(device, device + device_size, 10, &parsed.disk) || parsed.disk < 26) {
             return false;
         }
     }
