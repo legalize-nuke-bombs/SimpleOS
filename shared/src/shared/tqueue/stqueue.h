@@ -5,30 +5,20 @@
 #define STQUEUE_DEFINE(NAME, TYPE, CAPACITY) \
     _Static_assert((CAPACITY) > 0, "Queue capacity must be positive"); \
     \
-    typedef struct { \
+    typedef struct NAME { \
         TYPE storage[CAPACITY]; \
-        TYPE *data; \
-        uint64_t capacity; \
-        uint64_t begin; \
-        uint64_t end; \
+        uint64_t head; \
+        uint64_t count; \
     } NAME; \
     \
-    static inline bool NAME##_ensure_storage(NAME *queue) { \
-        return true; \
-    } \
-    \
-    TQUEUE_BASE_DEFINE(NAME, TYPE) \
+    TQUEUE_BASE_DEFINE(NAME, TYPE, queue->storage, (CAPACITY), true) \
     \
     static inline void NAME##_create(NAME *queue) { \
-        queue->data = queue->storage; \
-        queue->capacity = (CAPACITY); \
-        queue->begin = 0; \
-        queue->end = 0; \
+        queue->head = 0; \
+        queue->count = 0; \
     } \
     \
     static inline void NAME##_destroy(NAME *queue) { \
-        queue->data = NULL; \
-        queue->capacity = 0; \
-        queue->begin = 0; \
-        queue->end = 0; \
+        queue->head = 0; \
+        queue->count = 0; \
     }

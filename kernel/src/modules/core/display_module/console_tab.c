@@ -47,6 +47,9 @@ static uint32_t console_tab_max_visible_line_length() {
 static void console_tab_append_char(struct console_tab *this, const char c, const uint8_t color, const bool automatic_newline) {
     if (console_chars_full(&this->chars)) {
         console_chars_pop_front(&this->chars);
+        if (this->line_start > 0) {
+            this->line_start--;
+        }
     }
     console_chars_push(&this->chars, &(struct console_char){
         .c = c,
@@ -57,7 +60,7 @@ static void console_tab_append_char(struct console_tab *this, const char c, cons
 
 static void console_tab_newline(struct console_tab *this, const bool automatic) {
     console_tab_append_char(this, '\n', color_white8, automatic);
-    this->line_start = console_chars_end(&this->chars);
+    this->line_start = console_chars_count(&this->chars);
     this->cursor_x = 0;
 }
 
@@ -91,12 +94,11 @@ void console_tab_present(const struct console_tab *this) {
     const uint32_t fb_pitch = graphics_module_fb_pitch();
 
     const uint32_t visible_limit = console_tab_max_visible_lines();
-    const uint64_t begin = console_chars_begin(&this->chars);
-    const uint64_t end = console_chars_end(&this->chars);
-    uint64_t first_visible = begin;
+    const uint64_t count = console_chars_count(&this->chars);
+    uint64_t first_visible = 0;
     uint32_t lines_found = 0;
 
-    for (uint64_t i = end; i > begin; i--) {
+    for (uint64_t i = count; i > 0; i--) {
         if (console_chars_get(&this->chars, i - 1)->c == '\n') {
             lines_found++;
             if (lines_found == visible_limit) {
@@ -112,8 +114,8 @@ void console_tab_present(const struct console_tab *this) {
     uint32_t draw_y = CONSOLE_TAB_PADDING_Y;
     uint64_t line_start = first_visible;
 
-    for (uint64_t i = first_visible; i <= end; i++) {
-        if (i != end && console_chars_get(&this->chars, i)->c != '\n') {
+    for (uint64_t i = first_visible; i <= count; i++) {
+        if (i != count && console_chars_get(&this->chars, i)->c != '\n') {
             continue;
         }
 
@@ -146,28 +148,27 @@ void console_tab_put_char(struct console_tab *this, const char c, const uint32_t
         return;
     }
     if (c == '\b') {
-        const uint64_t begin = console_chars_begin(&this->chars);
-        const uint64_t end = console_chars_end(&this->chars);
+        const uint64_t count = console_chars_count(&this->chars);
         if (this->cursor_x > 0) {
-            if (end > begin && end > this->line_start) {
-                console_chars_resize(&this->chars, (end - 1) - begin);
+            if (count > this->line_start) {
+                console_chars_resize(&this->chars, count - 1);
             }
             this->cursor_x--;
             return;
         }
 
-        const struct console_char *previous = console_chars_get(&this->chars, end - 1);
+        const struct console_char *previous = console_chars_get(&this->chars, count - 1);
         if (previous == NULL || previous->c != '\n' || !previous->automatic_newline) {
             return;
         }
         console_chars_pop_back(&this->chars);
 
-        uint64_t line_start = end - 1;
-        while (line_start > begin && console_chars_get(&this->chars, line_start - 1)->c != '\n') {
+        uint64_t line_start = count - 1;
+        while (line_start > 0 && console_chars_get(&this->chars, line_start - 1)->c != '\n') {
             line_start--;
         }
         this->line_start = line_start;
-        this->cursor_x = (uint32_t)(end - 1 - line_start);
+        this->cursor_x = (uint32_t)(count - 1 - line_start);
         return;
     }
     if (this->cursor_x >= max_len) {

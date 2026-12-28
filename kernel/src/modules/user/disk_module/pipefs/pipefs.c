@@ -66,7 +66,7 @@ static int64_t pipefs_file_write(filesystem *base, file *bf, const uint64_t size
     if (f->record_size != 0 && size % f->record_size != 0) {
         return -1;
     }
-    if (!pipe_buffer_ensure_storage(&f->buffer)) {
+    if (!pipe_buffer_reserve(&f->buffer)) {
         return -1;
     }
 
