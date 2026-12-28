@@ -5,6 +5,8 @@
 #include "cpu.h"
 
 #define CPU_RFLAGS_IF (1ULL << 9)
+#define CPUID_RDSEED_BIT (1U << 18)
+#define CPUID_RDRAND_BIT (1U << 30)
 
 
 void cpu_outw(uint16_t port, uint16_t val) {
@@ -95,12 +97,14 @@ void cpu_rdtscp(uint64_t *output, uint32_t *aux) {
 
 bool cpu_rdseed(uint64_t *output) {
     if (output == NULL) return false;
+    if (cpu_cpuid(0, 0).eax < 7 || (cpu_cpuid(7, 0).ebx & CPUID_RDSEED_BIT) == 0) return false;
     uint8_t ok;
     __asm__ volatile ("rdseed %0; setc %1" : "=r" (*output), "=qm" (ok) : : "cc");
     return ok;
 }
 bool cpu_rdrand(uint64_t *output) {
     if (output == NULL) return false;
+    if (cpu_cpuid(0, 0).eax < 1 || (cpu_cpuid(1, 0).ecx & CPUID_RDRAND_BIT) == 0) return false;
     uint8_t ok;
     __asm__ volatile ("rdrand %0; setc %1" : "=r" (*output), "=qm" (ok) : : "cc");
     return ok;
