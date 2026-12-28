@@ -14,6 +14,7 @@ target_sources(simpleos_shared_boot_sources INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/shared/cpu.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/shared/memory.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/shared/string.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/shared/string/printf/printf.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/shared/elf/elf.c"
 )
 target_link_libraries(simpleos_shared_boot_sources INTERFACE simpleos_shared)

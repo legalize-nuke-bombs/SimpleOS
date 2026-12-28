@@ -42,11 +42,11 @@ static const cmd commands[] = {
 
 static bool commands_file_name(const char *args, char16_t *file_name) {
     if (args[0] == '\0') {
-        printer_println("File name is required.");
+        printer_printf("File name is required.\n");
         return false;
     }
     if (!string16_from_ascii(args, file_name, DISK_FILE_NAME_CAPACITY)) {
-        printer_println("Invalid file name.");
+        printer_printf("Invalid file name.\n");
         return false;
     }
     return true;
@@ -80,14 +80,14 @@ static bool commands_next_file_name(const char **args, char16_t *file_name) {
 
 static bool commands_file_names(const char *args, char16_t *source, char16_t *destination) {
     if (!commands_next_file_name(&args, source) || !commands_next_file_name(&args, destination)) {
-        printer_println("Expected source and destination ASCII file names.");
+        printer_printf("Expected source and destination ASCII file names.\n");
         return false;
     }
     while (is_space(*args)) {
         args++;
     }
     if (*args != '\0') {
-        printer_println("Too many arguments.");
+        printer_printf("Too many arguments.\n");
         return false;
     }
     return true;
@@ -96,9 +96,7 @@ static bool commands_file_names(const char *args, char16_t *source, char16_t *de
 
 static void commands_help(const char *args) {
     for (uint64_t i = 0; i < sizeof(commands) / sizeof(commands[0]); i++) {
-        printer_print(commands[i].name);
-        printer_print(" - ");
-        printer_println(commands[i].description);
+        printer_printf("%s - %s\n", commands[i].name, commands[i].description);
     }
 }
 
@@ -114,7 +112,7 @@ static bool commands_ls_file(const EFI_FILE_INFO *file_info, void *user) {
 
 static void commands_ls(const char *args) {
     if (EFI_ERROR(disk_directory_for_each(commands_ls_file, NULL))) {
-        printer_println("Failed to list boot files.");
+        printer_printf("Failed to list boot files.\n");
     }
 }
 
@@ -129,15 +127,15 @@ static void commands_cat(const char *args) {
     uint64_t size = 0;
     if (!disk_file_read_alloc(file_name, &data, &size, &memory_loader)) {
         if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
-            printer_println("Failed to release file buffer.");
+            printer_printf("Failed to release file buffer.\n");
         }
-        printer_println("Failed to read file.");
+        printer_printf("Failed to read file.\n");
         return;
     }
 
     const uint8_t *bytes = data;
     if (!text_file_is_plain(data, size)) {
-        printer_println("File must be plain text smaller than 64 KiB.");
+        printer_printf("File must be plain text smaller than 64 KiB.\n");
     }
     else {
         for (uint64_t i = 0; i < size; i++) {
@@ -148,7 +146,7 @@ static void commands_cat(const char *args) {
         }
     }
     if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
-        printer_println("Failed to release file buffer.");
+        printer_printf("Failed to release file buffer.\n");
     }
 }
 
@@ -159,7 +157,7 @@ static void commands_touch(const char *args) {
         return;
     }
     if (!disk_file_create_empty(file_name)) {
-        printer_println("Failed to create file.");
+        printer_printf("Failed to create file.\n");
     }
 }
 
@@ -171,7 +169,7 @@ static void commands_cp(const char *args) {
         return;
     }
     if (!disk_file_copy(source, destination)) {
-        printer_println("Failed to copy file.");
+        printer_printf("Failed to copy file.\n");
     }
 }
 
@@ -183,7 +181,7 @@ static void commands_mv(const char *args) {
         return;
     }
     if (!disk_file_rename(source, destination)) {
-        printer_println("Failed to move file.");
+        printer_printf("Failed to move file.\n");
     }
 }
 
@@ -194,21 +192,21 @@ static void commands_rm(const char *args) {
         return;
     }
     if (!disk_file_delete(file_name)) {
-        printer_println("Failed to delete file.");
+        printer_printf("Failed to delete file.\n");
     }
 }
 
 
 static void commands_poweroff(const char *args) {
     if (!power_off()) {
-        printer_println("Failed to power off.");
+        printer_printf("Failed to power off.\n");
     }
 }
 
 
 static void commands_reboot(const char *args) {
     if (!power_reboot()) {
-        printer_println("Failed to reboot.");
+        printer_printf("Failed to reboot.\n");
     }
 }
 

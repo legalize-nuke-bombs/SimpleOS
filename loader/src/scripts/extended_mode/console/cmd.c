@@ -35,5 +35,5 @@ void cmd_execute(char *line, const cmd *commands, const uint64_t commands_num) {
             return;
         }
     }
-    printer_println("Unknown command. See `help` for details.");
+    printer_printf("Unknown command. See `help` for details.\n");
 }

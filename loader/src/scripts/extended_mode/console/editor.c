@@ -32,7 +32,7 @@ static struct {
 
 static bool editor_load(const char *file_name) {
     if (!string16_from_ascii(file_name, editor.file_name, DISK_FILE_NAME_CAPACITY)) {
-        printer_println("Invalid file name.");
+        printer_printf("Invalid file name.\n");
         return false;
     }
 
@@ -40,9 +40,9 @@ static bool editor_load(const char *file_name) {
     uint64_t size = 0;
     if (!disk_file_read_alloc(editor.file_name, &data, &size, &memory_loader)) {
         if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
-            printer_println("Failed to release file buffer.");
+            printer_printf("Failed to release file buffer.\n");
         }
-        printer_println("Failed to read file.");
+        printer_printf("Failed to read file.\n");
         return false;
     }
 
@@ -52,11 +52,11 @@ static bool editor_load(const char *file_name) {
         released = memory_free_heaped(&memory_loader, data);
     }
     if (!assigned) {
-        printer_println("File must be plain text smaller than 64 KiB.");
+        printer_printf("File must be plain text smaller than 64 KiB.\n");
         return false;
     }
     if (!released) {
-        printer_println("Failed to release file buffer.");
+        printer_printf("Failed to release file buffer.\n");
         return false;
     }
     return true;
@@ -353,7 +353,7 @@ static void editor_handle_key(const EFI_INPUT_KEY key) {
 
 void editor_execute(const char *args) {
     if (args[0] == '\0') {
-        printer_println("File name is required.");
+        printer_printf("File name is required.\n");
         return;
     }
     if (!editor_load(args)) {
@@ -361,7 +361,7 @@ void editor_execute(const char *args) {
     }
     if (!printer_get_size(&editor.screen_columns, &editor.screen_rows) ||
         editor.screen_columns == 0 || editor.screen_rows < 2) {
-        printer_println("The screen is too small for the editor.");
+        printer_printf("The screen is too small for the editor.\n");
         return;
     }
 
@@ -392,6 +392,6 @@ void editor_execute(const char *args) {
     printer_clear();
     printer_set_cursor_visible(true);
     if (input_failed) {
-        printer_println("Keyboard input failed.");
+        printer_printf("Keyboard input failed.\n");
     }
 }

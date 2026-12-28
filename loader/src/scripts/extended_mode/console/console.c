@@ -29,7 +29,7 @@ bool console_read_line(char *line, const uint64_t capacity) {
         EFI_INPUT_KEY key;
         const EFI_STATUS status = keyboard_wait_for_key(&key);
         if (EFI_ERROR(status)) {
-            printer_println("Keyboard input failed.");
+            printer_printf("Keyboard input failed.\n");
             printer_flush();
             return false;
         }
@@ -43,7 +43,7 @@ bool console_read_line(char *line, const uint64_t capacity) {
         if (key.UnicodeChar == u'\b') {
             if (length > 0) {
                 length--;
-                printer_print("\b \b");
+                printer_printf("\b \b");
             }
         }
         else if (key.UnicodeChar >= u' ' && key.UnicodeChar <= u'~' && length + 1 < capacity) {
@@ -60,7 +60,7 @@ void console_execute() {
     console_running = true;
 
     while (console_running) {
-        printer_print("> ");
+        printer_printf("> ");
         printer_flush();
         if (!console_read_line(line, sizeof(line))) {
             console_running = false;

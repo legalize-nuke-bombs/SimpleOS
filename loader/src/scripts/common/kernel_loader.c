@@ -22,7 +22,7 @@ bool kernel_loader_execute(const boot_initramfs *initramfs, struct elf_image *ke
         }
     }
     if (kernel == NULL) {
-        printer_println("Boot failed: failed to find kernel.elf.");
+        printer_printf("Boot failed: failed to find kernel.elf.\n");
         return false;
     }
 
@@ -48,16 +48,16 @@ static void kernel_loader_free_pages(void *memory, const uint64_t size) {
 static void kernel_loader_print_elf_error(const enum elf_status status) {
     switch (status) {
         case elf_status_invalid_argument:
-            printer_println("Boot failed: invalid arguments passed to the kernel ELF loader.");
+            printer_printf("Boot failed: invalid arguments passed to the kernel ELF loader.\n");
             return;
         case elf_status_unsupported_image:
-            printer_println("Boot failed: kernel ELF image is unsupported.");
+            printer_printf("Boot failed: kernel ELF image is unsupported.\n");
             return;
         case elf_status_invalid_image:
-            printer_println("Boot failed: kernel ELF image is invalid.");
+            printer_printf("Boot failed: kernel ELF image is invalid.\n");
             return;
         case elf_status_memory_error:
-            printer_println("Boot failed: out of memory while loading the kernel ELF image.");
+            printer_printf("Boot failed: out of memory while loading the kernel ELF image.\n");
             return;
         case elf_status_ok:
             return;

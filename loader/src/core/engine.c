@@ -43,7 +43,7 @@ static void engine_destroy() {
     disk_destroy();
     keyboard_destroy();
     if (!memory_destroy()) {
-        printer_println("Loader memory leak detected.");
+        printer_printf("Loader memory leak detected.\n");
         printer_flush();
         cpu_hard_hlt();
     }
@@ -56,9 +56,7 @@ _Noreturn void engine_start() {
 
     while (true) {
         if (EFI_ERROR(engine.disk_status)) {
-            printer_print("Disk initialization failed, status=0x");
-            printer_print_hex(engine.disk_status);
-            printer_println(".");
+            printer_printf("Disk initialization failed, status=0x%llX.\n", (unsigned long long)engine.disk_status);
             engine.disk_status = disk_create(engine.efi_context);
             if (EFI_ERROR(engine.disk_status)) {
                 extended_mode_execute(!recovery_started);

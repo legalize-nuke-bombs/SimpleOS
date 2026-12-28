@@ -27,9 +27,7 @@ bool initramfs_loader_execute(boot_initramfs *initramfs) {
 
     EFI_STATUS status = disk_directory_for_each(initramfs_loader_count_file, &context);
     if (EFI_ERROR(status)) {
-        printer_print("Boot failed: failed to list initramfs files, status=0x");
-        printer_print_hex(status);
-        printer_println(".");
+        printer_printf("Boot failed: failed to list initramfs files, status=0x%llX.\n", (unsigned long long)status);
         return false;
     }
 
@@ -38,13 +36,13 @@ bool initramfs_loader_execute(boot_initramfs *initramfs) {
         return true;
     }
     if (context.files_capacity > UINT64_MAX / sizeof(boot_initramfs_file)) {
-        printer_println("Boot failed: too many initramfs files.");
+        printer_printf("Boot failed: too many initramfs files.\n");
         return false;
     }
 
     context.initramfs.files = memory_allocate_heaped(&memory_handoff, context.files_capacity * sizeof(boot_initramfs_file));
     if (context.initramfs.files == NULL) {
-        printer_println("Boot failed: out of memory for the initramfs file table.");
+        printer_printf("Boot failed: out of memory for the initramfs file table.\n");
         return false;
     }
     context.initramfs.files_num = 0;
@@ -52,14 +50,12 @@ bool initramfs_loader_execute(boot_initramfs *initramfs) {
     status = disk_directory_for_each(initramfs_loader_load_file, &context);
     if (EFI_ERROR(status)) {
         if (!context.failed) {
-            printer_print("Boot failed: failed while loading initramfs files, status=0x");
-            printer_print_hex(status);
-            printer_println(".");
+            printer_printf("Boot failed: failed while loading initramfs files, status=0x%llX.\n", (unsigned long long)status);
         }
         context.failed = true;
     }
     else if (!context.failed && context.initramfs.files_num != context.files_capacity) {
-        printer_println("Boot failed: initramfs directory changed between passes.");
+        printer_printf("Boot failed: initramfs directory changed between passes.\n");
         context.failed = true;
     }
     if (context.failed) {
@@ -119,16 +115,14 @@ static bool initramfs_loader_load_file(const EFI_FILE_INFO *file_info, void *use
         return true;
     }
     if (context->initramfs.files_num >= context->files_capacity) {
-        printer_print("Boot failed: new initramfs file appeared between passes: ");
-        printer_println(file_name);
+        printer_printf("Boot failed: new initramfs file appeared between passes: %s\n", file_name);
         context->failed = true;
         return false;
     }
 
     char *stored_name = memory_allocate_heaped(&memory_handoff, strlen(file_name) + 1);
     if (stored_name == NULL) {
-        printer_print("Boot failed: out of memory for initramfs file name: ");
-        printer_println(file_name);
+        printer_printf("Boot failed: out of memory for initramfs file name: %s\n", file_name);
         context->failed = true;
         return false;
     }
@@ -143,8 +137,7 @@ static bool initramfs_loader_load_file(const EFI_FILE_INFO *file_info, void *use
             .size = data_size,
         };
         context->initramfs.files_num++;
-        printer_print("Boot failed: failed to read initramfs file: ");
-        printer_println(file_name);
+        printer_printf("Boot failed: failed to read initramfs file: %s\n", file_name);
         context->failed = true;
         return false;
     }

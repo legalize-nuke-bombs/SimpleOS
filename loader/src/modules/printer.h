@@ -10,19 +10,15 @@
 void printer_create(const efi_context *efi_context);
 void printer_destroy();
 
-void printer_clear();
+bool printer_clear();
 bool printer_get_size(uint64_t *columns, uint64_t *rows);
-void printer_set_cursor_position(uint64_t column, uint64_t row);
-void printer_set_cursor_visible(bool visible);
+bool printer_set_cursor_position(uint64_t column, uint64_t row);
+bool printer_set_cursor_visible(bool visible);
 
-void printer_flush();
+bool printer_flush();
 
 void printer_put_char(char c);
 void printer_put_charw(char16_t c);
-
-void printer_print(const char *str);
-void printer_print_hex(uint64_t value);
-void printer_println(const char *str);
+void printer_printf(const char *fmt, ...) __attribute__((format(__printf__, 1, 2)));
 
 void printer_printw(const char16_t *str);
-void printer_printwln(const char16_t *str);

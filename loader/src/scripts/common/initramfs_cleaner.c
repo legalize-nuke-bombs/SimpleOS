@@ -21,8 +21,7 @@ bool initramfs_cleaner_execute(boot_initramfs *initramfs, const char *name) {
         }
         released = released && name_released;
         if (!released) {
-            printer_print("Boot failed: firmware rejected release of initramfs file: ");
-            printer_println(name);
+            printer_printf("Boot failed: firmware rejected release of initramfs file: %s\n", name);
             return false;
         }
 
@@ -34,7 +33,6 @@ bool initramfs_cleaner_execute(boot_initramfs *initramfs, const char *name) {
         initramfs->files_num--;
         return true;
     }
-    printer_print("Boot failed: initramfs file disappeared during cleanup: ");
-    printer_println(name);
+    printer_printf("Boot failed: initramfs file disappeared during cleanup: %s\n", name);
     return false;
 }

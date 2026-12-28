@@ -21,22 +21,22 @@ bool runtime_loader_execute(const efi_context *efi_context, boot_runtime *runtim
     *runtime = (boot_runtime){0};
     const EFI_RUNTIME_SERVICES *services = efi_context->system_table->RuntimeServices;
     if (services == NULL || services->GetTime == NULL || services->ResetSystem == NULL) {
-        printer_println("Boot failed: firmware GetTime or ResetSystem is missing.");
+        printer_printf("Boot failed: firmware GetTime or ResetSystem is missing.\n");
         return false;
     }
 
     bool properties_valid = true;
     const efi_rt_properties_table *properties = runtime_loader_properties(efi_context, &properties_valid);
     if (!properties_valid) {
-        printer_println("Boot failed: invalid firmware runtime properties table.");
+        printer_printf("Boot failed: invalid firmware runtime properties table.\n");
         return false;
     }
     if (properties != NULL && (properties->runtime_services_supported & EFI_RT_SUPPORTED_GET_TIME) == 0) {
-        printer_println("Boot failed: firmware GetTime is unsupported after ExitBootServices.");
+        printer_printf("Boot failed: firmware GetTime is unsupported after ExitBootServices.\n");
         return false;
     }
     if (properties != NULL && (properties->runtime_services_supported & EFI_RT_SUPPORTED_RESET_SYSTEM) == 0) {
-        printer_println("Boot failed: firmware ResetSystem is unsupported after ExitBootServices.");
+        printer_printf("Boot failed: firmware ResetSystem is unsupported after ExitBootServices.\n");
         return false;
     }
 

@@ -14,27 +14,25 @@ bool framebuffer_loader_execute(const efi_context *efi_context, boot_framebuffer
     EFI_STATUS status = EFI_SUCCESS;
     EFI_GRAPHICS_OUTPUT_PROTOCOL *graphics_output = framebuffer_loader_acquire(efi_context, &status);
     if (graphics_output == NULL || graphics_output->Mode == NULL || graphics_output->Mode->Info == NULL) {
-        printer_print("Boot failed: failed to acquire framebuffer, status=0x");
-        printer_print_hex(status);
-        printer_println(".");
+        printer_printf("Boot failed: failed to acquire framebuffer, status=0x%llX.\n", (unsigned long long)status);
         return false;
     }
 
     const EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE *mode = graphics_output->Mode;
     const EFI_GRAPHICS_OUTPUT_MODE_INFORMATION *info = mode->Info;
     if (info->PixelFormat != PixelBlueGreenRedReserved8BitPerColor) {
-        printer_println("Boot failed: framebuffer must use BGR 8-bit pixels.");
+        printer_printf("Boot failed: framebuffer must use BGR 8-bit pixels.\n");
         return false;
     }
     if (mode->FrameBufferBase == 0 || info->HorizontalResolution == 0 || info->VerticalResolution == 0 ||
         info->PixelsPerScanLine < info->HorizontalResolution) {
-        printer_println("Boot failed: framebuffer has invalid dimensions or address.");
+        printer_printf("Boot failed: framebuffer has invalid dimensions or address.\n");
         return false;
     }
 
     const uint64_t pixels = (uint64_t)info->PixelsPerScanLine * info->VerticalResolution;
     if (pixels > UINT64_MAX / sizeof(uint32_t) || mode->FrameBufferSize < pixels * sizeof(uint32_t)) {
-        printer_println("Boot failed: framebuffer is smaller than its dimensions require.");
+        printer_printf("Boot failed: framebuffer is smaller than its dimensions require.\n");
         return false;
     }
 

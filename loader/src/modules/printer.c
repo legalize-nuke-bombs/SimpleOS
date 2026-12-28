@@ -3,37 +3,45 @@
 //
 
 #include "printer.h"
+#include <shared/string/printf/printf.h>
 
 
-#define PRINTER_BUFFER_MAX_LEN (8 * 1024 - 1)
-#define PRINTER_UINT64_HEX_DIGITS 16
+#define PRINTER_BUFFER_CAPACITY (8 * 1024)
 
 
 static struct {
     SIMPLE_TEXT_OUTPUT_INTERFACE *output;
-    bool clean;
-    char16_t buffer[PRINTER_BUFFER_MAX_LEN + 1];
+    char16_t buffer[PRINTER_BUFFER_CAPACITY];
     uint64_t buffer_len;
 } printer;
 
 
+static void printer_format_put_char(char c, void *context);
+
+
 void printer_create(const efi_context *efi_context) {
     printer.output = efi_context->system_table->ConOut;
+    printer.buffer_len = 0;
 }
 void printer_destroy() {
+    printer_flush();
     printer.output = NULL;
+    printer.buffer_len = 0;
 }
 
-void printer_clear() {
-    if (!printer.output) {
-        return;
+
+bool printer_clear() {
+    if (printer.output == NULL) {
+        return false;
     }
-    printer.output->ClearScreen(printer.output);
-    printer.clean = true;
+    const bool flushed = printer_flush();
+    const EFI_STATUS status = printer.output->ClearScreen(printer.output);
+    return flushed && !EFI_ERROR(status);
 }
+
 
 bool printer_get_size(uint64_t *columns, uint64_t *rows) {
-    if (!printer.output || !printer.output->Mode || columns == NULL || rows == NULL) {
+    if (printer.output == NULL || printer.output->Mode == NULL || columns == NULL || rows == NULL) {
         return false;
     }
 
@@ -53,85 +61,71 @@ bool printer_get_size(uint64_t *columns, uint64_t *rows) {
     return true;
 }
 
-void printer_set_cursor_position(const uint64_t column, const uint64_t row) {
-    if (!printer.output) {
-        return;
+
+bool printer_set_cursor_position(const uint64_t column, const uint64_t row) {
+    if (printer.output == NULL || !printer_flush()) {
+        return false;
     }
-    printer_flush();
-    printer.output->SetCursorPosition(printer.output, column, row);
+    const EFI_STATUS status = printer.output->SetCursorPosition(printer.output, column, row);
+    return !EFI_ERROR(status);
+}
+bool printer_set_cursor_visible(const bool visible) {
+    if (printer.output == NULL || !printer_flush()) {
+        return false;
+    }
+    const EFI_STATUS status = printer.output->EnableCursor(printer.output, visible);
+    return !EFI_ERROR(status);
 }
 
-void printer_set_cursor_visible(const bool visible) {
-    if (!printer.output) {
-        return;
-    }
-    printer_flush();
-    printer.output->EnableCursor(printer.output, visible);
-}
 
-void printer_flush() {
-    if (!printer.output || printer.buffer_len == 0) {
-        return;
+bool printer_flush() {
+    if (printer.output == NULL) {
+        return false;
     }
-    printer.buffer[printer.buffer_len] = '\0';
-    printer.output->OutputString(printer.output, printer.buffer);
+    if (printer.buffer_len == 0) {
+        return true;
+    }
+
+    printer.buffer[printer.buffer_len] = u'\0';
+    const EFI_STATUS status = printer.output->OutputString(printer.output, printer.buffer);
     printer.buffer_len = 0;
+    return !EFI_ERROR(status);
 }
+
 
 void printer_put_char(const char c) {
-    if (!printer.output) {
-        return;
-    }
-    printer_put_charw(c);
+    printer_put_charw((char16_t)(uint8_t)c);
 }
-void printer_put_charw(char16_t c) {
-    if (!printer.output) {
+void printer_put_charw(const char16_t c) {
+    if (printer.output == NULL || c == u'\0') {
         return;
     }
-    if (!printer.clean) {
-        printer_clear();
-    }
-    if (printer.buffer_len >= PRINTER_BUFFER_MAX_LEN) {
+
+    const uint64_t extra = c == u'\n' ? 2 : 1;
+    if (printer.buffer_len + extra > PRINTER_BUFFER_CAPACITY - 1) {
         printer_flush();
     }
-    if (c == '\n') {
-        printer_put_charw('\r');
+    if (c == u'\n') {
+        printer.buffer[printer.buffer_len++] = u'\r';
     }
-    printer.buffer[printer.buffer_len] = c;
-    printer.buffer_len++;
+    printer.buffer[printer.buffer_len++] = c;
 }
 
-void printer_print(const char *str) {
-    if (!printer.output || !str) {
+
+void printer_printf(const char *fmt, ...) {
+    if (printer.output == NULL || fmt == NULL) {
         return;
     }
-    for (uint64_t i = 0; true; i++) {
-        const char c = str[i];
-        if (c == '\0') {
-            return;
-        }
-        printer_put_char(c);
-    }
+
+    va_list args;
+    va_start(args, fmt);
+    vfctprintf(printer_format_put_char, NULL, fmt, args);
+    va_end(args);
 }
-void printer_print_hex(const uint64_t value) {
-    char output[PRINTER_UINT64_HEX_DIGITS + 1];
-    for (uint64_t i = 0; i < PRINTER_UINT64_HEX_DIGITS; i++) {
-        const uint8_t digit = (value >> ((PRINTER_UINT64_HEX_DIGITS - 1 - i) * 4)) & 0xF;
-        output[i] = digit < 10 ? '0' + digit : 'A' + digit - 10;
-    }
-    output[PRINTER_UINT64_HEX_DIGITS] = '\0';
-    printer_print(output);
-}
-void printer_println(const char *str) {
-    if (!printer.output || !str) {
-        return;
-    }
-    printer_print(str);
-    printer_put_char('\n');
-}
+
 
 void printer_printw(const char16_t *str) {
-    if (!printer.output || !str) {
+    if (printer.output == NULL || str == NULL) {
         return;
     }
     for (uint64_t i = 0; true; i++) {
@@ -142,10 +136,8 @@ void printer_printw(const char16_t *str) {
         printer_put_charw(c);
     }
 }
-void printer_printwln(const char16_t *str) {
-    if (!printer.output || !str) {
-        return;
-    }
-    printer_printw(str);
-    printer_put_charw(u'\n');
+
+
+static void printer_format_put_char(const char c, void *context) {
+    printer_put_char(c);
 }
