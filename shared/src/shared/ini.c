@@ -118,7 +118,11 @@ int32_t ini_parse_buffer(const char *buffer, uint64_t size, ini_handler_t handle
 
     while (cursor < buf_end) {
         line_num++;
-        slice_t line = slice_trim(next_line(&cursor, buf_end));
+        slice_t line = next_line(&cursor, buf_end);
+        if (slice_find(line, '\0')) {
+            return line_num;
+        }
+        line = slice_trim(line);
 
         if (line.begin == line.end || *line.begin == ';' || *line.begin == '#') {
             continue;
