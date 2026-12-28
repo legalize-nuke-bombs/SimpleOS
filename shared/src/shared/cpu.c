@@ -74,6 +74,12 @@ struct cpu_cpuid_result cpu_cpuid(const uint32_t leaf, const uint32_t subleaf) {
     __asm__ volatile ("cpuid" : "=a"(result.eax), "=b"(result.ebx), "=c"(result.ecx), "=d"(result.edx) : "a"(leaf), "c"(subleaf) : "memory");
     return result;
 }
+bool cpu_supports_rdseed() {
+    return cpu_cpuid(0, 0).eax >= 7 && (cpu_cpuid(7, 0).ebx & CPUID_RDSEED_BIT) == CPUID_RDSEED_BIT;
+}
+bool cpu_supports_rdrand() {
+    return cpu_cpuid(0, 0).eax >= 1 && (cpu_cpuid(1, 0).ecx & CPUID_RDRAND_BIT) == CPUID_RDRAND_BIT;
+}
 
 
 void cpu_fpu_save(void *state) {
@@ -97,14 +103,12 @@ void cpu_rdtscp(uint64_t *output, uint32_t *aux) {
 
 bool cpu_rdseed(uint64_t *output) {
     if (output == NULL) return false;
-    if (cpu_cpuid(0, 0).eax < 7 || (cpu_cpuid(7, 0).ebx & CPUID_RDSEED_BIT) == 0) return false;
     uint8_t ok;
     __asm__ volatile ("rdseed %0; setc %1" : "=r" (*output), "=qm" (ok) : : "cc");
     return ok;
 }
 bool cpu_rdrand(uint64_t *output) {
     if (output == NULL) return false;
-    if (cpu_cpuid(0, 0).eax < 1 || (cpu_cpuid(1, 0).ecx & CPUID_RDRAND_BIT) == 0) return false;
     uint8_t ok;
     __asm__ volatile ("rdrand %0; setc %1" : "=r" (*output), "=qm" (ok) : : "cc");
     return ok;

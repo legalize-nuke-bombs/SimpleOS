@@ -41,6 +41,8 @@ struct random_module {
     uint64_t nonce;
     uint64_t counter;
     bool ready;
+    bool rdseed_supported;
+    bool rdrand_supported;
 
     uint64_t reseed_prepare_timer;
     uint64_t reseed_elapsed_seconds;
@@ -54,6 +56,15 @@ static void random_module_reseed();
 static void random_module_handle_timer(void *listener, void *context);
 
 static void random_module_on_create() {
+    random_module.rdseed_supported = cpu_supports_rdseed();
+    random_module.rdrand_supported = cpu_supports_rdrand();
+    if (!random_module.rdseed_supported) {
+        LOG(WARN, "Random module RDSEED is unsupported, using other entropy sources");
+    }
+    if (!random_module.rdrand_supported) {
+        LOG(WARN, "Random module RDRAND is unsupported, using other entropy sources");
+    }
+
     const setting_status status = config_module_get_u64(
         "random_reseed_interval",
         RESEED_INTERVAL_DEFAULT_SECONDS,
@@ -149,6 +160,10 @@ void random_module_next(uint8_t *output, const uint64_t len) {
 
 
 static bool random_module_rdseed64(uint64_t *output) {
+    if (!random_module.rdseed_supported) {
+        *output = 0;
+        return false;
+    }
     for (uint32_t i = 0; i < MAX_CPU_RD_ITERATIONS; i++) {
         if (cpu_rdseed(output)) {
             return true;
@@ -160,6 +175,10 @@ static bool random_module_rdseed64(uint64_t *output) {
 }
 
 static bool random_module_rdrand64(uint64_t *output) {
+    if (!random_module.rdrand_supported) {
+        *output = 0;
+        return false;
+    }
     for (uint32_t i = 0; i < MAX_CPU_RD_ITERATIONS; i++) {
         if (cpu_rdrand(output)) {
             return true;
