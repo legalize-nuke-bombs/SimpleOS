@@ -4,6 +4,7 @@
 
 #include "editor.h"
 #include "editor_document.h"
+#include "editor_session.h"
 #include "modules/disk.h"
 #include "modules/keyboard.h"
 #include "modules/memory.h"
@@ -11,358 +12,21 @@
 #include <shared/string.h>
 
 
-#define EDITOR_STATUS_SIZE (DISK_FILE_NAME_CAPACITY + 128)
+#define EDITOR_CTRL_S 0x13
+#define EDITOR_ESCAPE 0x1B
+#define EDITOR_STATUS_SUFFIX " Ctrl+S save | Esc quit | "
+#define EDITOR_STATUS_SIZE (DISK_FILE_NAME_CAPACITY + sizeof(EDITOR_STATUS_SUFFIX))
 
 
-static struct {
-    bool running;
-    bool changed;
-    bool quit_pending;
-    char16_t file_name[DISK_FILE_NAME_CAPACITY];
-    editor_document document;
-    uint64_t cursor;
-    uint64_t preferred_column;
-    uint64_t top_line;
-    uint64_t left_column;
-    uint64_t screen_columns;
-    uint64_t screen_rows;
-    const char *message;
-} editor;
-
-
-static bool editor_load() {
-    void *data = NULL;
-    uint64_t size = 0;
-    EFI_STATUS status = disk_file_get_size(editor.file_name, &size);
-    if (status == EFI_NOT_FOUND) {
-        editor_document_init(&editor.document);
-        return true;
-    }
-    if (!EFI_ERROR(status) && size >= TEXT_FILE_CAPACITY) {
-        printer_printf("File must be plain text smaller than 64 KiB.\n");
-        return false;
-    }
-    if (!EFI_ERROR(status) && size > 0) {
-        data = memory_allocate_heaped(&memory_loader, size);
-        if (data == NULL) {
-            status = EFI_OUT_OF_RESOURCES;
-        }
-    }
-    if (!EFI_ERROR(status)) {
-        const uint64_t capacity = size;
-        status = disk_file_read(editor.file_name, data, capacity, &size);
-    }
-    if (EFI_ERROR(status)) {
-        if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
-            printer_printf("Failed to release file buffer.\n");
-        }
-        printer_printf("Failed to read file.\n");
-        return false;
-    }
-
-    const bool assigned = editor_document_assign(&editor.document, data, size);
-    bool released = true;
-    if (data != NULL) {
-        released = memory_free_heaped(&memory_loader, data);
-    }
-    if (!assigned) {
-        printer_printf("File must be plain text smaller than 64 KiB.\n");
-        return false;
-    }
-    if (!released) {
-        printer_printf("Failed to release file buffer.\n");
-        return false;
-    }
-    return true;
-}
-
-
-static void editor_save() {
-    if (EFI_ERROR(disk_file_write(editor.file_name, editor.document.content, editor.document.length))) {
-        editor.message = "Failed to save file.";
-        return;
-    }
-    editor.changed = false;
-    editor.message = "Saved.";
-}
-
-
-static void editor_update_preferred_column() {
-    uint64_t start;
-    uint64_t end;
-    if (editor_document_line_bounds(&editor.document, editor.cursor, &start, &end)) {
-        editor.preferred_column = editor.cursor - start;
-    }
-}
-
-
-static void editor_move_to(const uint64_t offset) {
-    editor.cursor = offset;
-    editor_update_preferred_column();
-}
-
-
-static void editor_move_up() {
-    uint64_t start;
-    uint64_t end;
-    if (!editor_document_line_bounds(&editor.document, editor.cursor, &start, &end) || start == 0) {
-        return;
-    }
-
-    uint64_t previous_start;
-    uint64_t previous_end;
-    editor_document_line_bounds(&editor.document, start - 1, &previous_start, &previous_end);
-    const uint64_t previous_size = previous_end - previous_start;
-    const uint64_t column = editor.preferred_column < previous_size ? editor.preferred_column : previous_size;
-    editor.cursor = previous_start + column;
-}
-
-
-static void editor_move_down() {
-    uint64_t start;
-    uint64_t end;
-    if (!editor_document_line_bounds(&editor.document, editor.cursor, &start, &end) ||
-        end == editor.document.length) {
-        return;
-    }
-
-    uint64_t next_start;
-    uint64_t next_end;
-    editor_document_line_bounds(&editor.document, end + 1, &next_start, &next_end);
-    const uint64_t next_size = next_end - next_start;
-    const uint64_t column = editor.preferred_column < next_size ? editor.preferred_column : next_size;
-    editor.cursor = next_start + column;
-}
-
-
-static void editor_insert_char(const char c) {
-    if (!editor_document_insert_char(&editor.document, editor.cursor, c)) {
-        editor.message = "Not enough space in the editor buffer.";
-        return;
-    }
-    editor.cursor++;
-    editor.changed = true;
-    editor_update_preferred_column();
-}
-
-
-static void editor_backspace() {
-    if (editor.cursor == 0) {
-        return;
-    }
-    if (!editor_document_delete_char(&editor.document, editor.cursor - 1)) {
-        return;
-    }
-    editor.cursor--;
-    editor.changed = true;
-    editor_update_preferred_column();
-}
-
-
-static void editor_delete() {
-    if (!editor_document_delete_char(&editor.document, editor.cursor)) {
-        return;
-    }
-    editor.changed = true;
-    editor_update_preferred_column();
-}
-
-
-static uint64_t editor_current_line() {
-    uint64_t line = 0;
-    for (uint64_t i = 0; i < editor.cursor; i++) {
-        if (editor.document.content[i] == '\n') {
-            line++;
-        }
-    }
-    return line;
-}
-
-
-static bool editor_line_start(const uint64_t line, uint64_t *start) {
-    if (line == 0) {
-        *start = 0;
-        return true;
-    }
-
-    uint64_t current_line = 0;
-    for (uint64_t i = 0; i < editor.document.length; i++) {
-        if (editor.document.content[i] != '\n') {
-            continue;
-        }
-        current_line++;
-        if (current_line == line) {
-            *start = i + 1;
-            return true;
-        }
-    }
-    return false;
-}
-
-
-static void editor_render_status() {
-    char status[EDITOR_STATUS_SIZE];
-    if (editor.quit_pending) {
-        stpcpy(status, "Unsaved changes. Press Esc again to discard them.");
-    }
-    else if (editor.message != NULL) {
-        stpcpy(status, editor.message);
-    }
-    else {
-        char file_name[DISK_FILE_NAME_CAPACITY];
-        string16_to_ascii(editor.file_name, file_name, sizeof(file_name));
-        char *output = stpcpy(status, "Ctrl+S save | Esc quit | ");
-        output = stpcpy(output, file_name);
-        if (editor.changed) {
-            stpcpy(output, " *");
-        }
-    }
-
-    printer_set_cursor_position(0, editor.screen_rows - 1);
-    const uint64_t width = editor.screen_columns - 1;
-    const uint64_t length = strlen(status);
-    for (uint64_t i = 0; i < width; i++) {
-        printer_put_char(i < length ? status[i] : ' ');
-    }
-}
-
-
-static void editor_render() {
-    uint64_t line_start;
-    uint64_t line_end;
-    editor_document_line_bounds(&editor.document, editor.cursor, &line_start, &line_end);
-    const uint64_t current_line = editor_current_line();
-    const uint64_t current_column = editor.cursor - line_start;
-    const uint64_t text_rows = editor.screen_rows - 1;
-
-    if (current_line < editor.top_line) {
-        editor.top_line = current_line;
-    }
-    else if (current_line >= editor.top_line + text_rows) {
-        editor.top_line = current_line - text_rows + 1;
-    }
-    if (current_column < editor.left_column) {
-        editor.left_column = current_column;
-    }
-    else if (current_column >= editor.left_column + editor.screen_columns) {
-        editor.left_column = current_column - editor.screen_columns + 1;
-    }
-
-    printer_set_cursor_visible(false);
-    uint64_t line_offset = 0;
-    bool has_line = editor_line_start(editor.top_line, &line_offset);
-    for (uint64_t row = 0; row < text_rows; row++) {
-        printer_set_cursor_position(0, row);
-        uint64_t current_end = line_offset;
-        if (has_line) {
-            while (current_end < editor.document.length && editor.document.content[current_end] != '\n') {
-                current_end++;
-            }
-        }
-
-        const uint64_t line_size = has_line ? current_end - line_offset : 0;
-        for (uint64_t column = 0; column < editor.screen_columns; column++) {
-            const uint64_t document_column = editor.left_column + column;
-            char c = ' ';
-            if (has_line && document_column < line_size) {
-                c = editor.document.content[line_offset + document_column];
-                if (c < ' ' || c > '~') {
-                    c = '?';
-                }
-            }
-            printer_put_char(c);
-        }
-
-        if (has_line) {
-            if (current_end == editor.document.length) {
-                has_line = false;
-            }
-            else {
-                line_offset = current_end + 1;
-            }
-        }
-    }
-
-    editor_render_status();
-    printer_flush();
-    printer_set_cursor_position(current_column - editor.left_column, current_line - editor.top_line);
-    printer_set_cursor_visible(true);
-}
-
-
-static void editor_handle_key(const EFI_INPUT_KEY key) {
-    if (key.ScanCode == SCAN_ESC || key.UnicodeChar == 0x1B) {
-        if (editor.changed && !editor.quit_pending) {
-            editor.quit_pending = true;
-            return;
-        }
-        editor.running = false;
-        return;
-    }
-
-    editor.quit_pending = false;
-    editor.message = NULL;
-    switch (key.ScanCode) {
-        case SCAN_LEFT:
-            if (editor.cursor > 0) {
-                editor_move_to(editor.cursor - 1);
-            }
-            return;
-        case SCAN_RIGHT:
-            if (editor.cursor < editor.document.length) {
-                editor_move_to(editor.cursor + 1);
-            }
-            return;
-        case SCAN_UP:
-            editor_move_up();
-            return;
-        case SCAN_DOWN:
-            editor_move_down();
-            return;
-        case SCAN_HOME: {
-            uint64_t start;
-            uint64_t end;
-            editor_document_line_bounds(&editor.document, editor.cursor, &start, &end);
-            editor_move_to(start);
-            return;
-        }
-        case SCAN_END: {
-            uint64_t start;
-            uint64_t end;
-            editor_document_line_bounds(&editor.document, editor.cursor, &start, &end);
-            editor_move_to(end);
-            return;
-        }
-        case SCAN_DELETE:
-            editor_delete();
-            return;
-        case SCAN_PAGE_UP:
-            for (uint64_t i = 0; i < editor.screen_rows - 1; i++) {
-                editor_move_up();
-            }
-            return;
-        case SCAN_PAGE_DOWN:
-            for (uint64_t i = 0; i < editor.screen_rows - 1; i++) {
-                editor_move_down();
-            }
-            return;
-        default:
-            break;
-    }
-
-    if (key.UnicodeChar == 0x13) {
-        editor_save();
-    }
-    else if (key.UnicodeChar == u'\b') {
-        editor_backspace();
-    }
-    else if (key.UnicodeChar == u'\r' || key.UnicodeChar == u'\n') {
-        editor_insert_char('\n');
-    }
-    else if (key.UnicodeChar >= u' ' && key.UnicodeChar <= u'~') {
-        editor_insert_char((char)key.UnicodeChar);
-    }
-}
+static bool editor_load(editor_document *document, const char16_t *file_name);
+static void editor_execute_session(editor_session *session, const char16_t *file_name);
+static void editor_save(editor_session *session, const char16_t *file_name);
+static editor_input editor_input_from_efi(EFI_INPUT_KEY key);
+static void editor_render(editor_session *session, const char16_t *file_name);
+static void editor_render_status(const editor_session *session, const char16_t *file_name);
+static void editor_print_document_load_error(editor_document_load_result result);
+static void editor_print_read_error(const char16_t *file_name, EFI_STATUS status);
+static const char* editor_disk_error_message(EFI_STATUS status);
 
 
 void editor_open(const char16_t *file_name) {
@@ -378,45 +42,300 @@ void editor_open(const char16_t *file_name) {
         printer_printf("Invalid file name.\n");
         return;
     }
-    for (uint64_t i = 0; i <= length; i++) {
-        editor.file_name[i] = file_name[i];
-    }
-    if (!editor_load()) {
-        return;
-    }
-    if (!printer_get_size(&editor.screen_columns, &editor.screen_rows) ||
-        editor.screen_columns == 0 || editor.screen_rows < 2) {
+
+    uint64_t screen_columns;
+    uint64_t screen_rows;
+    if (!printer_get_size(&screen_columns, &screen_rows) || screen_columns == 0 || screen_rows < 2) {
         printer_printf("The screen is too small for the editor.\n");
         return;
     }
 
-    editor.running = true;
-    editor.changed = false;
-    editor.quit_pending = false;
-    editor.cursor = 0;
-    editor.preferred_column = 0;
-    editor.top_line = 0;
-    editor.left_column = 0;
-    editor.message = NULL;
+    editor_document *document = editor_document_create(&memory_loader);
+    if (document == NULL) {
+        printer_printf("Not enough memory for the editor document.\n");
+        return;
+    }
 
+    if (editor_load(document, file_name)) {
+        editor_session session = {
+            .document = document,
+            .running = true,
+            .screen_columns = screen_columns,
+            .screen_rows = screen_rows,
+        };
+        editor_execute_session(&session, file_name);
+    }
+    if (!editor_document_destroy(document)) {
+        printer_printf("Failed to release editor document.\n");
+    }
+}
+
+
+static bool editor_load(editor_document *document, const char16_t *file_name) {
+    void *data = NULL;
+    uint64_t size = 0;
+    EFI_STATUS status = disk_file_get_size(file_name, &size);
+    if (status == EFI_NOT_FOUND) {
+        return editor_document_load(document, NULL, 0) == EDITOR_DOCUMENT_LOAD_OK;
+    }
+    if (!EFI_ERROR(status) && size >= EDITOR_DOCUMENT_CAPACITY) {
+        printer_printf("File must be smaller than 64 KiB.\n");
+        return false;
+    }
+    if (!EFI_ERROR(status) && size > 0) {
+        data = memory_allocate_heaped(&memory_loader, size);
+        if (data == NULL) {
+            status = EFI_OUT_OF_RESOURCES;
+        }
+    }
+    if (!EFI_ERROR(status)) {
+        const uint64_t capacity = size;
+        status = disk_file_read(file_name, data, capacity, &size);
+    }
+    if (EFI_ERROR(status)) {
+        if (data && !memory_free_heaped(&memory_loader, data)) {
+            printer_printf("Failed to release file buffer.\n");
+        }
+        editor_print_read_error(file_name, status);
+        return false;
+    }
+
+    const editor_document_load_result result = editor_document_load(document, data, size);
+    bool released = true;
+    if (data) {
+        released = memory_free_heaped(&memory_loader, data);
+    }
+    if (result != EDITOR_DOCUMENT_LOAD_OK) {
+        editor_print_document_load_error(result);
+    }
+    if (!released) {
+        printer_printf("Failed to release file buffer.\n");
+    }
+    return result == EDITOR_DOCUMENT_LOAD_OK && released;
+}
+static void editor_execute_session(editor_session *session, const char16_t *file_name) {
     printer_clear();
-    editor_render();
+    editor_render(session, file_name);
     bool input_failed = false;
-    while (editor.running) {
+    while (session->running) {
         EFI_INPUT_KEY key;
         if (EFI_ERROR(keyboard_wait_for_key(&key))) {
             input_failed = true;
-            editor.running = false;
-            continue;
+            break;
         }
-        editor_handle_key(key);
-        if (editor.running) {
-            editor_render();
+
+        const editor_input input = editor_input_from_efi(key);
+        const editor_session_action action = editor_session_handle_input(session, input);
+        if (action == EDITOR_SESSION_ACTION_SAVE) {
+            editor_save(session, file_name);
+        }
+        if (session->running) {
+            editor_render(session, file_name);
         }
     }
     printer_clear();
     printer_set_cursor_visible(true);
     if (input_failed) {
         printer_printf("Keyboard input failed.\n");
+    }
+}
+static void editor_save(editor_session *session, const char16_t *file_name) {
+    const EFI_STATUS status = disk_file_write(
+        file_name,
+        editor_document_content(session->document),
+        editor_document_length(session->document)
+    );
+    editor_session_save_finished(session, !EFI_ERROR(status));
+}
+static editor_input editor_input_from_efi(const EFI_INPUT_KEY key) {
+    if (key.ScanCode == SCAN_ESC || key.UnicodeChar == EDITOR_ESCAPE) {
+        return (editor_input){.type = EDITOR_INPUT_ESCAPE};
+    }
+
+    switch (key.ScanCode) {
+        case SCAN_LEFT:
+            return (editor_input){.type = EDITOR_INPUT_LEFT};
+        case SCAN_RIGHT:
+            return (editor_input){.type = EDITOR_INPUT_RIGHT};
+        case SCAN_UP:
+            return (editor_input){.type = EDITOR_INPUT_UP};
+        case SCAN_DOWN:
+            return (editor_input){.type = EDITOR_INPUT_DOWN};
+        case SCAN_HOME:
+            return (editor_input){.type = EDITOR_INPUT_HOME};
+        case SCAN_END:
+            return (editor_input){.type = EDITOR_INPUT_END};
+        case SCAN_DELETE:
+            return (editor_input){.type = EDITOR_INPUT_DELETE};
+        case SCAN_PAGE_UP:
+            return (editor_input){.type = EDITOR_INPUT_PAGE_UP};
+        case SCAN_PAGE_DOWN:
+            return (editor_input){.type = EDITOR_INPUT_PAGE_DOWN};
+        default:
+            break;
+    }
+    if (key.ScanCode != SCAN_NULL) {
+        return (editor_input){0};
+    }
+
+    if (key.UnicodeChar == EDITOR_CTRL_S) {
+        return (editor_input){.type = EDITOR_INPUT_SAVE};
+    }
+    if (key.UnicodeChar == u'\b') {
+        return (editor_input){.type = EDITOR_INPUT_BACKSPACE};
+    }
+    if (key.UnicodeChar == u'\r' || key.UnicodeChar == u'\n') {
+        return (editor_input){.type = EDITOR_INPUT_CHARACTER, .character = '\n'};
+    }
+    if (key.UnicodeChar >= u' ' && key.UnicodeChar <= u'~') {
+        return (editor_input){.type = EDITOR_INPUT_CHARACTER, .character = (char)key.UnicodeChar};
+    }
+    return (editor_input){0};
+}
+
+
+static void editor_render(editor_session *session, const char16_t *file_name) {
+    const editor_position position = editor_session_update_view(session);
+    const uint64_t text_rows = session->screen_rows - 1;
+    const char *content = editor_document_content(session->document);
+    const uint64_t length = editor_document_length(session->document);
+
+    printer_set_cursor_visible(false);
+    uint64_t line_offset = editor_document_line_start(session->document, session->top_line);
+    bool has_line = line_offset != EDITOR_DOCUMENT_INVALID_OFFSET;
+    for (uint64_t row = 0; row < text_rows; row++) {
+        printer_set_cursor_position(0, row);
+        uint64_t current_end = line_offset;
+        if (has_line) {
+            while (current_end < length && content[current_end] != '\n') {
+                current_end++;
+            }
+        }
+
+        const uint64_t line_size = has_line ? current_end - line_offset : 0;
+        for (uint64_t column = 0; column < session->screen_columns; column++) {
+            const uint64_t document_column = session->left_column + column;
+            char c = ' ';
+            if (has_line && document_column < line_size) {
+                c = content[line_offset + document_column];
+                if (c < ' ' || c > '~') {
+                    c = '?';
+                }
+            }
+            printer_put_char(c);
+        }
+
+        if (has_line) {
+            if (current_end == length) {
+                has_line = false;
+            }
+            else {
+                line_offset = current_end + 1;
+            }
+        }
+    }
+
+    editor_render_status(session, file_name);
+    printer_set_cursor_position(
+        position.column - session->left_column,
+        position.line - session->top_line
+    );
+    printer_set_cursor_visible(true);
+}
+static void editor_render_status(const editor_session *session, const char16_t *file_name) {
+    char status[EDITOR_STATUS_SIZE];
+    const char *message = NULL;
+    if (session->quit_pending) {
+        message = "Unsaved changes. Press Esc again to quit.";
+    }
+    else {
+        switch (session->message) {
+            case EDITOR_SESSION_MESSAGE_SAVED:
+                message = "Saved.";
+                break;
+            case EDITOR_SESSION_MESSAGE_SAVE_FAILED:
+                message = "Failed to save file.";
+                break;
+            case EDITOR_SESSION_MESSAGE_DOCUMENT_FULL:
+                message = "Not enough space in the editor buffer.";
+                break;
+            default:
+                break;
+        }
+    }
+
+    if (message) {
+        snprintf(status, sizeof(status), "%s", message);
+    }
+    else {
+        char ascii_file_name[DISK_FILE_NAME_CAPACITY];
+        if (!string16_to_ascii(file_name, ascii_file_name, sizeof(ascii_file_name))) {
+            snprintf(status, sizeof(status), "Invalid file name.");
+        }
+        else {
+            snprintf(
+                status,
+                sizeof(status),
+                "%c%s%s",
+                session->changed ? '*' : ' ',
+                EDITOR_STATUS_SUFFIX,
+                ascii_file_name
+            );
+        }
+    }
+
+    printer_set_cursor_position(0, session->screen_rows - 1);
+    const uint64_t width = session->screen_columns - 1;
+    const uint64_t length = strlen(status);
+    for (uint64_t i = 0; i < width; i++) {
+        printer_put_char(i < length ? status[i] : ' ');
+    }
+}
+static void editor_print_document_load_error(const editor_document_load_result result) {
+    switch (result) {
+        case EDITOR_DOCUMENT_LOAD_TOO_LARGE:
+            printer_printf("File must be smaller than 64 KiB.\n");
+            break;
+        case EDITOR_DOCUMENT_LOAD_INVALID_CHARACTER:
+            printer_printf("File must contain printable ASCII with LF or CRLF line endings.\n");
+            break;
+        default:
+            printer_printf("Failed to load file into the editor.\n");
+            break;
+    }
+}
+static void editor_print_read_error(const char16_t *file_name, const EFI_STATUS status) {
+    const char *message = editor_disk_error_message(status);
+    if (message) {
+        printer_printf("%s: ", message);
+    }
+    else {
+        printer_printf("Failed to read file, status=0x%llX: ", (unsigned long long)status);
+    }
+    printer_printw(file_name);
+    printer_put_char('\n');
+}
+static const char* editor_disk_error_message(const EFI_STATUS status) {
+    switch (status) {
+        case EFI_NOT_FOUND:
+            return "File not found";
+        case EFI_UNSUPPORTED:
+            return "Not a regular file";
+        case EFI_INVALID_PARAMETER:
+            return "Invalid file name";
+        case EFI_ACCESS_DENIED:
+            return "Access denied";
+        case EFI_OUT_OF_RESOURCES:
+            return "Out of memory";
+        case EFI_NOT_STARTED:
+            return "Disk is unavailable";
+        case EFI_BUFFER_TOO_SMALL:
+            return "File changed while being read";
+        case EFI_DEVICE_ERROR:
+            return "Disk I/O error";
+        case EFI_VOLUME_CORRUPTED:
+            return "Filesystem data is corrupted";
+        default:
+            return NULL;
     }
 }

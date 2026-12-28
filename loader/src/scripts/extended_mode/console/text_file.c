@@ -6,7 +6,7 @@
 
 
 bool text_file_is_plain(const void *data, const uint64_t size) {
-    if ((data == NULL && size != 0) || size >= TEXT_FILE_CAPACITY) {
+    if ((data == NULL && size > 0) || size >= TEXT_FILE_CAPACITY) {
         return false;
     }
 
