@@ -6,4 +6,5 @@
 
 #include <shared/types.h>
 
+bool extended_mode_try_enter();
 void extended_mode_execute(bool show_welcome);

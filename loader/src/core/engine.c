@@ -12,7 +12,6 @@
 #include "scripts/common/boot_attempt.h"
 #include "scripts/common/boot_services_quitter.h"
 #include "scripts/extended_mode/extended_mode.h"
-#include "scripts/extended_mode/extended_mode_helper.h"
 #include <shared/cpu.h>
 #include <shared/elf/elf.h>
 
@@ -52,7 +51,7 @@ static void engine_destroy() {
 
 
 _Noreturn void engine_start() {
-    bool recovery_started = extended_mode_helper_execute();
+    bool recovery_started = extended_mode_try_enter();
 
     while (true) {
         if (EFI_ERROR(engine.disk_status)) {
