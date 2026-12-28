@@ -8,4 +8,4 @@
 
 void console_execute();
 void console_stop();
-void console_read_line(char *line, uint64_t capacity);
+bool console_read_line(char *line, uint64_t capacity);

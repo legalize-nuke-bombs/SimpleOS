@@ -376,9 +376,14 @@ void editor_execute(const char *args) {
 
     printer_clear();
     editor_render();
+    bool input_failed = false;
     while (editor.running) {
         EFI_INPUT_KEY key;
-        keyboard_wait_for_key(&key);
+        if (EFI_ERROR(keyboard_wait_for_key(&key))) {
+            input_failed = true;
+            editor.running = false;
+            continue;
+        }
         editor_handle_key(key);
         if (editor.running) {
             editor_render();
@@ -386,4 +391,7 @@ void editor_execute(const char *args) {
     }
     printer_clear();
     printer_set_cursor_visible(true);
+    if (input_failed) {
+        printer_println("Keyboard input failed.");
+    }
 }

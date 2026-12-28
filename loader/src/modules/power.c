@@ -3,32 +3,45 @@
 //
 
 #include "power.h"
+#include <shared/memory.h>
+
+
+typedef void (EFIAPI *power_reset_system)(
+    EFI_RESET_TYPE type,
+    EFI_STATUS status,
+    UINTN data_size,
+    void *reset_data
+);
 
 
 static struct {
-    EFI_RUNTIME_SERVICES *runtime_services;
+    power_reset_system reset_system;
 } power;
 
 
+static bool power_reset(EFI_RESET_TYPE type);
+
+
 void power_create(const efi_context *efi_context) {
-    power.runtime_services = efi_context->system_table->RuntimeServices;
+    memcpy(&power.reset_system, &efi_context->system_table->RuntimeServices->ResetSystem, sizeof(power.reset_system));
 }
 void power_destroy() {
-    power.runtime_services = NULL;
+    power.reset_system = NULL;
 }
 
-
-static bool power_reset(const EFI_RESET_TYPE type) {
-    if (power.runtime_services == NULL) {
-        return false;
-    }
-    const EFI_STATUS status = power.runtime_services->ResetSystem(type, EFI_SUCCESS, 0, NULL);
-    return !EFI_ERROR(status);
-}
 
 bool power_off() {
     return power_reset(EfiResetShutdown);
 }
 bool power_reboot() {
     return power_reset(EfiResetCold);
+}
+
+
+static bool power_reset(const EFI_RESET_TYPE type) {
+    if (power.reset_system == NULL) {
+        return false;
+    }
+    power.reset_system(type, EFI_SUCCESS, 0, NULL);
+    return false;
 }

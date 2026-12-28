@@ -10,7 +10,5 @@
 void keyboard_create(const efi_context *efi_context);
 void keyboard_destroy();
 
-
-
-void keyboard_wait_for_key(EFI_INPUT_KEY *out);
-bool keyboard_wait_for_key_timeout(uint64_t ms, EFI_INPUT_KEY *out);
+EFI_STATUS keyboard_wait_for_key(EFI_INPUT_KEY *out);
+EFI_STATUS keyboard_wait_for_key_timeout(uint64_t ms, EFI_INPUT_KEY *out);

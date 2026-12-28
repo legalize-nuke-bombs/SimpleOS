@@ -41,7 +41,7 @@ bool runtime_loader_execute(const efi_context *efi_context, boot_runtime *runtim
     }
 
     runtime->get_time = (boot_get_time)services->GetTime;
-    runtime->reset_system = (boot_reset_system)services->ResetSystem;
+    memcpy(&runtime->reset_system, &services->ResetSystem, sizeof(runtime->reset_system));
     return true;
 }
 

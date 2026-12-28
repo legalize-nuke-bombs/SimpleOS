@@ -26,11 +26,11 @@ typedef uint64_t (BOOT_API *boot_get_time)(
     boot_time *time,
     void *capabilities
 );
-typedef uint64_t (BOOT_API *boot_reset_system)(
+typedef void (BOOT_API *boot_reset_system)(
     uint32_t type,
     uint64_t status,
     uint64_t data_size,
-    char16_t *data
+    void *data
 );
 
 typedef struct {

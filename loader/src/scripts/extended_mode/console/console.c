@@ -19,21 +19,26 @@ void console_stop() {
 }
 
 
-void console_read_line(char *line, const uint64_t capacity) {
+bool console_read_line(char *line, const uint64_t capacity) {
     if (line == NULL || capacity == 0) {
-        return;
+        return false;
     }
 
     uint64_t length = 0;
     while (true) {
         EFI_INPUT_KEY key;
-        keyboard_wait_for_key(&key);
+        const EFI_STATUS status = keyboard_wait_for_key(&key);
+        if (EFI_ERROR(status)) {
+            printer_println("Keyboard input failed.");
+            printer_flush();
+            return false;
+        }
 
         if (key.UnicodeChar == u'\r' || key.UnicodeChar == u'\n') {
             line[length] = '\0';
             printer_put_char('\n');
             printer_flush();
-            return;
+            return true;
         }
         if (key.UnicodeChar == u'\b') {
             if (length > 0) {
@@ -57,7 +62,10 @@ void console_execute() {
     while (console_running) {
         printer_print("> ");
         printer_flush();
-        console_read_line(line, sizeof(line));
+        if (!console_read_line(line, sizeof(line))) {
+            console_running = false;
+            continue;
+        }
         commands_execute(line);
     }
 }
