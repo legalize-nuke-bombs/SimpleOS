@@ -9,7 +9,7 @@
 struct engine_boot_context;
 
 void engine_create(struct engine_boot_context *context);
-void engine_destroy();
+_Noreturn void engine_destroy();
 
 void engine_start();
 void engine_stop();

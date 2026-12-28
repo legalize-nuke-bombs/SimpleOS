@@ -11,7 +11,7 @@
 static boot_info kernel_boot_info;
 
 
-void _start(const boot_info *info) {
+_Noreturn void _start(const boot_info *info) {
     if (info == NULL || info->magic != BOOT_INFO_MAGIC || info->version != BOOT_INFO_VERSION) {
         cpu_hard_hlt();
     }

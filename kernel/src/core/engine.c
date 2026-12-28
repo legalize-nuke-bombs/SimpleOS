@@ -19,18 +19,18 @@ static struct engine {
 } engine;
 
 
-static void engine_reset_system();
+static _Noreturn void engine_reset_system();
 
 
 void engine_create(struct engine_boot_context *context) {
     engine.name = "engine";
     engine.boot_context = context;
     engine.reset_type = BOOT_RESET_SHUTDOWN;
-    LOG(INFO, "%s kernel %s is creating...", NAME, VERSION_STR);
     cpu_cli();
+    LOG(INFO, "%s kernel %s is creating...", NAME, VERSION_STR);
     module_manager_create();
 }
-void engine_destroy() {
+_Noreturn void engine_destroy() {
     LOG(INFO, "Engine is destroying...");
     module_manager_destroy();
     engine_reset_system();
@@ -85,7 +85,7 @@ bool engine_mark_stop(const uint32_t reset_type) {
 
 
 
-static void engine_reset_system() {
+static _Noreturn void engine_reset_system() {
     LOG(INFO, "Engine is resetting...");
     const boot_reset_system reset_system = engine.boot_context->info->runtime.reset_system;
     if (reset_system != NULL) {
