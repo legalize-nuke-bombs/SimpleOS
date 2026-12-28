@@ -19,8 +19,7 @@ https://github.com/benhoyt/inih
 #define INI_ALLOW_INLINE_COMMENTS 1
 #define INI_INLINE_COMMENT_PREFIXES ";#"
 #define INI_USE_STACK 1
-#define INI_MAX_LINE 2048
-#define INI_MAX_SECTION 512
+#define INI_MAX_LINE 256
 #define INI_STOP_ON_FIRST_ERROR 1
 #define INI_ALLOW_NO_VALUE 0
 
