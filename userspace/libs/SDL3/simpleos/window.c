@@ -51,7 +51,7 @@ bool SIMPLEOS_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, const SDL
             .max_size = state.api->graphics_size(),
         },
     };
-    data->framebuffer_fd = state.api->file_open("C:/sdl", framebuffer_mode);
+    data->framebuffer_fd = state.api->file_open("C:/tmp", framebuffer_mode);
     if (data->commands_fd == FD_INVALID || data->responses_fd == FD_INVALID || data->framebuffer_fd == FD_INVALID) {
         error = "Failed to create SimpleOS window IPC files";
         goto fail;
