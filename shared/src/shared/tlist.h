@@ -7,7 +7,7 @@
 #define TLIST_DEFAULT_CAPACITY 8
 
 #define TLIST_DEFINE(NAME, TYPE, ALLOC_FN, FREE_FN) \
-    typedef struct { \
+    typedef struct NAME { \
         TYPE *data; \
         uint64_t capacity; \
         uint64_t count; \
@@ -28,7 +28,7 @@
         list->count = 0; \
     } \
     \
-    static inline bool NAME##_reserve(NAME *list, uint64_t min_capacity) { \
+    static inline bool NAME##_reserve(NAME *list, const uint64_t min_capacity) { \
         if (min_capacity <= list->capacity) { \
             return true; \
         } \
@@ -44,11 +44,8 @@
             } \
             new_capacity *= 2; \
         } \
-        if (new_capacity > max_elements) { \
-            new_capacity = max_elements; \
-        } \
-        TYPE *new_ptr = (TYPE *)ALLOC_FN(sizeof(TYPE) * new_capacity); \
-        if (!new_ptr) { \
+        TYPE *new_ptr = ALLOC_FN(sizeof(TYPE) * new_capacity); \
+        if (new_ptr == NULL) { \
             return false; \
         } \
         if (list->data) { \
@@ -60,7 +57,7 @@
         return true; \
     } \
     \
-    static inline bool NAME##_resize(NAME *list, uint64_t new_count) { \
+    static inline bool NAME##_resize(NAME *list, const uint64_t new_count) { \
         if (!NAME##_reserve(list, new_count)) { \
             return false; \
         } \
@@ -71,7 +68,7 @@
         return true; \
     } \
     \
-    static inline bool NAME##_add(NAME *list, TYPE element) { \
+    static inline bool NAME##_add(NAME *list, TYPE const element) { \
         if (list->count == list->capacity) { \
             if (!NAME##_reserve(list, list->capacity + 1)) { \
                 return false; \
@@ -81,7 +78,7 @@
         return true; \
     } \
     \
-    static inline bool NAME##_set(NAME *list, uint64_t index, TYPE element) { \
+    static inline bool NAME##_set(NAME *list, const uint64_t index, TYPE const element) { \
         if (index >= list->count) { \
             return false; \
         } \
@@ -89,18 +86,18 @@
         return true; \
     } \
     \
-    static inline TYPE *NAME##_get(const NAME *list, uint64_t index) { \
+    static inline TYPE const* NAME##_get(const NAME *list, const uint64_t index) { \
         if (index >= list->count) { \
             return NULL; \
         } \
         return &list->data[index]; \
     } \
     \
-    static inline TYPE *NAME##_front(const NAME *list) { \
+    static inline TYPE const* NAME##_front(const NAME *list) { \
         return list->count > 0 ? &list->data[0] : NULL; \
     } \
     \
-    static inline TYPE *NAME##_back(const NAME *list) { \
+    static inline TYPE const* NAME##_back(const NAME *list) { \
         return list->count > 0 ? &list->data[list->count - 1] : NULL; \
     } \
     \

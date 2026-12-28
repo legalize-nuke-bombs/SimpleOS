@@ -42,10 +42,9 @@ static void disk_module_on_create() {
     disk_module_add_fs(&ramfs_vtable);
 }
 static void disk_module_on_destroy() {
-    open_files_iterator it = open_files_begin(&disk_module.files);
-    open_files_node node;
-    while (open_files_next(&disk_module.files, &it, &node)) {
-        open_file *open = node.value;
+    open_files_iterator iterator = open_files_begin(&disk_module.files);
+    open_file *open;
+    while (open_files_next(&disk_module.files, &iterator, NULL, &open)) {
         filesystem_file_close(open->fs, open->file);
     }
     open_files_destroy(&disk_module.files);

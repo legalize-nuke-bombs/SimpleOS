@@ -20,11 +20,11 @@ static bool service_owners_equals_fn(const uint64_t *a, const uint64_t *b) {
     return *a == *b;
 }
 typedef const char *service_name;
-DEFINE_TDICT(service_names, service_name, uint64_t, service_names_hash_fn, service_names_equals_fn, heap_module_allocate, heap_module_free);
-DEFINE_TDICT(service_owners, uint64_t, char*, service_owners_hash_fn, service_owners_equals_fn, heap_module_allocate, heap_module_free);
+TDICT_DEFINE(service_names, service_name, uint64_t, service_names_hash_fn, service_names_equals_fn, heap_module_allocate, heap_module_free);
+TDICT_DEFINE(service_owners, uint64_t, char*, service_owners_hash_fn, service_owners_equals_fn, heap_module_allocate, heap_module_free);
 
 
-typedef struct {
+typedef struct service_registry {
     service_names names;
     service_owners owners;
 } service_registry;

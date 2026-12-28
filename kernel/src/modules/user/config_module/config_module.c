@@ -12,13 +12,13 @@
 #include <shared/ini.h>
 
 
-static uint64_t settings_hash_fn(const char **a) {
+static uint64_t settings_hash_fn(const char *const *a) {
     return hash_string(*a);
 }
-static bool settings_equals_fn(const char **a, const char **b) {
+static bool settings_equals_fn(const char *const *a, const char *const *b) {
     return strcmp(*a, *b) == 0;
 }
-DEFINE_TDICT(settings, char*, const char*, settings_hash_fn, settings_equals_fn, heap_module_allocate, heap_module_free);
+TDICT_DEFINE(settings, const char*, const char*, settings_hash_fn, settings_equals_fn, heap_module_allocate, heap_module_free);
 
 
 static void config_module_on_create();
@@ -44,22 +44,23 @@ static void config_module_on_create() {
     config_module_parse_config_file();
 }
 static void config_module_on_destroy() {
-    settings_iterator it = settings_begin(&config_module.settings);
-    settings_node node;
-    while (settings_next(&config_module.settings, &it, &node)) {
-        FREE(*node.key);
-        FREE((void *)*node.value);
+    settings_iterator iterator = settings_begin(&config_module.settings);
+    const char *const *key;
+    const char **value;
+    while (settings_next(&config_module.settings, &iterator, &key, &value)) {
+        FREE((void*)*key);
+        FREE((void*)*value);
     }
     settings_destroy(&config_module.settings);
 }
 
 
 static int config_module_handle_entry(void *user, const char *section, const char *key, const char *value) {
-    char *k = strdup(key, heap_module_allocate);
-    char *v = strdup(value, heap_module_allocate);
-    if (!k || !v || !settings_try_add(&config_module.settings, &k, v)) {
-        FREE(k);
-        FREE(v);
+    const char *k = strdup(key, heap_module_allocate);
+    const char *v = strdup(value, heap_module_allocate);
+    if (k == NULL || v == NULL || !settings_try_add(&config_module.settings, &k, v)) {
+        FREE((void*)k);
+        FREE((void*)v);
     }
     return 1;
 }
@@ -98,7 +99,7 @@ static void config_module_parse_config_file() {
 
 
 setting_status config_module_get_bool(const char* key, const bool fallback, bool *output) {
-    const char** p = settings_get_ptr(&config_module.settings, &key);
+    const char **p = settings_get_ptr(&config_module.settings, &key);
     if (p == NULL) {
         *output = fallback;
         return setting_status_not_found;
@@ -118,7 +119,7 @@ setting_status config_module_get_bool(const char* key, const bool fallback, bool
 
 
 setting_status config_module_get_u64(const char* key, const uint64_t fallback, uint64_t *output) {
-    const char** p = settings_get_ptr(&config_module.settings, &key);
+    const char **p = settings_get_ptr(&config_module.settings, &key);
     if (p == NULL) {
         *output = fallback;
         return setting_status_not_found;
@@ -142,7 +143,7 @@ setting_status config_module_get_u64(const char* key, const uint64_t fallback, u
 
 
 setting_status config_module_get_string(const char* key, const char* fallback, const char **output) {
-    const char** p = settings_get_ptr(&config_module.settings, &key);
+    const char **p = settings_get_ptr(&config_module.settings, &key);
     if (p == NULL) {
         *output = fallback;
         return setting_status_not_found;

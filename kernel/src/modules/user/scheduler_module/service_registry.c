@@ -6,10 +6,10 @@ void service_registry_create(service_registry *this) {
     service_owners_create(&this->owners);
 }
 void service_registry_destroy(service_registry *this) {
-    service_owners_iterator it = service_owners_begin(&this->owners);
-    service_owners_node node;
-    while (service_owners_next(&this->owners, &it, &node)) {
-        FREE(*node.value);
+    service_owners_iterator iterator = service_owners_begin(&this->owners);
+    char **value;
+    while (service_owners_next(&this->owners, &iterator, NULL, &value)) {
+        FREE(*value);
     }
     service_names_destroy(&this->names);
     service_owners_destroy(&this->owners);

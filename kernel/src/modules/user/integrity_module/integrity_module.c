@@ -18,7 +18,7 @@ static uint64_t signatures_hash_fn(const uint512_t *a) {
 static bool signatures_equals_fn(const uint512_t *a, const uint512_t *b) {
     return memcmp(a, b, sizeof(uint512_t)) == 0;
 }
-DEFINE_TDICT(signatures, uint512_t, const char*, signatures_hash_fn, signatures_equals_fn, heap_module_allocate, heap_module_free);
+TDICT_DEFINE(signatures, uint512_t, const char*, signatures_hash_fn, signatures_equals_fn, heap_module_allocate, heap_module_free);
 
 static void integrity_module_on_create();
 static void integrity_module_on_destroy();
@@ -39,10 +39,10 @@ static void integrity_module_on_create() {
     integrity_module_parse_signatures();
 }
 static void integrity_module_on_destroy() {
-    signatures_iterator it = signatures_begin(&integrity_module.signatures);
-    signatures_node node;
-    while (signatures_next(&integrity_module.signatures, &it, &node)) {
-        FREE((void*)*node.value);
+    signatures_iterator iterator = signatures_begin(&integrity_module.signatures);
+    const char **value;
+    while (signatures_next(&integrity_module.signatures, &iterator, NULL, &value)) {
+        FREE((void*)*value);
     }
     signatures_destroy(&integrity_module.signatures);
 }

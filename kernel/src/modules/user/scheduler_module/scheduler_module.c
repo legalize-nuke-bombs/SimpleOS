@@ -64,20 +64,19 @@ static void scheduler_module_on_create() {
 }
 static void scheduler_module_on_destroy() {
     timer_module_unsubscribe(&scheduler_module);
-    tasks_iterator it = tasks_begin(&scheduler_module.tasks);
-    tasks_node node;
-    while (tasks_next(&scheduler_module.tasks, &it, &node)) {
-        struct task *task = node.value;
+    tasks_iterator iterator = tasks_begin(&scheduler_module.tasks);
+    struct task *task;
+    while (tasks_next(&scheduler_module.tasks, &iterator, NULL, &task)) {
         task_shared_resources_release_all(&scheduler_module.shared_resources, task->pid);
         task_destroy_full(task);
     }
     tasks_destroy(&scheduler_module.tasks);
 
-    tasks_tombstones_iterator tombstones_it = tasks_tombstones_begin(&scheduler_module.tasks_tombstones);
-    tasks_tombstones_node tombstone_node;
-    while (tasks_tombstones_next(&scheduler_module.tasks_tombstones, &tombstones_it, &tombstone_node)) {
-        if (tombstone_node.value->name != NULL) {
-            FREE(tombstone_node.value->name);
+    tasks_tombstones_iterator tombstones_iterator = tasks_tombstones_begin(&scheduler_module.tasks_tombstones);
+    struct task_tombstone *tombstone;
+    while (tasks_tombstones_next(&scheduler_module.tasks_tombstones, &tombstones_iterator, NULL, &tombstone)) {
+        if (tombstone->name) {
+            FREE(tombstone->name);
         }
     }
     tasks_tombstones_destroy(&scheduler_module.tasks_tombstones);
@@ -180,10 +179,9 @@ static void scheduler_module_save_current(void *interrupted_frame) {
     }
 }
 static void scheduler_module_reap_done() {
-    tasks_iterator it = tasks_begin(&scheduler_module.tasks);
-    tasks_node node;
-    while (tasks_next(&scheduler_module.tasks, &it, &node)) {
-        struct task *task = node.value;
+    tasks_iterator iterator = tasks_begin(&scheduler_module.tasks);
+    struct task *task;
+    while (tasks_next(&scheduler_module.tasks, &iterator, NULL, &task)) {
         if (task->state != task_state_done || task->pid == scheduler_module.current_pid) {
             continue;
         }
@@ -209,10 +207,9 @@ static struct task *scheduler_module_find_next() {
 
     struct task *first = NULL;
     bool after_current = scheduler_module.current_pid == 0;
-    tasks_iterator it = tasks_begin(&scheduler_module.tasks);
-    tasks_node node;
-    while (tasks_next(&scheduler_module.tasks, &it, &node)) {
-        struct task *task = node.value;
+    tasks_iterator iterator = tasks_begin(&scheduler_module.tasks);
+    struct task *task;
+    while (tasks_next(&scheduler_module.tasks, &iterator, NULL, &task)) {
         if (task->state == task_state_created || task->state == task_state_interrupted) {
             if (after_current) {
                 return task;

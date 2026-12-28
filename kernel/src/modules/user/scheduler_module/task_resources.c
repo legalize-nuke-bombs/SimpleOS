@@ -11,7 +11,7 @@ void task_resources_create(struct task_resources *this) {
     task_allocations_create(&this->allocations);
 }
 void task_resources_destroy(struct task_resources *this) {
-    for (uint64_t i = 0; i < this->files.count; i++) {
+    for (uint64_t i = 0; i < task_files_count(&this->files); i++) {
         const file_handle handle = *task_files_get(&this->files, i);
         if (handle != FILE_HANDLE_INVALID) {
             disk_module_file_close(handle);
@@ -19,7 +19,7 @@ void task_resources_destroy(struct task_resources *this) {
     }
     task_files_destroy(&this->files);
 
-    for (int64_t i = (int64_t)this->allocations.count - 1; i >= 0; i--) {
+    for (int64_t i = (int64_t)task_allocations_count(&this->allocations) - 1; i >= 0; i--) {
         memory_module_free_pages(*task_allocations_get(&this->allocations, (uint64_t)i));
     }
     task_allocations_destroy(&this->allocations);
@@ -30,7 +30,7 @@ file_handle task_resources_get_file_handle(const struct task_resources *this, co
     if (fd == FD_INVALID) {
         return FILE_HANDLE_INVALID;
     }
-    file_handle *handle = task_files_get(&this->files, fd);
+    const file_handle *handle = task_files_get(&this->files, fd);
     return handle == NULL ? FILE_HANDLE_INVALID : *handle;
 }
 
@@ -38,7 +38,7 @@ bool task_resources_file_install(struct task_resources *this, const uint64_t fd,
     if (fd == FD_INVALID || handle == FILE_HANDLE_INVALID || task_resources_get_file_handle(this, fd) != FILE_HANDLE_INVALID) {
         return false;
     }
-    if (fd >= this->files.count && !task_files_resize(&this->files, fd + 1)) {
+    if (fd >= task_files_count(&this->files) && !task_files_resize(&this->files, fd + 1)) {
         return false;
     }
     if (!disk_module_file_retain(handle)) {
@@ -52,19 +52,19 @@ uint64_t task_resources_file_install_first_free(struct task_resources *this, con
     if (handle == FILE_HANDLE_INVALID) {
         return FD_INVALID;
     }
-    if (this->files.count < FD_FIRST_FREE && !task_files_resize(&this->files, FD_FIRST_FREE)) {
+    if (task_files_count(&this->files) < FD_FIRST_FREE && !task_files_resize(&this->files, FD_FIRST_FREE)) {
         return FD_INVALID;
     }
 
     uint64_t fd = FD_FIRST_FREE;
-    while (fd < this->files.count && *task_files_get(&this->files, fd) != FILE_HANDLE_INVALID) {
+    while (fd < task_files_count(&this->files) && *task_files_get(&this->files, fd) != FILE_HANDLE_INVALID) {
         fd++;
     }
     if (fd == UINT64_MAX) {
         return FD_INVALID;
     }
 
-    const bool appended = fd == this->files.count;
+    const bool appended = fd == task_files_count(&this->files);
     if (appended && !task_files_add(&this->files, FILE_HANDLE_INVALID)) {
         return FD_INVALID;
     }
@@ -149,7 +149,7 @@ void* task_resources_allocate_pages(struct task_resources *this, const uint64_t 
     return ptr;
 }
 bool task_resources_free_pages(struct task_resources *this, void *ptr) {
-    for (uint64_t i = 0; i < this->allocations.count; i++) {
+    for (uint64_t i = 0; i < task_allocations_count(&this->allocations); i++) {
         if (*task_allocations_get(&this->allocations, i) != ptr) {
             continue;
         }
@@ -157,7 +157,7 @@ bool task_resources_free_pages(struct task_resources *this, void *ptr) {
             return false;
         }
 
-        const uint64_t last = this->allocations.count - 1;
+        const uint64_t last = task_allocations_count(&this->allocations) - 1;
         if (i != last) {
             task_allocations_set(&this->allocations, i, *task_allocations_get(&this->allocations, last));
         }

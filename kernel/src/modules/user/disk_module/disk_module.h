@@ -13,7 +13,7 @@
 extern const struct user_module_vtable disk_module_vtable;
 extern struct disk_module disk_module;
 
-typedef struct {
+typedef struct open_file {
     filesystem *fs;
     file *file;
     uint64_t references;
@@ -24,7 +24,7 @@ static uint64_t open_files_hash_fn(const uint64_t *key) {
 static bool open_files_equals_fn(const uint64_t *a, const uint64_t *b) {
     return *a == *b;
 }
-DEFINE_TDICT(open_files, uint64_t, open_file, open_files_hash_fn, open_files_equals_fn, heap_module_allocate, heap_module_free);
+TDICT_DEFINE(open_files, uint64_t, open_file, open_files_hash_fn, open_files_equals_fn, heap_module_allocate, heap_module_free);
 
 
 file_handle disk_module_file_open(const char *path, file_mode mode);

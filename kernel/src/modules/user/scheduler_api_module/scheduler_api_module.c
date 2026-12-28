@@ -114,18 +114,16 @@ static API uint64_t scheduler_api_module_tasks_list(task_representation *represe
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const tasks *tasks = scheduler_module_get_tasks();
     uint64_t index = 0;
-    tasks_iterator it = tasks_begin(tasks);
-    tasks_node node;
-    while (tasks_next(tasks, &it, &node) && index < len) {
-        const struct task *task = node.value;
+    tasks_iterator iterator = tasks_begin(tasks);
+    struct task *task;
+    while (tasks_next(tasks, &iterator, NULL, &task) && index < len) {
         representations[index++] = task_get_representation(task);
     }
     if (include_tombstones) {
         const tasks_tombstones *tasks_tombstones = scheduler_module_get_tasks_tombstones();
-        tasks_tombstones_iterator it2 = tasks_tombstones_begin(tasks_tombstones);
-        tasks_tombstones_node node2;
-        while (tasks_tombstones_next(tasks_tombstones, &it2, &node2) && index < len) {
-            const struct task_tombstone *task_tombstone = node2.value;
+        tasks_tombstones_iterator tombstones_iterator = tasks_tombstones_begin(tasks_tombstones);
+        struct task_tombstone *task_tombstone;
+        while (tasks_tombstones_next(tasks_tombstones, &tombstones_iterator, NULL, &task_tombstone) && index < len) {
             representations[index++] = task_tombstone_get_representation(task_tombstone);
         }
     }
