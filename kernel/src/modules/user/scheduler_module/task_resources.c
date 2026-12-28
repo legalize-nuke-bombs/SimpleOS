@@ -48,8 +48,8 @@ bool task_resources_file_install(struct task_resources *this, const uint64_t fd,
     return true;
 }
 
-uint64_t task_resources_file_open(struct task_resources *this, const char *path, const file_mode mode) {
-    if (path == NULL) {
+uint64_t task_resources_file_install_first_free(struct task_resources *this, const file_handle handle) {
+    if (handle == FILE_HANDLE_INVALID) {
         return FD_INVALID;
     }
     if (this->files.count < FD_FIRST_FREE && !task_files_resize(&this->files, FD_FIRST_FREE)) {
@@ -60,20 +60,34 @@ uint64_t task_resources_file_open(struct task_resources *this, const char *path,
     while (fd < this->files.count && *task_files_get(&this->files, fd) != FILE_HANDLE_INVALID) {
         fd++;
     }
+    if (fd == UINT64_MAX) {
+        return FD_INVALID;
+    }
 
     const bool appended = fd == this->files.count;
     if (appended && !task_files_add(&this->files, FILE_HANDLE_INVALID)) {
         return FD_INVALID;
     }
-
-    const file_handle handle = disk_module_file_open(path, mode);
-    if (handle == FILE_HANDLE_INVALID) {
+    if (!disk_module_file_retain(handle)) {
         if (appended) {
             task_files_pop_back(&this->files);
         }
         return FD_INVALID;
     }
     task_files_set(&this->files, fd, handle);
+    return fd;
+}
+
+uint64_t task_resources_file_open(struct task_resources *this, const char *path, const file_mode mode) {
+    if (path == NULL) {
+        return FD_INVALID;
+    }
+    const file_handle handle = disk_module_file_open(path, mode);
+    if (handle == FILE_HANDLE_INVALID) {
+        return FD_INVALID;
+    }
+    const uint64_t fd = task_resources_file_install_first_free(this, handle);
+    disk_module_file_close(handle);
     return fd;
 }
 bool task_resources_file_close(struct task_resources *this, const uint64_t fd) {
@@ -107,6 +121,18 @@ int64_t task_resources_file_seek(const struct task_resources *this, const uint64
         return -1;
     }
     return disk_module_file_seek(handle, offset, origin);
+}
+uint64_t task_resources_file_size(const struct task_resources *this, const uint64_t fd) {
+    const file_handle handle = task_resources_get_file_handle(this, fd);
+    return handle == FILE_HANDLE_INVALID ? 0 : disk_module_file_size(handle);
+}
+const void* task_resources_file_direct_read(const struct task_resources *this, const uint64_t fd) {
+    const file_handle handle = task_resources_get_file_handle(this, fd);
+    return handle == FILE_HANDLE_INVALID ? NULL : disk_module_file_direct_read(handle);
+}
+void* task_resources_file_direct_write(const struct task_resources *this, const uint64_t fd) {
+    const file_handle handle = task_resources_get_file_handle(this, fd);
+    return handle == FILE_HANDLE_INVALID ? NULL : disk_module_file_direct_write(handle);
 }
 
 

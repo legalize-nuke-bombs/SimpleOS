@@ -25,6 +25,7 @@ DEFINE_TDICT(tasks_tombstones, uint64_t, struct task_tombstone, tasks_hash_fn, t
 
 struct task *scheduler_module_current_task();
 struct task *scheduler_module_get_task(uint64_t pid);
+bool scheduler_module_push_event(uint64_t pid, const event *e);
 bool scheduler_module_get_task_representation(uint64_t pid, task_representation *representation);
 struct task_shared_resources *scheduler_module_get_shared_resources();
 tasks *scheduler_module_get_tasks();

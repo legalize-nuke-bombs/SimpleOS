@@ -28,6 +28,10 @@ typedef struct {
     void (*tasks_count)(uint64_t *tasks_active_count, uint64_t *tasks_tombstones_count, uint64_t *tasks_lifetime_count) API;
     uint64_t (*tasks_list)(task_representation *representations, uint64_t len, bool include_tombstones) API;
 
+    bool (*service_reserve)(const char *name) API;
+    bool (*service_release)() API;
+    uint64_t (*service_find)(const char *name) API;
+
     bool (*display_book_tab)(uint64_t tab) API;
     bool (*display_release_tab)(uint64_t tab) API;
     void (*display_get_current_tab)(bool *visible, uint64_t *tab) API;
@@ -45,6 +49,10 @@ typedef struct {
     int64_t (*file_read)(uint64_t fd, uint64_t size, void *buffer) API;
     int64_t (*file_write)(uint64_t fd, uint64_t size, const void *buffer) API;
     int64_t (*file_seek)(uint64_t fd, int64_t offset, file_seek_origin origin) API;
+    uint64_t (*file_size)(uint64_t fd) API;
+    const void* (*file_direct_read)(uint64_t fd) API;
+    void* (*file_direct_write)(uint64_t fd) API;
+    bool (*file_share)(uint64_t target_pid, uint64_t count, const uint64_t *fds) API;
     void (*files_count)(uint64_t *files_opened_count, uint64_t *files_lifetime_count) API;
 
     void* (*memory_allocate_pages)(uint64_t pages_num) API;

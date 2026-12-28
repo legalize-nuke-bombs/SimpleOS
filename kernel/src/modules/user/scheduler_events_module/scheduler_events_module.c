@@ -24,7 +24,6 @@ struct scheduler_events_module {
 
 static void scheduler_events_module_handle_key_event(void *listener, void *context);
 static void scheduler_events_module_handle_tab_switched(void *listener, void *context);
-static bool scheduler_events_module_push_event(uint64_t pid, const event *e);
 
 
 static void scheduler_events_module_on_create() {
@@ -37,14 +36,6 @@ static void scheduler_events_module_on_destroy() {
 }
 
 
-static bool scheduler_events_module_push_event(const uint64_t pid, const event *e) {
-    struct task *task = scheduler_module_get_task(pid);
-    if (task == NULL) {
-        return false;
-    }
-    const file_handle handle = task_resources_get_file_handle(&task->resources, FD_EVENT);
-    return handle != FILE_HANDLE_INVALID && disk_module_file_write(handle, sizeof(*e), e) == sizeof(*e);
-}
 static void scheduler_events_module_handle_key_event(void *listener, void *context) {
     const uint64_t interrupt_flag = cpu_interrupts_disable();
 
@@ -60,7 +51,7 @@ static void scheduler_events_module_handle_key_event(void *listener, void *conte
     };
     const struct task_shared_resources *shared_resources = scheduler_module_get_shared_resources();
     const uint64_t pid = shared_resources->tab_owners[display_module_get_tab()];
-    scheduler_events_module_push_event(pid, &e);
+    scheduler_module_push_event(pid, &e);
 
     cpu_interrupts_restore(interrupt_flag);
 }
@@ -85,7 +76,7 @@ static void scheduler_events_module_handle_tab_switched(void *listener, void *co
                 .new_tab = local_switch ? new_tab : 0,
             }
         };
-        scheduler_events_module_push_event(old_active_owner, &e);
+        scheduler_module_push_event(old_active_owner, &e);
     }
     if (new_active_owner && !local_switch) {
         const event e = {
@@ -97,7 +88,7 @@ static void scheduler_events_module_handle_tab_switched(void *listener, void *co
                 .new_tab = new_tab
             }
         };
-        scheduler_events_module_push_event(new_active_owner, &e);
+        scheduler_module_push_event(new_active_owner, &e);
     }
 
     cpu_interrupts_restore(interrupt_flag);

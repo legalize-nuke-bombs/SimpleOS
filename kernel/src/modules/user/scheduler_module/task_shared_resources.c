@@ -3,6 +3,10 @@
 
 void task_shared_resources_create(struct task_shared_resources *this) {
     *this = (struct task_shared_resources){0};
+    service_registry_create(&this->services);
+}
+void task_shared_resources_destroy(struct task_shared_resources *this) {
+    service_registry_destroy(&this->services);
 }
 bool task_shared_resources_book_tab(struct task_shared_resources *this, const uint64_t pid, const uint64_t tab) {
     if (pid == 0 || tab >= DISPLAY_MODULE_TABS_NUM) {
@@ -35,4 +39,5 @@ void task_shared_resources_release_all(struct task_shared_resources *this, const
             this->tab_owners[tab] = 0;
         }
     }
+    service_registry_release(&this->services, pid);
 }

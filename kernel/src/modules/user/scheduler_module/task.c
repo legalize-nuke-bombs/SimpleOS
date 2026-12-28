@@ -189,7 +189,6 @@ static bool task_create_resources(struct task_resources *resources, const file_h
         .handle = {
             .has_max_size = true,
             .max_size = 1024 * sizeof(event),
-            .rewrite_on_overflow = true,
             .has_record_size = true,
             .record_size = sizeof(event),
         },

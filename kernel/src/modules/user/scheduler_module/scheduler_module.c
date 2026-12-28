@@ -79,6 +79,7 @@ static void scheduler_module_on_destroy() {
         }
     }
     tasks_tombstones_destroy(&scheduler_module.tasks_tombstones);
+    task_shared_resources_destroy(&scheduler_module.shared_resources);
 }
 
 
@@ -260,6 +261,14 @@ struct task* scheduler_module_current_task() {
 }
 struct task *scheduler_module_get_task(const uint64_t pid) {
     return tasks_get_ptr(&scheduler_module.tasks, &pid);
+}
+bool scheduler_module_push_event(const uint64_t pid, const event *e) {
+    struct task *task = scheduler_module_get_task(pid);
+    if (task == NULL || e == NULL) {
+        return false;
+    }
+    const file_handle handle = task_resources_get_file_handle(&task->resources, FD_EVENT);
+    return handle != FILE_HANDLE_INVALID && disk_module_file_write(handle, sizeof(*e), e) == sizeof(*e);
 }
 bool scheduler_module_get_task_representation(const uint64_t pid, task_representation *representation) {
     const struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);

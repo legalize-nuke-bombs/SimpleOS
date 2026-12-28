@@ -134,6 +134,32 @@ static API uint64_t scheduler_api_module_tasks_list(task_representation *represe
 }
 
 
+static API bool scheduler_api_module_service_reserve(const char *name) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    struct task_shared_resources *shared = scheduler_module_get_shared_resources();
+    const bool result = task != NULL && service_registry_reserve(&shared->services, task->pid, name);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API bool scheduler_api_module_service_release() {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    struct task_shared_resources *shared = scheduler_module_get_shared_resources();
+    const bool result = task != NULL && service_registry_release(&shared->services, task->pid);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API uint64_t scheduler_api_module_service_find(const char *name) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    const struct task_shared_resources *shared = scheduler_module_get_shared_resources();
+    const uint64_t result = task == NULL ? 0 : service_registry_find(&shared->services, name);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+
+
 static API bool scheduler_api_module_display_book_tab(const uint64_t tab) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
@@ -249,6 +275,79 @@ static API int64_t scheduler_api_module_file_seek(const uint64_t fd, const int64
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
+static API uint64_t scheduler_api_module_file_size(const uint64_t fd) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    const uint64_t result = task == NULL ? 0 : task_resources_file_size(&task->resources, fd);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API const void* scheduler_api_module_file_direct_read(const uint64_t fd) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    const void *result = task == NULL ? NULL : task_resources_file_direct_read(&task->resources, fd);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API void* scheduler_api_module_file_direct_write(const uint64_t fd) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    void *result = task == NULL ? NULL : task_resources_file_direct_write(&task->resources, fd);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API bool scheduler_api_module_file_share(const uint64_t target_pid, const uint64_t count, const uint64_t *fds) {
+    if (fds == NULL || count == 0 || count > FILE_SHARE_MAX_FILES) {
+        return false;
+    }
+
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *source = scheduler_module_current_task();
+    struct task *target = scheduler_module_get_task(target_pid);
+    if (source == NULL || target == NULL || target->state == task_state_done) {
+        cpu_interrupts_restore(interrupt_flags);
+        return false;
+    }
+
+    file_handle handles[FILE_SHARE_MAX_FILES];
+    event e = {
+        .type = event_type_files_shared,
+        .files_shared = {
+            .source_pid = source->pid,
+            .count = count,
+        },
+    };
+    for (uint64_t i = 0; i < count; i++) {
+        handles[i] = task_resources_get_file_handle(&source->resources, fds[i]);
+        if (handles[i] == FILE_HANDLE_INVALID) {
+            cpu_interrupts_restore(interrupt_flags);
+            return false;
+        }
+    }
+
+    uint64_t installed = 0;
+    bool result = false;
+    for (; installed < count; installed++) {
+        const uint64_t fd = task_resources_file_install_first_free(&target->resources, handles[installed]);
+        if (fd == FD_INVALID) {
+            goto rollback;
+        }
+        e.files_shared.fds[installed] = fd;
+    }
+    if (!scheduler_module_push_event(target_pid, &e)) {
+        goto rollback;
+    }
+    result = true;
+    goto done;
+
+rollback:
+    for (uint64_t i = 0; i < installed; i++) {
+        task_resources_file_close(&target->resources, e.files_shared.fds[i]);
+    }
+done:
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
 static API void scheduler_api_module_files_count(uint64_t *files_opened_count, uint64_t *files_lifetime_count) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     if (files_opened_count) {
@@ -343,6 +442,9 @@ static void scheduler_api_module_set_functions() {
     table->task_get_representation = scheduler_api_module_task_get_representation;
     table->tasks_count = scheduler_api_module_tasks_count;
     table->tasks_list = scheduler_api_module_tasks_list;
+    table->service_reserve = scheduler_api_module_service_reserve;
+    table->service_release = scheduler_api_module_service_release;
+    table->service_find = scheduler_api_module_service_find;
     table->display_book_tab = scheduler_api_module_display_book_tab;
     table->display_release_tab = scheduler_api_module_display_release_tab;
     table->display_get_current_tab = scheduler_api_module_display_get_current_tab;
@@ -359,6 +461,10 @@ static void scheduler_api_module_set_functions() {
     table->file_read = scheduler_api_module_file_read;
     table->file_write = scheduler_api_module_file_write;
     table->file_seek = scheduler_api_module_file_seek;
+    table->file_size = scheduler_api_module_file_size;
+    table->file_direct_read = scheduler_api_module_file_direct_read;
+    table->file_direct_write = scheduler_api_module_file_direct_write;
+    table->file_share = scheduler_api_module_file_share;
     table->files_count = scheduler_api_module_files_count;
     table->memory_allocate_pages = scheduler_api_module_memory_allocate_pages;
     table->memory_free_pages = scheduler_api_module_memory_free_pages;

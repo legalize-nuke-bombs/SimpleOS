@@ -25,6 +25,7 @@ typedef struct {
     int64_t (*file_write)(filesystem *this, file *file, uint64_t size, const void *buffer);
     int64_t (*file_seek)(filesystem *this, file *file, int64_t offset, file_seek_origin origin);
     const void* (*file_direct_read)(filesystem *this, file *file);
+    void* (*file_direct_write)(filesystem *this, file *file);
 } filesystem_vtable;
 
 struct filesystem {
@@ -44,3 +45,4 @@ uint64_t filesystem_file_read(filesystem *this, file *file, uint64_t size, void 
 int64_t filesystem_file_write(filesystem *this, file *file, uint64_t size, const void *buffer);
 int64_t filesystem_file_seek(filesystem *this, file *file, int64_t offset, file_seek_origin origin);
 const void* filesystem_file_direct_read(filesystem *this, file *file);
+void* filesystem_file_direct_write(filesystem *this, file *file);

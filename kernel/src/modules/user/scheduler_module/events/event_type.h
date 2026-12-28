@@ -6,5 +6,6 @@
 
 typedef enum {
     event_type_key,
-    event_type_tab_switched
+    event_type_tab_switched,
+    event_type_files_shared
 } event_type;
