@@ -5,7 +5,6 @@
 #pragma once
 
 #include "core/efi_context.h"
-#include "memory.h"
 #include <shared/types.h>
 
 #define DISK_FILE_NAME_CAPACITY 248
@@ -17,7 +16,8 @@ void disk_destroy();
 
 EFI_STATUS disk_directory_for_each(disk_directory_handler file_handler, void *user);
 
-bool disk_file_read_alloc(const char16_t *file_name, void **data, uint64_t *size, memory_scope *scope);
+EFI_STATUS disk_file_get_size(const char16_t *file_name, uint64_t *size);
+EFI_STATUS disk_file_read(const char16_t *file_name, void *buffer, uint64_t capacity, uint64_t *size);
 bool disk_file_write(const char16_t *file_name, const void *data, uint64_t size);
 bool disk_file_copy(const char16_t *source_file_name, const char16_t *destination_file_name);
 bool disk_file_rename(const char16_t *source_file_name, const char16_t *destination_file_name);

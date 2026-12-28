@@ -130,14 +130,25 @@ static bool initramfs_loader_load_file(const EFI_FILE_INFO *file_info, void *use
 
     void *data = NULL;
     uint64_t data_size = 0;
-    if (!disk_file_read_alloc(file_info->FileName, &data, &data_size, &memory_handoff)) {
+    EFI_STATUS status = disk_file_get_size(file_info->FileName, &data_size);
+    if (!EFI_ERROR(status) && data_size > 0) {
+        data = memory_allocate_heaped(&memory_handoff, data_size);
+        if (data == NULL) {
+            status = EFI_OUT_OF_RESOURCES;
+        }
+    }
+    if (!EFI_ERROR(status)) {
+        const uint64_t capacity = data_size;
+        status = disk_file_read(file_info->FileName, data, capacity, &data_size);
+    }
+    if (EFI_ERROR(status)) {
         context->initramfs.files[context->initramfs.files_num] = (boot_initramfs_file){
             .name = stored_name,
             .data = data,
             .size = data_size,
         };
         context->initramfs.files_num++;
-        printer_printf("Boot failed: failed to read initramfs file: %s\n", file_name);
+        printer_printf("Boot failed: failed to read initramfs file: %s, status=0x%llX\n", file_name, (unsigned long long)status);
         context->failed = true;
         return false;
     }

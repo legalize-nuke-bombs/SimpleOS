@@ -125,7 +125,22 @@ static void commands_cat(const char *args) {
 
     void *data = NULL;
     uint64_t size = 0;
-    if (!disk_file_read_alloc(file_name, &data, &size, &memory_loader)) {
+    EFI_STATUS status = disk_file_get_size(file_name, &size);
+    if (!EFI_ERROR(status) && size >= TEXT_FILE_CAPACITY) {
+        printer_printf("File must be plain text smaller than 64 KiB.\n");
+        return;
+    }
+    if (!EFI_ERROR(status) && size > 0) {
+        data = memory_allocate_heaped(&memory_loader, size);
+        if (data == NULL) {
+            status = EFI_OUT_OF_RESOURCES;
+        }
+    }
+    if (!EFI_ERROR(status)) {
+        const uint64_t capacity = size;
+        status = disk_file_read(file_name, data, capacity, &size);
+    }
+    if (EFI_ERROR(status)) {
         if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
             printer_printf("Failed to release file buffer.\n");
         }

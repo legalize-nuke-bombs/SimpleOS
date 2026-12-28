@@ -38,7 +38,22 @@ static bool editor_load(const char *file_name) {
 
     void *data = NULL;
     uint64_t size = 0;
-    if (!disk_file_read_alloc(editor.file_name, &data, &size, &memory_loader)) {
+    EFI_STATUS status = disk_file_get_size(editor.file_name, &size);
+    if (!EFI_ERROR(status) && size >= TEXT_FILE_CAPACITY) {
+        printer_printf("File must be plain text smaller than 64 KiB.\n");
+        return false;
+    }
+    if (!EFI_ERROR(status) && size > 0) {
+        data = memory_allocate_heaped(&memory_loader, size);
+        if (data == NULL) {
+            status = EFI_OUT_OF_RESOURCES;
+        }
+    }
+    if (!EFI_ERROR(status)) {
+        const uint64_t capacity = size;
+        status = disk_file_read(editor.file_name, data, capacity, &size);
+    }
+    if (EFI_ERROR(status)) {
         if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
             printer_printf("Failed to release file buffer.\n");
         }
