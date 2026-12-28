@@ -3,8 +3,6 @@
 //
 
 #include "memory.h"
-#include <shared/cpu.h>
-#include "printer.h"
 
 memory_scope memory_loader;
 memory_scope memory_handoff;
@@ -18,21 +16,17 @@ void memory_create(const efi_context *efi_context) {
     memory_loader = (memory_scope){0};
     memory_handoff = (memory_scope){0};
 }
-void memory_destroy() {
-    if (memory_loader.allocated_pages != memory_loader.released_pages ||
-        memory_loader.allocations_heap != memory_loader.frees_heap) {
-        printer_println("Loader memory leak detected.");
-        printer_flush();
-        cpu_hard_hlt();
-    }
+bool memory_destroy() {
     memory.boot_services = NULL;
+    return memory_loader.allocated_pages == memory_loader.released_pages &&
+           memory_loader.allocations_heap == memory_loader.frees_heap;
 }
 
 void* memory_allocate_paged(memory_scope *scope, const uint64_t size) {
     if (scope == NULL || size == 0 || memory.boot_services == NULL) {
         return NULL;
     }
-    const uint64_t pages = (size / MPAGE_SIZE) + (size % MPAGE_SIZE > 0);
+    const uint64_t pages = (size / EFI_PAGE_SIZE) + (size % EFI_PAGE_SIZE > 0);
     EFI_PHYSICAL_ADDRESS addr = 0;
     const EFI_STATUS status = memory.boot_services->AllocatePages(
         AllocateAnyPages,
@@ -50,7 +44,7 @@ bool memory_free_paged(memory_scope *scope, void *ptr, const uint64_t size) {
     if (scope == NULL || ptr == NULL || size == 0 || memory.boot_services == NULL) {
         return false;
     }
-    const uint64_t pages = (size / MPAGE_SIZE) + (size % MPAGE_SIZE > 0);
+    const uint64_t pages = (size / EFI_PAGE_SIZE) + (size % EFI_PAGE_SIZE > 0);
     const EFI_STATUS status = memory.boot_services->FreePages((EFI_PHYSICAL_ADDRESS)ptr, pages);
     if (EFI_ERROR(status)) {
         return false;

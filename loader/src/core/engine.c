@@ -42,7 +42,11 @@ static void engine_destroy() {
     power_destroy();
     disk_destroy();
     keyboard_destroy();
-    memory_destroy();
+    if (!memory_destroy()) {
+        printer_println("Loader memory leak detected.");
+        printer_flush();
+        cpu_hard_hlt();
+    }
     printer_destroy();
 }
 

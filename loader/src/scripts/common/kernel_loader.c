@@ -30,7 +30,7 @@ bool kernel_loader_execute(const boot_initramfs *initramfs, struct elf_image *ke
         .allocate = kernel_loader_allocate_pages,
         .free = kernel_loader_free_pages,
     };
-    const enum elf_status status = elf_image_create(kernel_image, kernel->data, kernel->size, MPAGE_SIZE, allocator);
+    const enum elf_status status = elf_image_create(kernel_image, kernel->data, kernel->size, EFI_PAGE_SIZE, allocator);
     if (status != elf_status_ok) {
         kernel_loader_print_elf_error(status);
         return false;
