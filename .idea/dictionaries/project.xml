@@ -74,6 +74,7 @@
       <w>srandu</w>
       <w>stdprint</w>
       <w>stpcpy</w>
+      <w>strchr</w>
       <w>strdup</w>
       <w>subf</w>
       <w>subi</w>
