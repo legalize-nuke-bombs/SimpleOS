@@ -1,6 +1,5 @@
 add_library(simpleos_shared INTERFACE)
 target_include_directories(simpleos_shared INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 
