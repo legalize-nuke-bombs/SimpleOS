@@ -10,6 +10,7 @@ uint64_t hash_u64(uint64_t value) {
     return value;
 }
 
+
 uint64_t hash_string(const char *value) {
     if (value == NULL) {
         return 0;

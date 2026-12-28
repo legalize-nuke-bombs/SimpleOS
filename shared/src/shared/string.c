@@ -21,7 +21,6 @@ uint64_t strlen(const char *input) {
     }
     return (uint64_t)(cursor - input);
 }
-
 char *strchr(const char *input, const int ch) {
     while (*input != '\0') {
         if (*input == (char)ch) {
@@ -31,7 +30,6 @@ char *strchr(const char *input, const int ch) {
     }
     return ch == '\0' ? (char*)input : NULL;
 }
-
 int strcmp(const char *first, const char *second) {
     while (*first != '\0' && *first == *second) {
         first++;
@@ -41,7 +39,6 @@ int strcmp(const char *first, const char *second) {
     const uint8_t b = (uint8_t)*second;
     return a == b ? 0 : (a < b ? -1 : 1);
 }
-
 int strcmp_case_soft(const char *first, const char *second) {
     while (*first != '\0' && *second != '\0') {
         const uint8_t c1 = (uint8_t)to_lower(*first);
@@ -55,6 +52,7 @@ int strcmp_case_soft(const char *first, const char *second) {
     return (int)(uint8_t)to_lower(*first) - (int)(uint8_t)to_lower(*second);
 }
 
+
 char *stpcpy(char *output, const char *input) {
     while ((*output = *input) != '\0') {
         output++;
@@ -62,7 +60,6 @@ char *stpcpy(char *output, const char *input) {
     }
     return output;
 }
-
 char *strdup(const char *string, void *(*alloc)(uint64_t)) {
     if (string == NULL || alloc == NULL) {
         return NULL;
