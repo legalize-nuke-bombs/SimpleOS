@@ -4,4 +4,6 @@
 
 #pragma once
 
-void extended_mode_execute();
+#include <shared/types.h>
+
+void extended_mode_execute(bool show_welcome);

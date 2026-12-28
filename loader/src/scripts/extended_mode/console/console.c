@@ -53,7 +53,6 @@ void console_read_line(char *line, const uint64_t capacity) {
 void console_execute() {
     char line[CONSOLE_LINE_SIZE];
     console_running = true;
-    printer_println("See `help` for details");
 
     while (console_running) {
         printer_print("> ");

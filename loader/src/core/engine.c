@@ -47,10 +47,11 @@ static void engine_destroy() {
 
 
 _Noreturn void engine_start() {
-    extended_mode_helper_execute();
+    bool recovery_started = extended_mode_helper_execute();
 
     while (!boot_attempt_execute(engine.efi_context, &engine.boot_info, &engine.kernel_image)) {
-        extended_mode_execute();
+        extended_mode_execute(!recovery_started);
+        recovery_started = true;
     }
 
     engine_destroy();

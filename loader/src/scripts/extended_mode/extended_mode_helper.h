@@ -4,4 +4,6 @@
 
 #pragma once
 
-void extended_mode_helper_execute();
+#include <shared/types.h>
+
+bool extended_mode_helper_execute();
