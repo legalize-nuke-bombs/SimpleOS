@@ -34,6 +34,10 @@ static bool editor_load() {
     void *data = NULL;
     uint64_t size = 0;
     EFI_STATUS status = disk_file_get_size(editor.file_name, &size);
+    if (status == EFI_NOT_FOUND) {
+        editor_document_init(&editor.document);
+        return true;
+    }
     if (!EFI_ERROR(status) && size >= TEXT_FILE_CAPACITY) {
         printer_printf("File must be plain text smaller than 64 KiB.\n");
         return false;

@@ -48,7 +48,7 @@ static const command commands[] = {
     {.name = "help", .description = "Show available commands", .usage = "help", .arguments_num = 0, .execute = commands_help},
     {.name = "ls", .description = "List boot files", .usage = "ls", .arguments_num = 0, .execute = commands_ls},
     {.name = "cat", .description = "Print text file content", .usage = "cat <name>", .arguments_num = 1, .execute = commands_cat},
-    {.name = "edit", .description = "Edit a text file", .usage = "edit <name>", .arguments_num = 1, .execute = commands_edit},
+    {.name = "edit", .description = "Edit or create a text file", .usage = "edit <name>", .arguments_num = 1, .execute = commands_edit},
     {.name = "touch", .description = "Create an empty file if absent", .usage = "touch <name>", .arguments_num = 1, .execute = commands_touch},
     {.name = "cp", .description = "Copy a file", .usage = "cp <source> <destination>", .arguments_num = 2, .execute = commands_cp},
     {.name = "mv", .description = "Move or rename a file", .usage = "mv <source> <destination>", .arguments_num = 2, .execute = commands_mv},
