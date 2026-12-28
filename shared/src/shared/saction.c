@@ -15,15 +15,18 @@ void saction_destroy(struct saction *this) {
 
 }
 
-void saction_invoke(const struct saction *this, void *context) {
+void saction_invoke(struct saction *this, void *context) {
+    const bool was_invoking = this->invoking;
+    this->invoking = true;
     for (uint16_t i = 0; i < this->methods_count; i++) {
         const struct saction_method *action_method = &this->methods[i];
         action_method->f(action_method->listener, context);
     }
+    this->invoking = was_invoking;
 }
 
 bool saction_try_subscribe(struct saction* this, void *listener, void (*f)(void *listener, void *context)) {
-    if (f == NULL) {
+    if (this->invoking || f == NULL) {
         return false;
     }
     for (uint16_t i = 0; i < this->methods_count; i++) {
@@ -42,6 +45,9 @@ bool saction_try_subscribe(struct saction* this, void *listener, void (*f)(void 
     return true;
 }
 bool saction_unsubscribe(struct saction *this, void *listener) {
+    if (this->invoking) {
+        return false;
+    }
     bool any = false;
     for (uint16_t i = 0; i < this->methods_count; i++) {
         const struct saction_method action_method = this->methods[i];

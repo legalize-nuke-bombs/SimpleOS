@@ -16,12 +16,13 @@ struct saction_method {
 struct saction {
     struct saction_method methods[SACTION_SIZE];
     uint16_t methods_count;
+    bool invoking;
 };
 
 void saction_create(struct saction *this);
 void saction_destroy(struct saction *this);
 
-void saction_invoke(const struct saction *this, void *context);
+void saction_invoke(struct saction *this, void *context);
 
 bool saction_try_subscribe(struct saction* this, void *listener, void (*f)(void *listener, void *context));
 bool saction_unsubscribe(struct saction *this, void *listener);
