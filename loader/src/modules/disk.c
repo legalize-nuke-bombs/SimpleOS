@@ -3,141 +3,115 @@
 //
 
 #include "disk.h"
-#include <shared/cpu.h>
-#include "memory.h"
-#include "printer.h"
 #include <shared/string.h>
 
 
-#define DISK_PATH_SIZE 512
+#define DISK_FILE_INFO_CAPACITY 4096
+#define DISK_COPY_BUFFER_CAPACITY (16 * 1024)
 
-static char16_t disk_boot_directory[] = u"\\EFI\\BOOT";
+
+typedef union disk_file_info_buffer {
+    EFI_FILE_INFO info;
+    uint8_t bytes[DISK_FILE_INFO_CAPACITY];
+} disk_file_info_buffer;
+
+
+static const char16_t disk_boot_directory[] = u"\\EFI\\BOOT";
 
 static struct {
     EFI_FILE_HANDLE root;
+    EFI_FILE_HANDLE boot_directory;
 } disk;
 
-static void disk_creation_error() {
-    printer_println("Failed to create disk. Kernel can not be loaded.");
-    printer_flush();
-    cpu_hard_hlt();
-}
 
-void disk_create(const efi_context *efi_context) {
+static EFI_FILE_HANDLE disk_open_file(const char16_t *file_name, uint64_t mode);
+static EFI_FILE_HANDLE disk_file_open_for_write(const char16_t *file_name);
+static EFI_STATUS disk_file_get_info(EFI_FILE_HANDLE file, disk_file_info_buffer *buffer);
+static EFI_STATUS disk_file_get_regular_info(EFI_FILE_HANDLE file, disk_file_info_buffer *buffer);
+static EFI_STATUS disk_file_prepare_write(EFI_FILE_HANDLE file);
+static EFI_STATUS disk_file_write_all(EFI_FILE_HANDLE file, const void *data, uint64_t size);
+static bool disk_file_info_is_valid(const EFI_FILE_INFO *file_info, uint64_t result_size);
+static bool disk_file_name_is_valid(const char16_t *file_name);
+
+
+EFI_STATUS disk_create(const efi_context *efi_context) {
+    if (disk.root || disk.boot_directory) {
+        return EFI_ALREADY_STARTED;
+    }
+
     const EFI_HANDLE image_handle = efi_context->image_handle;
     const EFI_BOOT_SERVICES *boot_services = efi_context->system_table->BootServices;
 
     EFI_GUID loaded_image_guid = EFI_LOADED_IMAGE_PROTOCOL_GUID;
     EFI_LOADED_IMAGE_PROTOCOL *loaded_image = NULL;
-
-    EFI_STATUS status = boot_services->HandleProtocol(
+    EFI_STATUS status = boot_services->OpenProtocol(
         image_handle,
         &loaded_image_guid,
-        (void**)&loaded_image
+        (void**)&loaded_image,
+        image_handle,
+        NULL,
+        EFI_OPEN_PROTOCOL_GET_PROTOCOL
     );
     if (EFI_ERROR(status)) {
-        return disk_creation_error();
+        return status;
+    }
+    if (loaded_image == NULL) {
+        return EFI_DEVICE_ERROR;
     }
 
     EFI_GUID file_system_guid = EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
     EFI_SIMPLE_FILE_SYSTEM_PROTOCOL *file_system = NULL;
-
-    status = boot_services->HandleProtocol(
+    status = boot_services->OpenProtocol(
         loaded_image->DeviceHandle,
         &file_system_guid,
-        (void**)&file_system
+        (void**)&file_system,
+        image_handle,
+        NULL,
+        EFI_OPEN_PROTOCOL_GET_PROTOCOL
     );
     if (EFI_ERROR(status)) {
-        return disk_creation_error();
+        return status;
+    }
+    if (file_system == NULL) {
+        return EFI_DEVICE_ERROR;
     }
 
     status = file_system->OpenVolume(file_system, &disk.root);
-    if (EFI_ERROR(status) || disk.root == NULL) {
-        return disk_creation_error();
+    if (EFI_ERROR(status)) {
+        disk.root = NULL;
+        return status;
     }
+    if (disk.root == NULL) {
+        return EFI_DEVICE_ERROR;
+    }
+
+    status = disk.root->Open(
+        disk.root,
+        &disk.boot_directory,
+        (char16_t*)disk_boot_directory,
+        EFI_FILE_MODE_READ,
+        0
+    );
+    if (EFI_ERROR(status)) {
+        disk.boot_directory = NULL;
+        disk_destroy();
+        return status;
+    }
+    if (disk.boot_directory == NULL) {
+        disk_destroy();
+        return EFI_DEVICE_ERROR;
+    }
+    return EFI_SUCCESS;
 }
 void disk_destroy() {
-    if (disk.root != NULL) {
+    if (disk.boot_directory) {
+        disk.boot_directory->Close(disk.boot_directory);
+        disk.boot_directory = NULL;
+    }
+    if (disk.root) {
         disk.root->Close(disk.root);
         disk.root = NULL;
     }
-}
-
-
-static bool disk_file_name_is_valid(const char16_t *file_name) {
-    if (file_name == NULL) {
-        return false;
-    }
-    if (string16_equals_ascii(file_name, ".") || string16_equals_ascii(file_name, "..")) {
-        return false;
-    }
-    for (uint64_t i = 0; i < DISK_FILE_NAME_SIZE; i++) {
-        const char16_t c = file_name[i];
-        if (c == u'\0') {
-            return i > 0;
-        }
-        if (c == u'\\' || c == u'/') {
-            return false;
-        }
-    }
-    return false;
-}
-
-
-static bool disk_build_file_path(const char16_t *file_name, char16_t *output) {
-    uint64_t offset = 0;
-    for (uint64_t i = 0; disk_boot_directory[i] != u'\0'; i++) {
-        if (offset + 1 >= DISK_PATH_SIZE) {
-            return false;
-        }
-        output[offset++] = disk_boot_directory[i];
-    }
-    if (offset + 1 >= DISK_PATH_SIZE) {
-        return false;
-    }
-    output[offset++] = u'\\';
-
-    for (uint64_t i = 0; ; i++) {
-        if (offset >= DISK_PATH_SIZE) {
-            return false;
-        }
-        const char16_t c = file_name[i];
-        output[offset++] = c;
-        if (c == u'\0') {
-            return true;
-        }
-    }
-}
-
-
-static EFI_FILE_HANDLE disk_open_file(const char16_t *file_name, const uint64_t mode) {
-    if (!disk_file_name_is_valid(file_name)) {
-        return NULL;
-    }
-
-    char16_t path[DISK_PATH_SIZE];
-    if (!disk_build_file_path(file_name, path)) {
-        return NULL;
-    }
-
-    EFI_FILE_HANDLE file = NULL;
-    const EFI_STATUS status = disk.root->Open(disk.root, &file, path, mode, 0);
-    if (EFI_ERROR(status) || file == NULL) {
-        return NULL;
-    }
-    return file;
-}
-
-
-static bool disk_file_is_regular(EFI_FILE_HANDLE file) {
-    union {
-        EFI_FILE_INFO info;
-        uint8_t bytes[4096];
-    } buffer;
-    EFI_GUID info_guid = EFI_FILE_INFO_ID;
-    UINTN info_size = sizeof(buffer);
-    const EFI_STATUS status = file->GetInfo(file, &info_guid, &info_size, buffer.bytes);
-    return !EFI_ERROR(status) && (buffer.info.Attribute & EFI_FILE_DIRECTORY) == 0;
 }
 
 
@@ -145,12 +119,15 @@ EFI_STATUS disk_directory_for_each(disk_directory_handler file_handler, void *us
     if (file_handler == NULL) {
         return EFI_INVALID_PARAMETER;
     }
-    EFI_FILE_HANDLE directory = NULL;
+    if (disk.root == NULL || disk.boot_directory == NULL) {
+        return EFI_NOT_STARTED;
+    }
 
+    EFI_FILE_HANDLE directory = NULL;
     EFI_STATUS status = disk.root->Open(
         disk.root,
         &directory,
-        disk_boot_directory,
+        (char16_t*)disk_boot_directory,
         EFI_FILE_MODE_READ,
         0
     );
@@ -161,11 +138,7 @@ EFI_STATUS disk_directory_for_each(disk_directory_handler file_handler, void *us
         return EFI_DEVICE_ERROR;
     }
 
-    union {
-        EFI_FILE_INFO info;
-        uint8_t bytes[4096];
-    } buffer;
-
+    disk_file_info_buffer buffer;
     while (true) {
         UINTN result_size = sizeof(buffer);
         status = directory->Read(directory, &result_size, buffer.bytes);
@@ -176,20 +149,26 @@ EFI_STATUS disk_directory_for_each(disk_directory_handler file_handler, void *us
             status = EFI_SUCCESS;
             break;
         }
-        const EFI_FILE_INFO *file_info = &buffer.info;
-        if (result_size < SIZE_OF_EFI_FILE_INFO || file_info->Size < SIZE_OF_EFI_FILE_INFO ||
-            file_info->Size > result_size) {
-            status = EFI_DEVICE_ERROR;
+        if (result_size > sizeof(buffer) || !disk_file_info_is_valid(&buffer.info, result_size)) {
+            status = EFI_VOLUME_CORRUPTED;
             break;
         }
-        file_handler(file_info, user);
+        if (string16_equals_ascii(buffer.info.FileName, ".") ||
+            string16_equals_ascii(buffer.info.FileName, "..")) {
+            continue;
+        }
+        if (!file_handler(&buffer.info, user)) {
+            status = EFI_ABORTED;
+            break;
+        }
     }
 
     directory->Close(directory);
     return status;
 }
 
-bool disk_file_read_simple(const char16_t *file_name, void **data, uint64_t *size, memory_scope *scope) {
+
+bool disk_file_read_alloc(const char16_t *file_name, void **data, uint64_t *size, memory_scope *scope) {
     if (data == NULL || size == NULL || scope == NULL) {
         return false;
     }
@@ -201,21 +180,21 @@ bool disk_file_read_simple(const char16_t *file_name, void **data, uint64_t *siz
         return false;
     }
 
-    EFI_STATUS status = file->SetPosition(file, 0xFFFFFFFFFFFFFFFFULL);
-    if (!EFI_ERROR(status)) {
-        status = file->GetPosition(file, size);
-    }
-    if (!EFI_ERROR(status)) {
-        status = file->SetPosition(file, 0);
-    }
+    disk_file_info_buffer buffer;
+    EFI_STATUS status = disk_file_get_regular_info(file, &buffer);
     if (EFI_ERROR(status)) {
         file->Close(file);
-        *size = 0;
         return false;
     }
 
+    *size = buffer.info.FileSize;
+    if (*size == 0) {
+        file->Close(file);
+        return true;
+    }
+
     *data = memory_allocate_heaped(scope, *size);
-    if (*data == NULL && *size) {
+    if (*data == NULL) {
         file->Close(file);
         *size = 0;
         return false;
@@ -224,50 +203,30 @@ bool disk_file_read_simple(const char16_t *file_name, void **data, uint64_t *siz
     UINTN read_size = *size;
     status = file->Read(file, &read_size, *data);
     file->Close(file);
-
-    if (EFI_ERROR(status) || *size != read_size) {
-        memory_free_heaped(scope, *data);
-        *data = NULL;
-        *size = 0;
+    if (EFI_ERROR(status) || read_size != *size) {
+        if (memory_free_heaped(scope, *data)) {
+            *data = NULL;
+            *size = 0;
+        }
         return false;
     }
     return true;
 }
 
 
-bool disk_file_write_simple(const char16_t *file_name, const void *data, const uint64_t size) {
-    if (data == NULL && size != 0) {
+bool disk_file_write(const char16_t *file_name, const void *data, const uint64_t size) {
+    if (data == NULL && size) {
         return false;
     }
 
-    EFI_FILE_HANDLE file = disk_open_file(file_name, EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE);
-    if (file != NULL) {
-        if (!disk_file_is_regular(file)) {
-            file->Close(file);
-            return false;
-        }
-        const EFI_STATUS status = file->Delete(file);
-        if (EFI_ERROR(status)) {
-            file->Close(file);
-            return false;
-        }
-    }
-
-    file = disk_open_file(
-        file_name,
-        EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE | EFI_FILE_MODE_CREATE
-    );
+    EFI_FILE_HANDLE file = disk_file_open_for_write(file_name);
     if (file == NULL) {
         return false;
     }
 
-    EFI_STATUS status = file->SetPosition(file, 0);
-    UINTN written = size;
-    if (!EFI_ERROR(status) && size > 0) {
-        status = file->Write(file, &written, (void*)data);
-    }
-    if (!EFI_ERROR(status) && written != size) {
-        status = EFI_DEVICE_ERROR;
+    EFI_STATUS status = disk_file_prepare_write(file);
+    if (!EFI_ERROR(status)) {
+        status = disk_file_write_all(file, data, size);
     }
     if (!EFI_ERROR(status)) {
         status = file->Flush(file);
@@ -278,15 +237,51 @@ bool disk_file_write_simple(const char16_t *file_name, const void *data, const u
 
 
 bool disk_file_copy(const char16_t *source_file_name, const char16_t *destination_file_name) {
-    void *data = NULL;
-    uint64_t size = 0;
-    if (!disk_file_read_simple(source_file_name, &data, &size, &memory_loader)) {
+    char source_ascii[DISK_FILE_NAME_CAPACITY];
+    char destination_ascii[DISK_FILE_NAME_CAPACITY];
+    if (!string16_to_ascii(source_file_name, source_ascii, sizeof(source_ascii)) ||
+        !string16_to_ascii(destination_file_name, destination_ascii, sizeof(destination_ascii))) {
+        return false;
+    }
+    if (strcmp_case_soft(source_ascii, destination_ascii) == 0) {
+        return true;
+    }
+
+    EFI_FILE_HANDLE source = disk_open_file(source_file_name, EFI_FILE_MODE_READ);
+    if (source == NULL) {
         return false;
     }
 
-    const bool copied = disk_file_write_simple(destination_file_name, data, size);
-    const bool released = data == NULL || memory_free_heaped(&memory_loader, data);
-    return copied && released;
+    disk_file_info_buffer info;
+    EFI_STATUS status = disk_file_get_regular_info(source, &info);
+    if (EFI_ERROR(status)) {
+        source->Close(source);
+        return false;
+    }
+
+    EFI_FILE_HANDLE destination = disk_file_open_for_write(destination_file_name);
+    if (destination == NULL) {
+        source->Close(source);
+        return false;
+    }
+
+    status = disk_file_prepare_write(destination);
+    uint8_t buffer[DISK_COPY_BUFFER_CAPACITY];
+    while (!EFI_ERROR(status)) {
+        UINTN read_size = sizeof(buffer);
+        status = source->Read(source, &read_size, buffer);
+        if (EFI_ERROR(status) || read_size == 0) {
+            break;
+        }
+        status = disk_file_write_all(destination, buffer, read_size);
+    }
+    if (!EFI_ERROR(status)) {
+        status = destination->Flush(destination);
+    }
+
+    destination->Close(destination);
+    source->Close(source);
+    return !EFI_ERROR(status);
 }
 
 
@@ -300,28 +295,24 @@ bool disk_file_rename(const char16_t *source_file_name, const char16_t *destinat
         return false;
     }
 
-    union {
-        EFI_FILE_INFO info;
-        uint8_t bytes[4096];
-    } buffer;
-    EFI_GUID info_guid = EFI_FILE_INFO_ID;
-    UINTN info_size = sizeof(buffer);
-    EFI_STATUS status = file->GetInfo(file, &info_guid, &info_size, buffer.bytes);
-    if (EFI_ERROR(status) || (buffer.info.Attribute & EFI_FILE_DIRECTORY) != 0) {
-        file->Close(file);
-        return false;
-    }
-    if (!disk_build_file_path(destination_file_name, buffer.info.FileName)) {
+    disk_file_info_buffer buffer;
+    EFI_STATUS status = disk_file_get_regular_info(file, &buffer);
+    if (EFI_ERROR(status)) {
         file->Close(file);
         return false;
     }
 
-    uint64_t file_name_length = 0;
-    while (buffer.info.FileName[file_name_length] != u'\0') {
-        file_name_length++;
+    uint64_t name_size = 0;
+    while (true) {
+        const char16_t c = destination_file_name[name_size];
+        buffer.info.FileName[name_size++] = c;
+        if (c == u'\0') {
+            break;
+        }
     }
-    buffer.info.Size = SIZE_OF_EFI_FILE_INFO + (file_name_length + 1) * sizeof(char16_t);
-    status = file->SetInfo(file, &info_guid, (UINTN)buffer.info.Size, buffer.bytes);
+    buffer.info.Size = SIZE_OF_EFI_FILE_INFO + name_size * sizeof(char16_t);
+
+    status = file->SetInfo(file, &(EFI_GUID)EFI_FILE_INFO_ID, (UINTN)buffer.info.Size, buffer.bytes);
     if (!EFI_ERROR(status)) {
         status = file->Flush(file);
     }
@@ -330,17 +321,15 @@ bool disk_file_rename(const char16_t *source_file_name, const char16_t *destinat
 }
 
 
-bool disk_file_touch(const char16_t *file_name) {
-    EFI_FILE_HANDLE file = disk_open_file(
-        file_name,
-        EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE | EFI_FILE_MODE_CREATE
-    );
+bool disk_file_create_empty(const char16_t *file_name) {
+    EFI_FILE_HANDLE file = disk_file_open_for_write(file_name);
     if (file == NULL) {
         return false;
     }
 
-    EFI_STATUS status = EFI_UNSUPPORTED;
-    if (disk_file_is_regular(file)) {
+    disk_file_info_buffer buffer;
+    EFI_STATUS status = disk_file_get_regular_info(file, &buffer);
+    if (!EFI_ERROR(status)) {
         status = file->Flush(file);
     }
     file->Close(file);
@@ -353,11 +342,127 @@ bool disk_file_delete(const char16_t *file_name) {
     if (file == NULL) {
         return false;
     }
-    if (!disk_file_is_regular(file)) {
+
+    disk_file_info_buffer buffer;
+    EFI_STATUS status = disk_file_get_regular_info(file, &buffer);
+    if (EFI_ERROR(status)) {
         file->Close(file);
         return false;
     }
 
-    const EFI_STATUS status = file->Delete(file);
-    return !EFI_ERROR(status);
+    status = file->Delete(file);
+    return status == EFI_SUCCESS;
+}
+
+
+static EFI_FILE_HANDLE disk_open_file(const char16_t *file_name, const uint64_t mode) {
+    if (disk.boot_directory == NULL || !disk_file_name_is_valid(file_name)) {
+        return NULL;
+    }
+
+    EFI_FILE_HANDLE file = NULL;
+    const EFI_STATUS status = disk.boot_directory->Open(
+        disk.boot_directory,
+        &file,
+        (char16_t*)file_name,
+        mode,
+        0
+    );
+    if (EFI_ERROR(status) || file == NULL) {
+        return NULL;
+    }
+    return file;
+}
+static EFI_FILE_HANDLE disk_file_open_for_write(const char16_t *file_name) {
+    EFI_FILE_HANDLE file = disk_open_file(file_name, EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE);
+    if (file) {
+        return file;
+    }
+    return disk_open_file(file_name, EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE | EFI_FILE_MODE_CREATE);
+}
+static EFI_STATUS disk_file_get_info(EFI_FILE_HANDLE file, disk_file_info_buffer *buffer) {
+    EFI_GUID info_guid = EFI_FILE_INFO_ID;
+    UINTN info_size = sizeof(*buffer);
+    const EFI_STATUS status = file->GetInfo(file, &info_guid, &info_size, buffer->bytes);
+    if (EFI_ERROR(status)) {
+        return status;
+    }
+    if (info_size > sizeof(*buffer) || !disk_file_info_is_valid(&buffer->info, info_size)) {
+        return EFI_VOLUME_CORRUPTED;
+    }
+    return EFI_SUCCESS;
+}
+static EFI_STATUS disk_file_get_regular_info(EFI_FILE_HANDLE file, disk_file_info_buffer *buffer) {
+    const EFI_STATUS status = disk_file_get_info(file, buffer);
+    if (EFI_ERROR(status)) {
+        return status;
+    }
+    if (buffer->info.Attribute & EFI_FILE_DIRECTORY) {
+        return EFI_UNSUPPORTED;
+    }
+    return EFI_SUCCESS;
+}
+static EFI_STATUS disk_file_prepare_write(EFI_FILE_HANDLE file) {
+    disk_file_info_buffer buffer;
+    EFI_STATUS status = disk_file_get_regular_info(file, &buffer);
+    if (EFI_ERROR(status)) {
+        return status;
+    }
+
+    buffer.info.FileSize = 0;
+    status = file->SetInfo(file, &(EFI_GUID)EFI_FILE_INFO_ID, (UINTN)buffer.info.Size, buffer.bytes);
+    if (EFI_ERROR(status)) {
+        return status;
+    }
+    return file->SetPosition(file, 0);
+}
+static EFI_STATUS disk_file_write_all(EFI_FILE_HANDLE file, const void *data, const uint64_t size) {
+    if (size == 0) {
+        return EFI_SUCCESS;
+    }
+
+    UINTN written = size;
+    const EFI_STATUS status = file->Write(file, &written, (void*)data);
+    if (EFI_ERROR(status)) {
+        return status;
+    }
+    return written == size ? EFI_SUCCESS : EFI_DEVICE_ERROR;
+}
+static bool disk_file_info_is_valid(const EFI_FILE_INFO *file_info, const uint64_t result_size) {
+    if (file_info->Size < SIZE_OF_EFI_FILE_INFO + sizeof(char16_t) ||
+        file_info->Size > result_size) {
+        return false;
+    }
+
+    const uint64_t name_size = file_info->Size - SIZE_OF_EFI_FILE_INFO;
+    if (name_size % sizeof(char16_t) > 0) {
+        return false;
+    }
+    const uint64_t name_capacity = name_size / sizeof(char16_t);
+    if (file_info->FileName[name_capacity - 1] != u'\0') {
+        return false;
+    }
+    for (uint64_t i = 0; i + 1 < name_capacity; i++) {
+        if (file_info->FileName[i] == u'\0') {
+            return false;
+        }
+    }
+    return true;
+}
+static bool disk_file_name_is_valid(const char16_t *file_name) {
+    if (file_name == NULL) {
+        return false;
+    }
+
+    for (uint64_t i = 0; i < DISK_FILE_NAME_CAPACITY; i++) {
+        const char16_t c = file_name[i];
+        if (c == u'\0') {
+            return i > 0 && file_name[0] != u' ' && file_name[i - 1] != u' ' && file_name[i - 1] != u'.';
+        }
+        if (c < u' ' || c == u'"' || c == u'*' || c == u'/' || c == u':' ||
+            c == u'<' || c == u'>' || c == u'?' || c == u'\\' || c == u'|') {
+            return false;
+        }
+    }
+    return false;
 }

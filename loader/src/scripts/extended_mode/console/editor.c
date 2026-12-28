@@ -11,14 +11,14 @@
 #include <shared/string.h>
 
 
-#define EDITOR_STATUS_SIZE (DISK_FILE_NAME_SIZE + 128)
+#define EDITOR_STATUS_SIZE (DISK_FILE_NAME_CAPACITY + 128)
 
 
 static struct {
     bool running;
     bool changed;
     bool quit_pending;
-    char16_t file_name[DISK_FILE_NAME_SIZE];
+    char16_t file_name[DISK_FILE_NAME_CAPACITY];
     editor_document document;
     uint64_t cursor;
     uint64_t preferred_column;
@@ -31,14 +31,17 @@ static struct {
 
 
 static bool editor_load(const char *file_name) {
-    if (!string16_from_ascii(file_name, editor.file_name, DISK_FILE_NAME_SIZE)) {
+    if (!string16_from_ascii(file_name, editor.file_name, DISK_FILE_NAME_CAPACITY)) {
         printer_println("Invalid file name.");
         return false;
     }
 
     void *data = NULL;
     uint64_t size = 0;
-    if (!disk_file_read_simple(editor.file_name, &data, &size, &memory_loader)) {
+    if (!disk_file_read_alloc(editor.file_name, &data, &size, &memory_loader)) {
+        if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
+            printer_println("Failed to release file buffer.");
+        }
         printer_println("Failed to read file.");
         return false;
     }
@@ -61,7 +64,7 @@ static bool editor_load(const char *file_name) {
 
 
 static void editor_save() {
-    if (!disk_file_write_simple(editor.file_name, editor.document.content, editor.document.length)) {
+    if (!disk_file_write(editor.file_name, editor.document.content, editor.document.length)) {
         editor.message = "Failed to save file.";
         return;
     }
@@ -192,7 +195,7 @@ static void editor_render_status() {
         stpcpy(status, editor.message);
     }
     else {
-        char file_name[DISK_FILE_NAME_SIZE];
+        char file_name[DISK_FILE_NAME_CAPACITY];
         string16_to_ascii(editor.file_name, file_name, sizeof(file_name));
         char *output = stpcpy(status, "Ctrl+S save | Esc quit | ");
         output = stpcpy(output, file_name);

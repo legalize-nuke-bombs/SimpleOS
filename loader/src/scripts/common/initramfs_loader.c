@@ -17,8 +17,8 @@ typedef struct {
 
 
 static bool initramfs_loader_file_name_from_info(const EFI_FILE_INFO *file_info, char *name);
-static void initramfs_loader_count_file(const EFI_FILE_INFO *file_info, void *user);
-static void initramfs_loader_load_file(const EFI_FILE_INFO *file_info, void *user);
+static bool initramfs_loader_count_file(const EFI_FILE_INFO *file_info, void *user);
+static bool initramfs_loader_load_file(const EFI_FILE_INFO *file_info, void *user);
 
 
 bool initramfs_loader_execute(boot_initramfs *initramfs) {
@@ -51,9 +51,11 @@ bool initramfs_loader_execute(boot_initramfs *initramfs) {
 
     status = disk_directory_for_each(initramfs_loader_load_file, &context);
     if (EFI_ERROR(status)) {
-        printer_print("Boot failed: failed while loading initramfs files, status=0x");
-        printer_print_hex(status);
-        printer_println(".");
+        if (!context.failed) {
+            printer_print("Boot failed: failed while loading initramfs files, status=0x");
+            printer_print_hex(status);
+            printer_println(".");
+        }
         context.failed = true;
     }
     else if (!context.failed && context.initramfs.files_num != context.files_capacity) {
@@ -92,34 +94,35 @@ static bool initramfs_loader_file_name_from_info(const EFI_FILE_INFO *file_info,
     if (file_info->Attribute & EFI_FILE_DIRECTORY) {
         return false;
     }
-    if (!string16_to_ascii(file_info->FileName, name, DISK_FILE_NAME_SIZE)) {
+    if (!string16_to_ascii(file_info->FileName, name, DISK_FILE_NAME_CAPACITY)) {
         return false;
     }
     return strcmp_case_soft(name, "BOOTX64.EFI") != 0;
 }
-static void initramfs_loader_count_file(const EFI_FILE_INFO *file_info, void *user) {
+static bool initramfs_loader_count_file(const EFI_FILE_INFO *file_info, void *user) {
     initramfs_loader_context *context = user;
-    char file_name[DISK_FILE_NAME_SIZE];
+    char file_name[DISK_FILE_NAME_CAPACITY];
     if (!initramfs_loader_file_name_from_info(file_info, file_name)) {
-        return;
+        return true;
     }
     context->initramfs.files_num++;
+    return true;
 }
-static void initramfs_loader_load_file(const EFI_FILE_INFO *file_info, void *user) {
+static bool initramfs_loader_load_file(const EFI_FILE_INFO *file_info, void *user) {
     initramfs_loader_context *context = user;
     if (context->failed) {
-        return;
+        return false;
     }
 
-    char file_name[DISK_FILE_NAME_SIZE];
+    char file_name[DISK_FILE_NAME_CAPACITY];
     if (!initramfs_loader_file_name_from_info(file_info, file_name)) {
-        return;
+        return true;
     }
     if (context->initramfs.files_num >= context->files_capacity) {
         printer_print("Boot failed: new initramfs file appeared between passes: ");
         printer_println(file_name);
         context->failed = true;
-        return;
+        return false;
     }
 
     char *stored_name = memory_allocate_heaped(&memory_handoff, strlen(file_name) + 1);
@@ -127,18 +130,23 @@ static void initramfs_loader_load_file(const EFI_FILE_INFO *file_info, void *use
         printer_print("Boot failed: out of memory for initramfs file name: ");
         printer_println(file_name);
         context->failed = true;
-        return;
+        return false;
     }
     stpcpy(stored_name, file_name);
 
     void *data = NULL;
     uint64_t data_size = 0;
-    if (!disk_file_read_simple(file_info->FileName, &data, &data_size, &memory_handoff)) {
-        memory_free_heaped(&memory_handoff, stored_name);
+    if (!disk_file_read_alloc(file_info->FileName, &data, &data_size, &memory_handoff)) {
+        context->initramfs.files[context->initramfs.files_num] = (boot_initramfs_file){
+            .name = stored_name,
+            .data = data,
+            .size = data_size,
+        };
+        context->initramfs.files_num++;
         printer_print("Boot failed: failed to read initramfs file: ");
         printer_println(file_name);
         context->failed = true;
-        return;
+        return false;
     }
 
     context->initramfs.files[context->initramfs.files_num] = (boot_initramfs_file){
@@ -147,4 +155,5 @@ static void initramfs_loader_load_file(const EFI_FILE_INFO *file_info, void *use
         .size = data_size,
     };
     context->initramfs.files_num++;
+    return true;
 }

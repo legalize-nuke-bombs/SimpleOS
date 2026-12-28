@@ -21,6 +21,7 @@ static struct {
     const efi_context *efi_context;
     boot_info boot_info;
     struct elf_image kernel_image;
+    EFI_STATUS disk_status;
 } engine;
 
 void engine_create(const efi_context *efi_context) {
@@ -32,8 +33,8 @@ void engine_create(const efi_context *efi_context) {
     printer_create(efi_context);
     memory_create(efi_context);
     keyboard_create(efi_context);
-    disk_create(efi_context);
     power_create(efi_context);
+    engine.disk_status = disk_create(efi_context);
 }
 
 
@@ -49,7 +50,21 @@ static void engine_destroy() {
 _Noreturn void engine_start() {
     bool recovery_started = extended_mode_helper_execute();
 
-    while (!boot_attempt_execute(engine.efi_context, &engine.boot_info, &engine.kernel_image)) {
+    while (true) {
+        if (EFI_ERROR(engine.disk_status)) {
+            printer_print("Disk initialization failed, status=0x");
+            printer_print_hex(engine.disk_status);
+            printer_println(".");
+            engine.disk_status = disk_create(engine.efi_context);
+            if (EFI_ERROR(engine.disk_status)) {
+                extended_mode_execute(!recovery_started);
+                recovery_started = true;
+            }
+            continue;
+        }
+        if (boot_attempt_execute(engine.efi_context, &engine.boot_info, &engine.kernel_image)) {
+            break;
+        }
         extended_mode_execute(!recovery_started);
         recovery_started = true;
     }

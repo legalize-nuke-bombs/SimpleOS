@@ -30,7 +30,7 @@ static const cmd commands[] = {
     {.name = "ls", .description = "List boot files", .execute = commands_ls},
     {.name = "cat", .description = "Print text file content", .execute = commands_cat},
     {.name = "edit", .description = "Edit a text file", .execute = editor_execute},
-    {.name = "touch", .description = "Create an empty file", .execute = commands_touch},
+    {.name = "touch", .description = "Create an empty file if absent", .execute = commands_touch},
     {.name = "cp", .description = "Copy a file", .execute = commands_cp},
     {.name = "mv", .description = "Move or rename a file", .execute = commands_mv},
     {.name = "rm", .description = "Delete a file", .execute = commands_rm},
@@ -45,7 +45,7 @@ static bool commands_file_name(const char *args, char16_t *file_name) {
         printer_println("File name is required.");
         return false;
     }
-    if (!string16_from_ascii(args, file_name, DISK_FILE_NAME_SIZE)) {
+    if (!string16_from_ascii(args, file_name, DISK_FILE_NAME_CAPACITY)) {
         printer_println("Invalid file name.");
         return false;
     }
@@ -63,7 +63,7 @@ static bool commands_next_file_name(const char **args, char16_t *file_name) {
     }
 
     const uint64_t size = (uint64_t)(*args - start);
-    if (size == 0 || size >= DISK_FILE_NAME_SIZE) {
+    if (size == 0 || size >= DISK_FILE_NAME_CAPACITY) {
         return false;
     }
     for (uint64_t i = 0; i < size; i++) {
@@ -103,16 +103,13 @@ static void commands_help(const char *args) {
 }
 
 
-static void commands_ls_file(const EFI_FILE_INFO *file_info, void *user) {
-    const char16_t *name = file_info->FileName;
-    if (string16_equals_ascii(name, ".") || string16_equals_ascii(name, "..")) {
-        return;
-    }
-    printer_printw(name);
-    if ((file_info->Attribute & EFI_FILE_DIRECTORY) != 0) {
+static bool commands_ls_file(const EFI_FILE_INFO *file_info, void *user) {
+    printer_printw(file_info->FileName);
+    if (file_info->Attribute & EFI_FILE_DIRECTORY) {
         printer_put_char('\\');
     }
     printer_put_char('\n');
+    return true;
 }
 
 static void commands_ls(const char *args) {
@@ -123,14 +120,17 @@ static void commands_ls(const char *args) {
 
 
 static void commands_cat(const char *args) {
-    char16_t file_name[DISK_FILE_NAME_SIZE];
+    char16_t file_name[DISK_FILE_NAME_CAPACITY];
     if (!commands_file_name(args, file_name)) {
         return;
     }
 
     void *data = NULL;
     uint64_t size = 0;
-    if (!disk_file_read_simple(file_name, &data, &size, &memory_loader)) {
+    if (!disk_file_read_alloc(file_name, &data, &size, &memory_loader)) {
+        if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
+            printer_println("Failed to release file buffer.");
+        }
         printer_println("Failed to read file.");
         return;
     }
@@ -154,19 +154,19 @@ static void commands_cat(const char *args) {
 
 
 static void commands_touch(const char *args) {
-    char16_t file_name[DISK_FILE_NAME_SIZE];
+    char16_t file_name[DISK_FILE_NAME_CAPACITY];
     if (!commands_file_name(args, file_name)) {
         return;
     }
-    if (!disk_file_touch(file_name)) {
+    if (!disk_file_create_empty(file_name)) {
         printer_println("Failed to create file.");
     }
 }
 
 
 static void commands_cp(const char *args) {
-    char16_t source[DISK_FILE_NAME_SIZE];
-    char16_t destination[DISK_FILE_NAME_SIZE];
+    char16_t source[DISK_FILE_NAME_CAPACITY];
+    char16_t destination[DISK_FILE_NAME_CAPACITY];
     if (!commands_file_names(args, source, destination)) {
         return;
     }
@@ -177,8 +177,8 @@ static void commands_cp(const char *args) {
 
 
 static void commands_mv(const char *args) {
-    char16_t source[DISK_FILE_NAME_SIZE];
-    char16_t destination[DISK_FILE_NAME_SIZE];
+    char16_t source[DISK_FILE_NAME_CAPACITY];
+    char16_t destination[DISK_FILE_NAME_CAPACITY];
     if (!commands_file_names(args, source, destination)) {
         return;
     }
@@ -189,7 +189,7 @@ static void commands_mv(const char *args) {
 
 
 static void commands_rm(const char *args) {
-    char16_t file_name[DISK_FILE_NAME_SIZE];
+    char16_t file_name[DISK_FILE_NAME_CAPACITY];
     if (!commands_file_name(args, file_name)) {
         return;
     }
