@@ -5,7 +5,7 @@
 
 enum elf_status {
     elf_status_ok,
-    elf_status_new_file_error,
+    elf_status_invalid_argument,
     elf_status_unsupported_image,
     elf_status_invalid_image,
     elf_status_memory_error,
@@ -17,21 +17,17 @@ struct elf_allocator {
 };
 
 struct elf_image {
-    const uint8_t *data;
-    uint64_t size;
-
-    uint64_t entry;
-    uint64_t program_headers_offset;
-    uint64_t program_headers_num;
-    uint64_t program_header_size;
-
-    uint64_t min_vaddr;
-    uint64_t max_vaddr;
     uint8_t *memory;
+    uint64_t entry_offset;
+    void *allocation;
+    uint64_t allocation_size;
     struct elf_allocator allocator;
 };
 
 
-enum elf_status elf_image_create(struct elf_image *image, const void *data, uint64_t size, uint64_t alignment, struct elf_allocator allocator);
+// Static AMD64 PIE only. Create and move require an empty or destroyed destination.
+enum elf_status elf_image_create(struct elf_image *image, const void *data, const uint64_t size, const uint64_t alignment, const struct elf_allocator allocator);
+void* elf_image_entry(const struct elf_image *image);
 void elf_image_run(const struct elf_image *image, const void *args);
+void elf_image_move(struct elf_image *destination, struct elf_image *source);
 void elf_image_destroy(struct elf_image *image);

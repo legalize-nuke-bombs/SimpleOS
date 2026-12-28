@@ -93,6 +93,7 @@ task_execute_result scheduler_module_register_task(const char *name, const void 
 
     const uint64_t pid = scheduler_module.tasks_counter + 1;
     task_execute_result result = {.ok = true, .pid = pid};
+    struct elf_image image = {0};
     LOG(INFO, "Scheduler module is trying to register task name=%s pid=%llu...", name, pid);
 
     const char *trusted_name = integrity_module_check(data, size);
@@ -107,7 +108,6 @@ task_execute_result scheduler_module_register_task(const char *name, const void 
         .allocate = scheduler_module_elf_allocate,
         .free = scheduler_module_elf_free,
     };
-    struct elf_image image;
     const enum elf_status status = elf_image_create(&image, data, size, MPAGE_SIZE, allocator);
     if (status != elf_status_ok) {
         LOG(status == elf_status_memory_error ? WARN : INFO, "Schedule module failed to create elf_image for task %s status=%llu", name, status);
@@ -126,17 +126,15 @@ task_execute_result scheduler_module_register_task(const char *name, const void 
 
     if (!tasks_try_add(&scheduler_module.tasks, &pid, (struct task){0})) {
         LOG(WARN, "Scheduler module failed to register task %s: out of memory", name);
-        elf_image_destroy(&image);
         result.ok = false;
         result.error = task_execute_error_memory_error;
         goto done;
     }
 
     struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
-    if (!task_create(task, pid, name, image, trusted_name, stdout, stderr, &scheduler_module.api, user_args_num, user_args)) {
+    if (!task_create(task, pid, name, &image, trusted_name, stdout, stderr, &scheduler_module.api, user_args_num, user_args)) {
         LOG(WARN, "Scheduler module failed to create task %s: out of memory", name);
         tasks_remove(&scheduler_module.tasks, &pid);
-        elf_image_destroy(&image);
         result.ok = false;
         result.error = task_execute_error_memory_error;
         goto done;
@@ -146,6 +144,7 @@ task_execute_result scheduler_module_register_task(const char *name, const void 
     scheduler_module.tasks_counter++;
 
 done:
+    elf_image_destroy(&image);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }

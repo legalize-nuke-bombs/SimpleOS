@@ -16,7 +16,7 @@
 static bool task_create_resources(struct task_resources *resources, file_handle stdout, file_handle stderr);
 
 
-bool task_create(struct task *this, const uint64_t pid, const char *name, const struct elf_image image, const char *trusted_name, const file_handle stdout, const file_handle stderr, const api *api, const uint64_t user_args_num, const char **user_args) {
+bool task_create(struct task *this, const uint64_t pid, const char *name, struct elf_image *image, const char *trusted_name, const file_handle stdout, const file_handle stderr, const api *api, const uint64_t user_args_num, const char **user_args) {
     if (user_args != NULL && user_args_num >= UINT64_MAX / sizeof(char *)) {
         return false;
     }
@@ -70,7 +70,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .args_num = args_num,
         .args = (const char**)copied_args,
     };
-    const uint64_t entry = (uint64_t)(image.memory + (image.entry - image.min_vaddr));
+    const uint64_t entry = (uint64_t)elf_image_entry(image);
     void *frame_stack = (void*)(fpu_state_address + CPU_FPU_STATE_SIZE);
     const uint64_t frame_stack_size = TASK_STACK_SIZE - ((uint64_t)frame_stack - (uint64_t)stack);
     void *frame = task_frame_create(frame_stack, frame_stack_size, entry, &start_args);
@@ -87,7 +87,6 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .pid = pid,
         .name = copied_name,
         .state = task_state_created,
-        .image = image,
         .trusted_name = trusted_name,
         .stack = stack,
         .stack_size = TASK_STACK_SIZE,
@@ -97,6 +96,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, const 
         .args_num = args_num,
         .args = copied_args,
     };
+    elf_image_move(&this->image, image);
     return true;
 
 fail:
