@@ -21,7 +21,8 @@ bool initramfs_cleaner_execute(boot_initramfs *initramfs, const char *name) {
         }
         released = released && name_released;
         if (!released) {
-            printer_println("Boot failed: firmware rejected release of the kernel file buffer.");
+            printer_print("Boot failed: firmware rejected release of initramfs file: ");
+            printer_println(name);
             return false;
         }
 
@@ -33,6 +34,7 @@ bool initramfs_cleaner_execute(boot_initramfs *initramfs, const char *name) {
         initramfs->files_num--;
         return true;
     }
-    printer_println("Boot failed: kernel disappeared from initramfs during cleanup.");
+    printer_print("Boot failed: initramfs file disappeared during cleanup: ");
+    printer_println(name);
     return false;
 }
