@@ -147,11 +147,19 @@ static bool commands_cat(const command_argument *args) {
 
     const uint8_t *bytes = data;
     if (!text_file_is_plain(data, size)) {
-        printer_printf("File must be plain text smaller than 64 KiB.\n");
+        printer_printf("File contains binary data.\n");
     }
     else {
         for (uint64_t i = 0; i < size; i++) {
-            printer_put_charw(bytes[i]);
+            if (bytes[i] == '\r' && i + 1 < size && bytes[i + 1] == '\n') {
+                continue;
+            }
+            if (bytes[i] == '\n' || (bytes[i] >= ' ' && bytes[i] <= '~')) {
+                printer_put_char((char)bytes[i]);
+            }
+            else {
+                printer_put_char('?');
+            }
         }
         if (size > 0 && bytes[size - 1] != '\n') {
             printer_put_char('\n');
