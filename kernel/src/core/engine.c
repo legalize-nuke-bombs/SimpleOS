@@ -91,5 +91,5 @@ static void engine_reset_system() {
     if (reset_system != NULL) {
         reset_system(engine.reset_type, 0, 0, NULL);
     }
-    PANIC(engine.name, "ResetSystem failed")
+    PANIC(engine.name, "ResetSystem failed");
 }

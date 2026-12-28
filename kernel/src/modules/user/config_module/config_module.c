@@ -55,10 +55,26 @@ static void config_module_on_destroy() {
 }
 
 
-static int config_module_handle_entry(void *user, const char *section, const char *key, const char *value) {
+static int32_t config_module_handle_entry(void *user, const char *section, const char *key, const char *value) {
+    if (section[0] != '\0') {
+        LOG(WARN, "Config module ignored setting %s from unsupported section %s", key, section);
+        return 1;
+    }
+    if (settings_get_ptr(&config_module.settings, &key) != NULL) {
+        LOG(WARN, "Config module ignored duplicate setting %s", key);
+        return 1;
+    }
+
     const char *k = strdup(key, heap_module_allocate);
     const char *v = strdup(value, heap_module_allocate);
-    if (k == NULL || v == NULL || !settings_try_add(&config_module.settings, &k, v)) {
+    if (k == NULL || v == NULL) {
+        LOG(WARN, "Config module failed to allocate memory for setting %s", key);
+        FREE((void*)k);
+        FREE((void*)v);
+        return 1;
+    }
+    if (!settings_try_add(&config_module.settings, &k, v)) {
+        LOG(WARN, "Config module failed to add setting %s: out of memory", key);
         FREE((void*)k);
         FREE((void*)v);
     }
@@ -86,7 +102,7 @@ static void config_module_parse_config_file() {
     }
 
     const int32_t err = ini_parse_buffer(buf, size, config_module_handle_entry, NULL);
-    if (err != 0) {
+    if (err) {
         LOG(WARN, "Config module failed to parse config.ini at line %d", err);
     }
 

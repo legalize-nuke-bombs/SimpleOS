@@ -11,7 +11,6 @@
 #include "modules/user/heap_module/heap_module.h"
 
 
-#define USERMODE_HELPER_TASKS_NUM 1
 #define USERMODE_HELPER_ARGS_MAX 16
 
 
@@ -87,8 +86,9 @@ static void usermode_helper_module_on_create() {
         return;
     }
 
-    for (uint64_t i = 0; i < USERMODE_HELPER_TASKS_NUM; i++) {
-        scheduler_module_register_task(path, data, size, FILE_HANDLE_INVALID, FILE_HANDLE_INVALID, false, words_num - 1, words + 1);
+    const task_execute_result result = scheduler_module_register_task(path, data, size, FILE_HANDLE_INVALID, FILE_HANDLE_INVALID, false, words_num - 1, words + 1);
+    if (!result.ok) {
+        LOG(WARN, "Usermode helper module failed to register init %s: error=%d", path, result.error);
     }
 
     disk_module_file_close(file);

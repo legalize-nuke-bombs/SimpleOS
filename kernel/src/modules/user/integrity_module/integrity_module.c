@@ -26,7 +26,7 @@ const struct user_module_vtable integrity_module_vtable = {
     .base.name = "integrity",
     .base.on_create = integrity_module_on_create,
     .base.on_destroy = integrity_module_on_destroy,
-    MODULE_DEPS(&disk_module)
+    MODULE_DEPS(&disk_module, &heap_module)
 };
 struct integrity_module {
     struct user_module base;
@@ -48,6 +48,9 @@ static void integrity_module_on_destroy() {
 }
 
 const char *integrity_module_check(const void *content, const uint64_t content_size) {
+    if (content == NULL && content_size > 0) {
+        return NULL;
+    }
     uint512_t hash;
     crypto_blake2b((uint8_t*)&hash, sizeof(hash), content, content_size);
     const char** name = signatures_get_ptr(&integrity_module.signatures, &hash);
@@ -61,13 +64,13 @@ static int32_t integrity_module_hex_char_to_val(const char c) {
     return -1;
 }
 static bool integrity_module_try_parse_blake2b512(const char* string, uint512_t *output) {
-    if (!string || !output) {
+    if (string == NULL || output == NULL) {
         return false;
     }
 
     uint8_t *bytes = (uint8_t *)output;
 
-    for (uint64_t i = 0; i < 64; i++) {
+    for (uint64_t i = 0; i < sizeof(*output); i++) {
         const int32_t hi = integrity_module_hex_char_to_val(string[i * 2]);
         if (hi < 0) return false;
 
@@ -77,12 +80,21 @@ static bool integrity_module_try_parse_blake2b512(const char* string, uint512_t 
         bytes[i] = (uint8_t)((hi << 4) | lo);
     }
 
-    return string[128] == '\0';
+    return string[sizeof(*output) * 2] == '\0';
 }
-static int integrity_module_handle_signature_entry(void* user, const char* section, const char* key, const char* value) {
+static int32_t integrity_module_handle_signature_entry(void* user, const char* section, const char* key, const char* value) {
+    if (section[0] != '\0') {
+        LOG(WARN, "Integrity module ignored hash %s from unsupported section %s", key, section);
+        return 1;
+    }
+
     uint512_t hash;
     if (!integrity_module_try_parse_blake2b512(key, &hash)) {
         LOG(WARN, "Integrity module failed to parse hash: %s", key);
+        return 1;
+    }
+    if (signatures_get_ptr(&integrity_module.signatures, &hash) != NULL) {
+        LOG(WARN, "Integrity module ignored duplicate hash %s", key);
         return 1;
     }
 
@@ -93,7 +105,7 @@ static int integrity_module_handle_signature_entry(void* user, const char* secti
     }
 
     if (!signatures_try_add(&integrity_module.signatures, &hash, desc)) {
-        LOG(WARN, "Integrity module failed to add signature entry");
+        LOG(WARN, "Integrity module failed to add signature: out of memory");
         FREE(desc);
     }
 
@@ -120,8 +132,8 @@ static void integrity_module_parse_signatures() {
         return;
     }
 
-    const int err = ini_parse_buffer(buf, f_size, integrity_module_handle_signature_entry, NULL);
-    if (err != 0) {
+    const int32_t err = ini_parse_buffer(buf, f_size, integrity_module_handle_signature_entry, NULL);
+    if (err) {
         LOG(WARN, "Integrity module failed to parse signatures.ini at line %d", err);
     }
 

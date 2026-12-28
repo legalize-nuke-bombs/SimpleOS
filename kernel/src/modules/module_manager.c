@@ -39,10 +39,10 @@
 static struct module_manager {
     const char* name;
 
-    struct core_module* core_modules[MAX_CORE_MODULES_NUM];
+    struct module* core_modules[MAX_CORE_MODULES_NUM];
     uint32_t core_modules_count;
 
-    struct user_module* user_modules[MAX_USER_MODULES_NUM];
+    struct module* user_modules[MAX_USER_MODULES_NUM];
     uint32_t user_modules_count;
 } module_manager;
 
@@ -66,12 +66,12 @@ void module_manager_create() {
     LOG(INFO, "Module manager is creating...");
     module_manager.name = "Module manager";
     module_manager_register_core();
-    module_manager_resolve_dependencies((struct module**)module_manager.core_modules, module_manager.core_modules_count);
-    module_manager_create_modules((struct module**)module_manager.core_modules, module_manager.core_modules_count);
+    module_manager_resolve_dependencies(module_manager.core_modules, module_manager.core_modules_count);
+    module_manager_create_modules(module_manager.core_modules, module_manager.core_modules_count);
 }
 void module_manager_destroy() {
     LOG(INFO, "Module manager is destroying...");
-    module_manager_destroy_modules((struct module**)module_manager.core_modules, module_manager.core_modules_count);
+    module_manager_destroy_modules(module_manager.core_modules, module_manager.core_modules_count);
 }
 
 
@@ -80,12 +80,12 @@ void module_manager_destroy() {
 void module_manager_start() {
     LOG(INFO, "Module manager is starting...");
     module_manager_register_user();
-    module_manager_resolve_dependencies((struct module**)module_manager.user_modules, module_manager.user_modules_count);
-    module_manager_create_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
+    module_manager_resolve_dependencies(module_manager.user_modules, module_manager.user_modules_count);
+    module_manager_create_modules(module_manager.user_modules, module_manager.user_modules_count);
 }
 void module_manager_stop() {
     LOG(INFO, "Module manager is stopping...");
-    module_manager_destroy_modules((struct module**)module_manager.user_modules, module_manager.user_modules_count);
+    module_manager_destroy_modules(module_manager.user_modules, module_manager.user_modules_count);
 }
 
 
@@ -96,16 +96,18 @@ static void module_manager_reg_core(void *module, const struct core_module_vtabl
         PANIC(module_manager.name, "Too many core modules");
         return;
     }
-    ((struct core_module*)module)->base.vtable = (const struct module_vtable*)module_vtable;
-    module_manager.core_modules[module_manager.core_modules_count++] = module;
+    struct module *base = module;
+    base->vtable = &module_vtable->base;
+    module_manager.core_modules[module_manager.core_modules_count++] = base;
 }
 static void module_manager_reg_user(void *module, const struct user_module_vtable *module_vtable) {
     if (module_manager.user_modules_count >= MAX_USER_MODULES_NUM) {
         PANIC(module_manager.name, "Too many user modules");
         return;
     }
-     ((struct user_module*)module)->base.vtable = (const struct module_vtable*)module_vtable;
-    module_manager.user_modules[module_manager.user_modules_count++] = module;
+    struct module *base = module;
+    base->vtable = &module_vtable->base;
+    module_manager.user_modules[module_manager.user_modules_count++] = base;
 }
 static void module_manager_register_core() {
     LOG(INFO, "Module manager is registering core modules...");
@@ -144,11 +146,11 @@ static void module_manager_resolve_dependencies(struct module **modules, const u
         case tsort_status_ok:
             return;
         case tsort_status_self_dependency:
-            PANIC(module_manager.name, "Module self dependency")
+            PANIC(module_manager.name, "Module self dependency");
         case tsort_status_unknown_dependency:
-            PANIC(module_manager.name, "Module unknown dependency")
+            PANIC(module_manager.name, "Module unknown dependency");
         case tsort_status_cycle:
-            PANIC(module_manager.name, "Module dependency cycle")
+            PANIC(module_manager.name, "Module dependency cycle");
     }
 }
 static uint32_t module_manager_dependencies_count(const struct module *module) {
