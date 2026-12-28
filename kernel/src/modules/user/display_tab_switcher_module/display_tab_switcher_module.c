@@ -6,6 +6,7 @@
 #include "modules/user/keyboard_module/keyboard_module.h"
 #include <shared/types.h>
 #include "modules/core/display_module/display_module.h"
+#include "modules/core/panic_module/panic_module.h"
 
 
 static void display_tab_switcher_module_on_create();
@@ -24,7 +25,9 @@ struct display_tab_switcher_module {
 static void display_tab_switcher_handle_key_pressed(void *listener, void *context);
 
 static void display_tab_switcher_module_on_create() {
-    keyboard_module_key_pressed_subscribe(&display_tab_switcher_module, display_tab_switcher_handle_key_pressed);
+    if (!keyboard_module_key_pressed_subscribe(&display_tab_switcher_module, display_tab_switcher_handle_key_pressed)) {
+        PANIC(display_tab_switcher_module_vtable.base.name, "Failed to subscribe to keyboard key pressed events");
+    }
 }
 static void display_tab_switcher_module_on_destroy() {
     keyboard_module_key_pressed_unsubscribe(&display_tab_switcher_module);

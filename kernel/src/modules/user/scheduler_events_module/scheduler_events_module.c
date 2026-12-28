@@ -4,6 +4,7 @@
 #include "modules/user/scheduler_module/task_shared_resources.h"
 #include "modules/user/keyboard_module/keyboard_module.h"
 #include "modules/core/display_module/display_module.h"
+#include "modules/core/panic_module/panic_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include <shared/cpu.h>
 #include "modules/user/scheduler_module/events/event.h"
@@ -27,8 +28,12 @@ static void scheduler_events_module_handle_tab_switched(void *listener, void *co
 
 
 static void scheduler_events_module_on_create() {
-    keyboard_module_key_event_subscribe(&scheduler_events_module, scheduler_events_module_handle_key_event);
-    display_module_on_tab_switched_subscribe(&scheduler_events_module, scheduler_events_module_handle_tab_switched);
+    if (!keyboard_module_key_event_subscribe(&scheduler_events_module, scheduler_events_module_handle_key_event)) {
+        PANIC(scheduler_events_module_vtable.base.name, "Failed to subscribe to keyboard events");
+    }
+    if (!display_module_on_tab_switched_subscribe(&scheduler_events_module, scheduler_events_module_handle_tab_switched)) {
+        PANIC(scheduler_events_module_vtable.base.name, "Failed to subscribe to tab switch events");
+    }
 }
 static void scheduler_events_module_on_destroy() {
     display_module_on_tab_switched_unsubscribe(&scheduler_events_module);

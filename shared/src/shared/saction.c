@@ -23,6 +23,14 @@ void saction_invoke(const struct saction *this, void *context) {
 }
 
 bool saction_try_subscribe(struct saction* this, void *listener, void (*f)(void *listener, void *context)) {
+    if (f == NULL) {
+        return false;
+    }
+    for (uint16_t i = 0; i < this->methods_count; i++) {
+        if (this->methods[i].listener == listener) {
+            return false;
+        }
+    }
     if (this->methods_count >= SACTION_SIZE) {
         return false;
     }

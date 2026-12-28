@@ -80,7 +80,9 @@ static void random_module_on_create() {
 
     jitter_create(&random_module.jitter);
     random_module_reseed();
-    timer_module_subscribe(&random_module, random_module_handle_timer);
+    if (!timer_module_subscribe(&random_module, random_module_handle_timer)) {
+        PANIC(random_module_vtable.base.name, "Failed to subscribe to timer");
+    }
 }
 static void random_module_on_destroy() {
     timer_module_unsubscribe(&random_module);

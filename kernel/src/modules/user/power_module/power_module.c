@@ -6,6 +6,7 @@
 #include "modules/user/keyboard_module/keyboard_module.h"
 #include <shared/types.h>
 #include "core/engine.h"
+#include "modules/core/panic_module/panic_module.h"
 #include <loader.h>
 
 
@@ -25,7 +26,9 @@ struct power_module {
 static void power_module_handle_key_pressed(void *listener, void *context);
 
 static void power_module_on_create() {
-    keyboard_module_key_pressed_subscribe(&power_module, power_module_handle_key_pressed);
+    if (!keyboard_module_key_pressed_subscribe(&power_module, power_module_handle_key_pressed)) {
+        PANIC(power_module_vtable.base.name, "Failed to subscribe to keyboard key pressed events");
+    }
 }
 static void power_module_on_destroy() {
     keyboard_module_key_pressed_unsubscribe(&power_module);

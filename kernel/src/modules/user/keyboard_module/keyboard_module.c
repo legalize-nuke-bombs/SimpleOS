@@ -3,6 +3,7 @@
 
 #include "keymaps.h"
 #include "modules/user/pic_module/pic_module.h"
+#include "modules/core/panic_module/panic_module.h"
 
 
 static void keyboard_module_on_create();
@@ -33,7 +34,9 @@ static void keyboard_module_on_create() {
     saction_create(&keyboard_module.on_key_released);
     saction_create(&keyboard_module.on_key_event);
 
-    pic_module_keyboard_input_subscribe(&keyboard_module, keyboard_module_handle_pic_input);
+    if (!pic_module_keyboard_input_subscribe(&keyboard_module, keyboard_module_handle_pic_input)) {
+        PANIC(keyboard_module_vtable.base.name, "Failed to subscribe to PIC keyboard input");
+    }
 }
 static void keyboard_module_on_destroy() {
     pic_module_keyboard_input_unsubscribe(&keyboard_module);
