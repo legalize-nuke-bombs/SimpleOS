@@ -42,6 +42,8 @@ static bool commands_reboot(const command_argument *args);
 static bool commands_load(const command_argument *args);
 static bool commands_word_equals(const command_argument *word, const char *name);
 static bool commands_file_name(const command_argument *argument, char16_t *file_name);
+static const char* commands_disk_error_message(EFI_STATUS status);
+static void commands_print_disk_error(const char *action, const char16_t *source, const char16_t *destination, EFI_STATUS status);
 static bool commands_ls_file(const EFI_FILE_INFO *file_info, void *user);
 
 static const command commands[] = {
@@ -107,8 +109,9 @@ static bool commands_help(const command_argument *args) {
 
 
 static bool commands_ls(const command_argument *args) {
-    if (EFI_ERROR(disk_directory_for_each(commands_ls_file, NULL))) {
-        printer_printf("Failed to list boot files.\n");
+    const EFI_STATUS status = disk_directory_for_each(commands_ls_file, NULL);
+    if (EFI_ERROR(status)) {
+        printer_printf("Failed to list boot files, status=0x%llX.\n", (unsigned long long)status);
     }
     return false;
 }
@@ -141,7 +144,7 @@ static bool commands_cat(const command_argument *args) {
         if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
             printer_printf("Failed to release file buffer.\n");
         }
-        printer_printf("Failed to read file.\n");
+        commands_print_disk_error("Failed to read file", file_name, NULL, status);
         return false;
     }
 
@@ -187,8 +190,9 @@ static bool commands_touch(const command_argument *args) {
     if (!commands_file_name(&args[0], file_name)) {
         return false;
     }
-    if (!disk_file_create_empty(file_name)) {
-        printer_printf("Failed to create file.\n");
+    const EFI_STATUS status = disk_file_create_empty(file_name);
+    if (EFI_ERROR(status)) {
+        commands_print_disk_error("Failed to create file", file_name, NULL, status);
     }
     return false;
 }
@@ -200,8 +204,9 @@ static bool commands_cp(const command_argument *args) {
     if (!commands_file_name(&args[0], source) || !commands_file_name(&args[1], destination)) {
         return false;
     }
-    if (!disk_file_copy(source, destination)) {
-        printer_printf("Failed to copy file.\n");
+    const EFI_STATUS status = disk_file_copy(source, destination);
+    if (EFI_ERROR(status)) {
+        commands_print_disk_error("Failed to copy file", source, destination, status);
     }
     return false;
 }
@@ -213,8 +218,9 @@ static bool commands_mv(const command_argument *args) {
     if (!commands_file_name(&args[0], source) || !commands_file_name(&args[1], destination)) {
         return false;
     }
-    if (!disk_file_rename(source, destination)) {
-        printer_printf("Failed to move file.\n");
+    const EFI_STATUS status = disk_file_rename(source, destination);
+    if (EFI_ERROR(status)) {
+        commands_print_disk_error("Failed to move file", source, destination, status);
     }
     return false;
 }
@@ -225,8 +231,9 @@ static bool commands_rm(const command_argument *args) {
     if (!commands_file_name(&args[0], file_name)) {
         return false;
     }
-    if (!disk_file_delete(file_name)) {
-        printer_printf("Failed to delete file.\n");
+    const EFI_STATUS status = disk_file_delete(file_name);
+    if (status != EFI_SUCCESS) {
+        commands_print_disk_error("Failed to delete file", file_name, NULL, status);
     }
     return false;
 }
@@ -279,6 +286,54 @@ static bool commands_file_name(const command_argument *argument, char16_t *file_
     }
     file_name[argument->size] = u'\0';
     return true;
+}
+static const char* commands_disk_error_message(const EFI_STATUS status) {
+    switch (status) {
+        case EFI_NOT_FOUND:
+            return "File not found";
+        case EFI_UNSUPPORTED:
+            return "Not a regular file";
+        case EFI_INVALID_PARAMETER:
+            return "Invalid file name";
+        case EFI_ACCESS_DENIED:
+            return "Access denied";
+        case EFI_WRITE_PROTECTED:
+            return "Disk is write-protected";
+        case EFI_OUT_OF_RESOURCES:
+            return "Out of memory";
+        case EFI_VOLUME_FULL:
+            return "Disk is full";
+        case EFI_NOT_STARTED:
+            return "Disk is unavailable";
+        case EFI_BUFFER_TOO_SMALL:
+            return "File changed while being read";
+        case EFI_DEVICE_ERROR:
+            return "Disk I/O error";
+        case EFI_VOLUME_CORRUPTED:
+            return "Filesystem data is corrupted";
+        case EFI_WARN_DELETE_FAILURE:
+            return "Firmware could not delete the file";
+        default:
+            return NULL;
+    }
+}
+static void commands_print_disk_error(const char *action, const char16_t *source, const char16_t *destination, const EFI_STATUS status) {
+    const char *message = commands_disk_error_message(status);
+    if (message) {
+        printer_printf("%s", message);
+    }
+    else {
+        printer_printf("%s, status=0x%llX", action, (unsigned long long)status);
+    }
+    if (source) {
+        printer_printf(": ");
+        printer_printw(source);
+    }
+    if (destination) {
+        printer_printf(" -> ");
+        printer_printw(destination);
+    }
+    printer_put_char('\n');
 }
 static bool commands_ls_file(const EFI_FILE_INFO *file_info, void *user) {
     printer_printw(file_info->FileName);

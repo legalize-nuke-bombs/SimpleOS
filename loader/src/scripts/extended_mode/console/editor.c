@@ -78,7 +78,7 @@ static bool editor_load() {
 
 
 static void editor_save() {
-    if (!disk_file_write(editor.file_name, editor.document.content, editor.document.length)) {
+    if (EFI_ERROR(disk_file_write(editor.file_name, editor.document.content, editor.document.length))) {
         editor.message = "Failed to save file.";
         return;
     }

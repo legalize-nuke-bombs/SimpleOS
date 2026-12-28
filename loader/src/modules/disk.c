@@ -229,15 +229,15 @@ EFI_STATUS disk_file_read(const char16_t *file_name, void *buffer, const uint64_
 }
 
 
-bool disk_file_write(const char16_t *file_name, const void *data, const uint64_t size) {
+EFI_STATUS disk_file_write(const char16_t *file_name, const void *data, const uint64_t size) {
     if (data == NULL && size) {
-        return false;
+        return EFI_INVALID_PARAMETER;
     }
 
     EFI_FILE_HANDLE file = NULL;
     EFI_STATUS status = disk_file_open_for_write(file_name, &file);
     if (EFI_ERROR(status)) {
-        return false;
+        return status;
     }
 
     status = disk_file_prepare_write(file);
@@ -248,39 +248,39 @@ bool disk_file_write(const char16_t *file_name, const void *data, const uint64_t
         status = file->Flush(file);
     }
     file->Close(file);
-    return !EFI_ERROR(status);
+    return status;
 }
 
 
-bool disk_file_copy(const char16_t *source_file_name, const char16_t *destination_file_name) {
+EFI_STATUS disk_file_copy(const char16_t *source_file_name, const char16_t *destination_file_name) {
     char source_ascii[DISK_FILE_NAME_CAPACITY];
     char destination_ascii[DISK_FILE_NAME_CAPACITY];
     if (!string16_to_ascii(source_file_name, source_ascii, sizeof(source_ascii)) ||
         !string16_to_ascii(destination_file_name, destination_ascii, sizeof(destination_ascii))) {
-        return false;
+        return EFI_INVALID_PARAMETER;
     }
     if (strcmp_case_soft(source_ascii, destination_ascii) == 0) {
-        return true;
+        return EFI_SUCCESS;
     }
 
     EFI_FILE_HANDLE source = NULL;
     EFI_STATUS status = disk_open_file(source_file_name, EFI_FILE_MODE_READ, &source);
     if (EFI_ERROR(status)) {
-        return false;
+        return status;
     }
 
     disk_file_info_buffer info;
     status = disk_file_get_regular_info(source, &info);
     if (EFI_ERROR(status)) {
         source->Close(source);
-        return false;
+        return status;
     }
 
     EFI_FILE_HANDLE destination = NULL;
     status = disk_file_open_for_write(destination_file_name, &destination);
     if (EFI_ERROR(status)) {
         source->Close(source);
-        return false;
+        return status;
     }
 
     status = disk_file_prepare_write(destination);
@@ -299,26 +299,26 @@ bool disk_file_copy(const char16_t *source_file_name, const char16_t *destinatio
 
     destination->Close(destination);
     source->Close(source);
-    return !EFI_ERROR(status);
+    return status;
 }
 
 
-bool disk_file_rename(const char16_t *source_file_name, const char16_t *destination_file_name) {
+EFI_STATUS disk_file_rename(const char16_t *source_file_name, const char16_t *destination_file_name) {
     if (!disk_file_name_is_valid(destination_file_name)) {
-        return false;
+        return EFI_INVALID_PARAMETER;
     }
 
     EFI_FILE_HANDLE file = NULL;
     EFI_STATUS status = disk_open_file(source_file_name, EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE, &file);
     if (EFI_ERROR(status)) {
-        return false;
+        return status;
     }
 
     disk_file_info_buffer buffer;
     status = disk_file_get_regular_info(file, &buffer);
     if (EFI_ERROR(status)) {
         file->Close(file);
-        return false;
+        return status;
     }
 
     uint64_t name_size = 0;
@@ -336,15 +336,15 @@ bool disk_file_rename(const char16_t *source_file_name, const char16_t *destinat
         status = file->Flush(file);
     }
     file->Close(file);
-    return !EFI_ERROR(status);
+    return status;
 }
 
 
-bool disk_file_create_empty(const char16_t *file_name) {
+EFI_STATUS disk_file_create_empty(const char16_t *file_name) {
     EFI_FILE_HANDLE file = NULL;
     EFI_STATUS status = disk_file_open_for_write(file_name, &file);
     if (EFI_ERROR(status)) {
-        return false;
+        return status;
     }
 
     disk_file_info_buffer buffer;
@@ -353,26 +353,25 @@ bool disk_file_create_empty(const char16_t *file_name) {
         status = file->Flush(file);
     }
     file->Close(file);
-    return !EFI_ERROR(status);
+    return status;
 }
 
 
-bool disk_file_delete(const char16_t *file_name) {
+EFI_STATUS disk_file_delete(const char16_t *file_name) {
     EFI_FILE_HANDLE file = NULL;
     EFI_STATUS status = disk_open_file(file_name, EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE, &file);
     if (EFI_ERROR(status)) {
-        return false;
+        return status;
     }
 
     disk_file_info_buffer buffer;
     status = disk_file_get_regular_info(file, &buffer);
     if (EFI_ERROR(status)) {
         file->Close(file);
-        return false;
+        return status;
     }
 
-    status = file->Delete(file);
-    return status == EFI_SUCCESS;
+    return file->Delete(file);
 }
 
 

@@ -18,8 +18,8 @@ EFI_STATUS disk_directory_for_each(disk_directory_handler file_handler, void *us
 
 EFI_STATUS disk_file_get_size(const char16_t *file_name, uint64_t *size);
 EFI_STATUS disk_file_read(const char16_t *file_name, void *buffer, uint64_t capacity, uint64_t *size);
-bool disk_file_write(const char16_t *file_name, const void *data, uint64_t size);
-bool disk_file_copy(const char16_t *source_file_name, const char16_t *destination_file_name);
-bool disk_file_rename(const char16_t *source_file_name, const char16_t *destination_file_name);
-bool disk_file_create_empty(const char16_t *file_name);
-bool disk_file_delete(const char16_t *file_name);
+EFI_STATUS disk_file_write(const char16_t *file_name, const void *data, uint64_t size);
+EFI_STATUS disk_file_copy(const char16_t *source_file_name, const char16_t *destination_file_name);
+EFI_STATUS disk_file_rename(const char16_t *source_file_name, const char16_t *destination_file_name);
+EFI_STATUS disk_file_create_empty(const char16_t *file_name);
+EFI_STATUS disk_file_delete(const char16_t *file_name);
