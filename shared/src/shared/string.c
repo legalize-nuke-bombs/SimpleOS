@@ -14,6 +14,16 @@ uint64_t strlen(const char* input) {
     return (uint64_t)(s - input);
 }
 
+char *strchr(const char *input, const int ch) {
+    while (*input != '\0') {
+        if (*input == (char)ch) {
+            return (char *)input;
+        }
+        input++;
+    }
+    return ch == '\0' ? (char *)input : NULL;
+}
+
 
 
 

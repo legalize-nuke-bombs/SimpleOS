@@ -8,6 +8,7 @@
 #include "string/printf/printf.h"
 
 uint64_t strlen(const char* input);
+char *strchr(const char *input, int ch);
 
 int strcmp(const char *first, const char *second);
 int strcmp_case_soft(const char *first, const char *second);
