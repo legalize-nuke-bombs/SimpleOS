@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "../../boot_info/boot_memory_map.h"
+#include <loader/boot_memory_map.h>
 #include "core/efi_context.h"
 
 void boot_services_quitter_execute(const efi_context *efi_context, boot_memory_map *memory_map);

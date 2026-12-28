@@ -8,8 +8,6 @@
 #include <shared/limits.h>
 
 
-#define CPUID_TSC_RDTSCP (1U << 27)
-#define CPUID_INVARIANT_TSC (1U << 8)
 #define TSC_FREQUENCY_MIN ((uint64_t)1000000)
 
 
@@ -102,12 +100,12 @@ static uint64_t clock_smart_elapsed_nanoseconds() {
     return seconds * 1000000000ULL + remaining_cycles * 1000000000ULL / clock_smart_module.tsc_frequency;
 }
 static bool clock_smart_tsc_is_supported() {
-    const uint32_t max_extended_leaf = cpu_cpuid(0x80000000, 0).eax;
-    if (max_extended_leaf < 0x80000007) {
+    const uint32_t max_extended_leaf = cpu_cpuid(CPU_CPUID_MAX_EXTENDED_LEAF, 0).eax;
+    if (max_extended_leaf < CPU_CPUID_INVARIANT_TSC_LEAF) {
         return false;
     }
 
-    const struct cpu_cpuid_result features = cpu_cpuid(0x80000001, 0);
-    const struct cpu_cpuid_result power = cpu_cpuid(0x80000007, 0);
-    return (features.edx & CPUID_TSC_RDTSCP) != 0 && (power.edx & CPUID_INVARIANT_TSC) != 0;
+    const struct cpu_cpuid_result features = cpu_cpuid(CPU_CPUID_EXT_FEATURES_LEAF, 0);
+    const struct cpu_cpuid_result power = cpu_cpuid(CPU_CPUID_INVARIANT_TSC_LEAF, 0);
+    return (features.edx & CPU_CPUID_RDTSCP_FLAG) && (power.edx & CPU_CPUID_INVARIANT_TSC_FLAG);
 }

@@ -7,7 +7,7 @@
 #include <shared/types.h>
 #include "core/engine.h"
 #include "modules/core/panic_module/panic_module.h"
-#include <loader.h>
+#include <loader/boot_runtime.h>
 
 
 static void power_module_on_create();

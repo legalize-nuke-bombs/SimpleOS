@@ -116,7 +116,9 @@ static void commands_ls_file(const EFI_FILE_INFO *file_info, void *user) {
 }
 
 static void commands_ls(const char *args) {
-    disk_directory_for_each(commands_ls_file, NULL);
+    if (EFI_ERROR(disk_directory_for_each(commands_ls_file, NULL))) {
+        printer_println("Failed to list boot files.");
+    }
 }
 
 

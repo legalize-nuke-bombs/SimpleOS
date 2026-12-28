@@ -2,6 +2,8 @@
 
 #include <shared/types.h>
 
+#define BOOT_API __attribute__((ms_abi))
+
 #define BOOT_RESET_COLD 0
 #define BOOT_RESET_WARM 1
 #define BOOT_RESET_SHUTDOWN 2
@@ -20,14 +22,11 @@ typedef struct {
     uint8_t pad2;
 } boot_time;
 
-_Static_assert(sizeof(boot_time) == 16, "Invalid boot time layout");
-
-typedef uint64_t (__attribute__((ms_abi)) *boot_get_time)(
+typedef uint64_t (BOOT_API *boot_get_time)(
     boot_time *time,
     void *capabilities
 );
-
-typedef uint64_t (__attribute__((ms_abi)) *boot_reset_system)(
+typedef uint64_t (BOOT_API *boot_reset_system)(
     uint32_t type,
     uint64_t status,
     uint64_t data_size,

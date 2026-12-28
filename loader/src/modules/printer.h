@@ -21,6 +21,7 @@ void printer_put_char(char c);
 void printer_put_charw(char16_t c);
 
 void printer_print(const char *str);
+void printer_print_hex(uint64_t value);
 void printer_println(const char *str);
 
 void printer_printw(const char16_t *str);

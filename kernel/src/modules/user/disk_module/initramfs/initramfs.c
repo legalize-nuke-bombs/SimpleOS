@@ -10,7 +10,7 @@
 
 
 typedef struct {
-    const boot_file *record;
+    const boot_initramfs_file *record;
     uint64_t cursor;
 } initramfs_file;
 
@@ -20,7 +20,7 @@ typedef struct {
 } initramfs;
 
 
-static const boot_file *initramfs_try_find_file(const initramfs *this, const char *name) {
+static const boot_initramfs_file *initramfs_try_find_file(const initramfs *this, const char *name) {
     if (name == NULL) {
         return NULL;
     }
@@ -49,7 +49,7 @@ static file* initramfs_file_open(filesystem *base, const char *path, const file_
         mode.initial_content != file_content_preserve || mode.handle.append || mode.handle.has_max_size || mode.handle.has_record_size) {
         return NULL;
     }
-    const boot_file *record = initramfs_try_find_file((const initramfs*)base, path);
+    const boot_initramfs_file *record = initramfs_try_find_file((const initramfs*)base, path);
     if (record == NULL) {
         return NULL;
     }

@@ -3,47 +3,63 @@
 //
 
 #include "kernel_loader.h"
-#include "../../boot_info/boot_initramfs.h"
-#include <shared/string.h>
 #include "modules/memory.h"
 #include "modules/printer.h"
-#include <shared/cpu.h>
+#include <shared/string.h>
 
 
-#define KERNEL_FILE_NAME "kernel.elf"
+static void* kernel_loader_allocate_pages(uint64_t size);
+static void kernel_loader_free_pages(void *memory, uint64_t size);
+static void kernel_loader_print_elf_error(enum elf_status status);
 
 
-static void *malloc(const uint64_t size) {
-    return memory_allocate_paged(&memory_handoff, size);
-}
-static void free(void *memory, const uint64_t size) {
-    if (!memory_free_paged(&memory_handoff, memory, size)) {
-        cpu_hard_hlt();
-    }
-}
-
-
-void kernel_loader_execute(const boot_initramfs *initramfs, struct elf_image *kernel_image) {
-    const boot_file *kernel = NULL;
+bool kernel_loader_execute(const boot_initramfs *initramfs, struct elf_image *kernel_image) {
+    const boot_initramfs_file *kernel = NULL;
     for (uint64_t i = 0; i < initramfs->files_num; i++) {
-        if (strcmp(initramfs->files[i].name, KERNEL_FILE_NAME) == 0) {
+        if (strcmp_case_soft(initramfs->files[i].name, KERNEL_FILE_NAME) == 0) {
             kernel = &initramfs->files[i];
             break;
         }
     }
     if (kernel == NULL) {
-        printer_println("Failed to find kernel");
-        printer_flush();
-        return cpu_hard_hlt();
+        printer_println("Boot failed: failed to find kernel.elf.");
+        return false;
     }
 
     const struct elf_allocator allocator = {
-        .allocate = malloc,
-        .free = free,
+        .allocate = kernel_loader_allocate_pages,
+        .free = kernel_loader_free_pages,
     };
-    if (elf_image_create(kernel_image, kernel->data, kernel->size, MPAGE_SIZE, allocator) != elf_status_ok) {
-        printer_println("Failed to parse kernel file");
-        printer_flush();
-        return cpu_hard_hlt();
+    const enum elf_status status = elf_image_create(kernel_image, kernel->data, kernel->size, MPAGE_SIZE, allocator);
+    if (status != elf_status_ok) {
+        kernel_loader_print_elf_error(status);
+        return false;
+    }
+    return true;
+}
+
+
+static void* kernel_loader_allocate_pages(const uint64_t size) {
+    return memory_allocate_paged(&memory_handoff, size);
+}
+static void kernel_loader_free_pages(void *memory, const uint64_t size) {
+    memory_free_paged(&memory_handoff, memory, size);
+}
+static void kernel_loader_print_elf_error(const enum elf_status status) {
+    switch (status) {
+        case elf_status_invalid_argument:
+            printer_println("Boot failed: invalid arguments passed to the kernel ELF loader.");
+            return;
+        case elf_status_unsupported_image:
+            printer_println("Boot failed: kernel ELF image is unsupported.");
+            return;
+        case elf_status_invalid_image:
+            printer_println("Boot failed: kernel ELF image is invalid.");
+            return;
+        case elf_status_memory_error:
+            printer_println("Boot failed: out of memory while loading the kernel ELF image.");
+            return;
+        case elf_status_ok:
+            return;
     }
 }

@@ -4,13 +4,11 @@
 
 typedef struct {
     const char *name;
-    void *data;
+    const void *data;
     uint64_t size;
-} boot_file;
-
+} boot_initramfs_file;
 
 typedef struct {
-    boot_file *files;
+    boot_initramfs_file *files;
     uint64_t files_num;
-    uint64_t files_capacity;
 } boot_initramfs;

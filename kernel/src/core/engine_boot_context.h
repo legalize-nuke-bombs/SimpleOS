@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <loader.h>
+#include <loader/boot_info.h>
 
 struct engine_boot_context {
     const boot_info *info;

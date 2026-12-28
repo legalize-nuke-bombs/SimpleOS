@@ -6,6 +6,7 @@
 
 
 #define PRINTER_BUFFER_MAX_LEN (8 * 1024 - 1)
+#define PRINTER_UINT64_HEX_DIGITS 16
 
 
 static struct {
@@ -111,6 +112,15 @@ void printer_print(const char *str) {
         }
         printer_put_char(c);
     }
+}
+void printer_print_hex(const uint64_t value) {
+    char output[PRINTER_UINT64_HEX_DIGITS + 1];
+    for (uint64_t i = 0; i < PRINTER_UINT64_HEX_DIGITS; i++) {
+        const uint8_t digit = (value >> ((PRINTER_UINT64_HEX_DIGITS - 1 - i) * 4)) & 0xF;
+        output[i] = digit < 10 ? '0' + digit : 'A' + digit - 10;
+    }
+    output[PRINTER_UINT64_HEX_DIGITS] = '\0';
+    printer_print(output);
 }
 void printer_println(const char *str) {
     if (!printer.output || !str) {

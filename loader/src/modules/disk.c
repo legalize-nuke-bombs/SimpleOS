@@ -141,9 +141,9 @@ static bool disk_file_is_regular(EFI_FILE_HANDLE file) {
 }
 
 
-void disk_directory_for_each(disk_directory_handler file_handler, void *user) {
+EFI_STATUS disk_directory_for_each(disk_directory_handler file_handler, void *user) {
     if (file_handler == NULL) {
-        return;
+        return EFI_INVALID_PARAMETER;
     }
     EFI_FILE_HANDLE directory = NULL;
 
@@ -155,7 +155,10 @@ void disk_directory_for_each(disk_directory_handler file_handler, void *user) {
         0
     );
     if (EFI_ERROR(status)) {
-        return;
+        return status;
+    }
+    if (directory == NULL) {
+        return EFI_DEVICE_ERROR;
     }
 
     union {
@@ -166,17 +169,24 @@ void disk_directory_for_each(disk_directory_handler file_handler, void *user) {
     while (true) {
         UINTN result_size = sizeof(buffer);
         status = directory->Read(directory, &result_size, buffer.bytes);
-        if (EFI_ERROR(status) || result_size == 0) {
+        if (EFI_ERROR(status)) {
+            break;
+        }
+        if (result_size == 0) {
+            status = EFI_SUCCESS;
             break;
         }
         const EFI_FILE_INFO *file_info = &buffer.info;
-        if (file_info->Size == 0 || file_info->Size > result_size) {
+        if (result_size < SIZE_OF_EFI_FILE_INFO || file_info->Size < SIZE_OF_EFI_FILE_INFO ||
+            file_info->Size > result_size) {
+            status = EFI_DEVICE_ERROR;
             break;
         }
         file_handler(file_info, user);
     }
 
     directory->Close(directory);
+    return status;
 }
 
 bool disk_file_read_simple(const char16_t *file_name, void **data, uint64_t *size, memory_scope *scope) {

@@ -29,15 +29,15 @@ struct graphics_module {
 
 static void graphics_module_on_create() {
     const boot_framebuffer *framebuffer = &engine_get_boot_context()->info->framebuffer;
-    if (framebuffer->address == 0 || framebuffer->width == 0 || framebuffer->height == 0 || framebuffer->pitch == 0) {
+    if (framebuffer->address == 0 || framebuffer->width == 0 || framebuffer->height == 0 || framebuffer->pixels_per_scan_line == 0) {
         return;
     }
 
     graphics_module.fb = (uint32_t*)framebuffer->address;
     graphics_module.fb_width = framebuffer->width;
     graphics_module.fb_height = framebuffer->height;
-    graphics_module.fb_pitch = framebuffer->pitch;
-    graphics_module.fb_len = (uint64_t)framebuffer->pitch * (uint64_t)framebuffer->height;
+    graphics_module.fb_pitch = framebuffer->pixels_per_scan_line;
+    graphics_module.fb_len = (uint64_t)framebuffer->pixels_per_scan_line * (uint64_t)framebuffer->height;
     graphics_module.fb_size = graphics_module.fb_len * sizeof(uint32_t);
 }
 static void graphics_module_on_destroy() {

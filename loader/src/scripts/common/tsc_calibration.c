@@ -7,13 +7,18 @@
 #define TSC_US_PER_SECOND 1000000
 
 
-static _Noreturn void tsc_fail(const char *operation, EFI_STATUS status);
-static void tsc_print_hex(uint64_t value);
-
-
-uint64_t tsc_calibration_measure(const efi_context *efi_context) {
-    if (cpu_cpuid(0x80000000, 0).eax < 0x80000001 || (cpu_cpuid(0x80000001, 0).edx & (1U << 27)) == 0) {
-        tsc_fail("RDTSCP is unsupported", EFI_UNSUPPORTED);
+bool tsc_calibration_measure(const efi_context *efi_context, uint64_t *frequency) {
+    *frequency = 0;
+    const uint32_t max_extended_leaf = cpu_cpuid(CPU_CPUID_MAX_EXTENDED_LEAF, 0).eax;
+    if (max_extended_leaf < CPU_CPUID_EXT_FEATURES_LEAF ||
+        (cpu_cpuid(CPU_CPUID_EXT_FEATURES_LEAF, 0).edx & CPU_CPUID_RDTSCP_FLAG) == 0) {
+        printer_println("Boot failed: RDTSCP is unsupported.");
+        return false;
+    }
+    if (max_extended_leaf < CPU_CPUID_INVARIANT_TSC_LEAF ||
+        (cpu_cpuid(CPU_CPUID_INVARIANT_TSC_LEAF, 0).edx & CPU_CPUID_INVARIANT_TSC_FLAG) == 0) {
+        printer_println("Boot failed: invariant TSC is unsupported.");
+        return false;
     }
 
     uint64_t start;
@@ -22,32 +27,15 @@ uint64_t tsc_calibration_measure(const efi_context *efi_context) {
     uint64_t end;
     cpu_rdtscp(&end, NULL);
     if (EFI_ERROR(status)) {
-        tsc_fail("Stall", status);
+        printer_print("Boot failed: firmware Stall returned status=0x");
+        printer_print_hex(status);
+        printer_println(".");
+        return false;
     }
     if (end <= start) {
-        tsc_fail("CPU timer did not increase", EFI_DEVICE_ERROR);
+        printer_println("Boot failed: CPU timer did not increase during TSC calibration.");
+        return false;
     }
-    return (end - start) * TSC_US_PER_SECOND / TSC_CALIBRATION_INTERVAL_US;
-}
-
-
-static _Noreturn void tsc_fail(const char *operation, const EFI_STATUS status) {
-    printer_print("TSC calibration failed: ");
-    printer_print(operation);
-    printer_print(", EFI status=0x");
-    tsc_print_hex(status);
-    printer_println(".");
-    printer_flush();
-    cpu_hard_hlt();
-}
-
-
-static void tsc_print_hex(const uint64_t value) {
-    char output[17];
-    for (uint64_t i = 0; i < 16; i++) {
-        const uint8_t digit = (value >> ((15 - i) * 4)) & 0xF;
-        output[i] = digit < 10 ? '0' + digit : 'A' + digit - 10;
-    }
-    output[16] = '\0';
-    printer_print(output);
+    *frequency = (end - start) * TSC_US_PER_SECOND / TSC_CALIBRATION_INTERVAL_US;
+    return true;
 }

@@ -4,6 +4,7 @@
 
 #pragma once
 
-#include "../../boot_info/boot_initramfs.h"
+#include <loader/boot_initramfs.h>
 
-void initramfs_loader_execute(boot_initramfs *initramfs);
+bool initramfs_loader_execute(boot_initramfs *initramfs);
+void initramfs_loader_cleanup(boot_initramfs *initramfs);

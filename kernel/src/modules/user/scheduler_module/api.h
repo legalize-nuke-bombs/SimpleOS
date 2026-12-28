@@ -7,7 +7,7 @@
 #include "task_representation.h"
 #include "../../core/clock_dumb_module/clock_time.h"
 #include "events/event.h"
-#include "../../loader/src/boot_info/boot_runtime.h"
+#include <loader/boot_runtime.h>
 
 #define API __attribute__((sysv_abi))
 

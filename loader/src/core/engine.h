@@ -8,4 +8,4 @@
 
 void engine_create(const efi_context *efi_context);
 
-void engine_start();
+_Noreturn void engine_start();

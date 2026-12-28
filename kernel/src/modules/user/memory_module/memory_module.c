@@ -61,12 +61,14 @@ static int32_t memory_module_uregions_comparator(const void *a, const void *b) {
 static void memory_module_parse_memory_map() {
     const boot_memory_map *map = &engine_get_boot_context()->info->memory_map;
 
-    if (map == NULL) { PANIC(memory_module_vtable.base.name, "Memory map is null"); return; }
-    if (map->descriptors_num > BOOT_MEMORY_MAP_DESCRIPTORS_MAX_NUM) { PANIC(memory_module_vtable.base.name, "Memory map overflow"); return; }
+    if (map == NULL || (map->descriptors == NULL && map->descriptors_num != 0)) {
+        PANIC(memory_module_vtable.base.name, "Memory map is null");
+        return;
+    }
 
     for (uint64_t i = 0; i < map->descriptors_num; i++) {
         const boot_memory_descriptor *descriptor = &map->descriptors[i];
-        if (descriptor->type != BOOT_MEMORY_CONVENTIONAL) {
+        if (descriptor->type != boot_memory_conventional && descriptor->type != boot_memory_boot_services_code) {
             continue;
         }
         if (memory_module.uregions_num >= USABLE_REGIONS_MAX_NUM) {

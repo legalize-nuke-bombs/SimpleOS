@@ -24,6 +24,12 @@ void cpu_div0();
 
 void cpu_pause();
 
+#define CPU_CPUID_MAX_EXTENDED_LEAF 0x80000000
+#define CPU_CPUID_EXT_FEATURES_LEAF 0x80000001
+#define CPU_CPUID_RDTSCP_FLAG (1U << 27)
+#define CPU_CPUID_INVARIANT_TSC_LEAF 0x80000007
+#define CPU_CPUID_INVARIANT_TSC_FLAG (1U << 8)
+
 struct cpu_cpuid_result {
     uint32_t eax;
     uint32_t ebx;
