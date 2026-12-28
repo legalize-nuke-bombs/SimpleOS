@@ -1,4 +1,5 @@
 #include "video.h"
+#include <simple_runtime.h>
 
 
 static bool SIMPLEOS_VideoInit(SDL_VideoDevice *_this) {
@@ -16,17 +17,16 @@ static bool SIMPLEOS_VideoInit(SDL_VideoDevice *_this) {
     return SDL_AddBasicVideoDisplay(&mode) != 0;
 }
 static void SIMPLEOS_VideoQuit(SDL_VideoDevice *_this) {
+
 }
+
+
 static bool SIMPLEOS_SetDisplayMode(SDL_VideoDevice *_this, SDL_VideoDisplay *display, SDL_DisplayMode *mode) {
     return mode != NULL && mode->format == SDL_PIXELFORMAT_XRGB8888 && mode->w == (int)state.api->graphics_width() && mode->h == (int)state.api->graphics_height();
 }
 
-static void SIMPLEOS_DeleteDevice(SDL_VideoDevice *device) {
-    if (device != NULL) {
-        SDL_free(device->internal);
-        SDL_free(device);
-    }
-}
+
+static void SIMPLEOS_DeleteDevice(SDL_VideoDevice *device);
 static SDL_VideoDevice* SIMPLEOS_CreateDevice() {
     SDL_VideoDevice *device = SDL_calloc(1, sizeof(SDL_VideoDevice));
     SDL_VideoData *data = SDL_calloc(1, sizeof(SDL_VideoData));
@@ -50,10 +50,17 @@ static SDL_VideoDevice* SIMPLEOS_CreateDevice() {
     device->free = SIMPLEOS_DeleteDevice;
     return device;
 }
+static void SIMPLEOS_DeleteDevice(SDL_VideoDevice *device) {
+    if (device != NULL) {
+        SDL_free(device->internal);
+        SDL_free(device);
+    }
+}
+
 
 VideoBootStrap PRIVATE_bootstrap = {
-    "simpleos", "SDL SimpleOS video driver",
-    SIMPLEOS_CreateDevice,
-    NULL,
-    true
+    .name = "simpleos", .desc = "SDL SimpleOS video driver",
+    .create = SIMPLEOS_CreateDevice,
+    .ShowMessageBox = NULL,
+    .is_preferred = true
 };

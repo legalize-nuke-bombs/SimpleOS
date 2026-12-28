@@ -1,57 +1,14 @@
 #include "video.h"
+#include <simple_runtime.h>
 
 
-static uint64_t SIMPLEOS_OpenPipe(const uint64_t record_size) {
-    const file_mode mode = {
-        .access = file_access_read_write,
-        .existence = file_must_be_new,
-        .initial_content = file_content_preserve,
-        .handle = {
-            .has_max_size = true,
-            .max_size = PROTOCOL_PIPE_RECORDS * record_size,
-            .has_record_size = true,
-            .record_size = record_size,
-        },
-    };
-    return state.api->file_open("B:/sdl", mode);
-}
-static void SIMPLEOS_CloseFiles(SDL_WindowData *data) {
-    if (data->commands_fd != FD_INVALID) {
-        state.api->file_close(data->commands_fd);
-    }
-    if (data->responses_fd != FD_INVALID) {
-        state.api->file_close(data->responses_fd);
-    }
-    if (data->framebuffer_fd != FD_INVALID) {
-        state.api->file_close(data->framebuffer_fd);
-    }
-    data->commands_fd = FD_INVALID;
-    data->responses_fd = FD_INVALID;
-    data->framebuffer_fd = FD_INVALID;
-    data->pixels = NULL;
-}
 
-bool SIMPLEOS_ServerAlive(const SDL_WindowData *data) {
-    task_representation representation;
-    return data != NULL && state.api->task_get_representation(data->wm_pid, &representation) && representation.state != task_state_done;
-}
-static bool SIMPLEOS_WriteMessage(const SDL_WindowData *data, const client_message *message) {
-    for (;;) {
-        const int64_t size = state.api->file_write(data->commands_fd, sizeof(*message), message);
-        if (size == sizeof(*message)) {
-            return true;
-        }
-        if (size != 0 || !SIMPLEOS_ServerAlive(data)) {
-            return false;
-        }
-    }
-}
-bool SIMPLEOS_SendMessage(const SDL_WindowData *data, const client_message_type type) {
-    const client_message message = {.type = type};
-    return SIMPLEOS_WriteMessage(data, &message);
-}
+static uint64_t SIMPLEOS_OpenPipe(uint64_t record_size);
+static void SIMPLEOS_CloseFiles(SDL_WindowData *data);
+static bool SIMPLEOS_WriteMessage(const SDL_WindowData *data, const client_message *message);
 
-bool SIMPLEOS_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_PropertiesID create_props) {
+
+bool SIMPLEOS_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, const SDL_PropertiesID create_props) {
     SDL_VideoData *video = _this->internal;
     const uint32_t width = state.api->graphics_width();
     const uint32_t height = state.api->graphics_height();
@@ -195,4 +152,62 @@ bool SIMPLEOS_UpdateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window
     return data->frame_pending || !data->accepted ? SDL_SetError("SimpleOS window presentation failed") : true;
 }
 void SIMPLEOS_DestroyWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window) {
+
+}
+
+
+
+
+
+static uint64_t SIMPLEOS_OpenPipe(const uint64_t record_size) {
+    const file_mode mode = {
+        .access = file_access_read_write,
+        .existence = file_must_be_new,
+        .initial_content = file_content_preserve,
+        .handle = {
+            .has_max_size = true,
+            .max_size = PROTOCOL_PIPE_RECORDS * record_size,
+            .has_record_size = true,
+            .record_size = record_size,
+        },
+    };
+    return state.api->file_open("B:/tmp", mode);
+}
+static void SIMPLEOS_CloseFiles(SDL_WindowData *data) {
+    if (data->commands_fd != FD_INVALID) {
+        state.api->file_close(data->commands_fd);
+    }
+    if (data->responses_fd != FD_INVALID) {
+        state.api->file_close(data->responses_fd);
+    }
+    if (data->framebuffer_fd != FD_INVALID) {
+        state.api->file_close(data->framebuffer_fd);
+    }
+    data->commands_fd = FD_INVALID;
+    data->responses_fd = FD_INVALID;
+    data->framebuffer_fd = FD_INVALID;
+    data->pixels = NULL;
+}
+
+
+
+
+bool SIMPLEOS_ServerAlive(const SDL_WindowData *data) {
+    task_representation representation;
+    return data != NULL && state.api->task_get_representation(data->wm_pid, &representation) && representation.state != task_state_done;
+}
+static bool SIMPLEOS_WriteMessage(const SDL_WindowData *data, const client_message *message) {
+    for (;;) {
+        const int64_t size = state.api->file_write(data->commands_fd, sizeof(*message), message);
+        if (size == sizeof(*message)) {
+            return true;
+        }
+        if (size != 0 || !SIMPLEOS_ServerAlive(data)) {
+            return false;
+        }
+    }
+}
+bool SIMPLEOS_SendMessage(const SDL_WindowData *data, const client_message_type type) {
+    const client_message message = {.type = type};
+    return SIMPLEOS_WriteMessage(data, &message);
 }

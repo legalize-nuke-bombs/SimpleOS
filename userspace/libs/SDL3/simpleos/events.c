@@ -1,4 +1,5 @@
 #include "video.h"
+#include <simple_runtime.h>
 
 
 static SDL_Scancode SIMPLEOS_MapKey(const enum pic_key_code code) {

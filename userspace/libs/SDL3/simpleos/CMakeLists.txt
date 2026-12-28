@@ -56,8 +56,8 @@ add_library(simpleos_sdl STATIC
     video.c
     window.c
     events.c
-    disabled_joystick.c
-    platform.c
+    joystick.c
+    timer.c
 )
 
 target_compile_definitions(simpleos_sdl PRIVATE SDL_PLATFORM_PRIVATE=1)

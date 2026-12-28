@@ -2,7 +2,6 @@
 
 #include "SDL_internal.h"
 #include "video/SDL_sysvideo.h"
-#include <simple_runtime.h>
 #include <window_manager.h>
 
 
@@ -21,8 +20,10 @@ struct SDL_WindowData {
 
 bool SIMPLEOS_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_PropertiesID create_props);
 void SIMPLEOS_DestroyWindow(SDL_VideoDevice *_this, SDL_Window *window);
+
 bool SIMPLEOS_CreateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window, SDL_PixelFormat *format, void **pixels, int *pitch);
 bool SIMPLEOS_UpdateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window, const SDL_Rect *rects, int numrects);
 void SIMPLEOS_DestroyWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window);
+
 bool SIMPLEOS_SendMessage(const SDL_WindowData *data, client_message_type type);
 bool SIMPLEOS_ServerAlive(const SDL_WindowData *data);
