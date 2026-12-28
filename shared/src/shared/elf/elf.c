@@ -29,6 +29,13 @@
 #define DT_INIT 12
 #define DT_FINI 13
 #define DT_RELSZ 18
+#define DT_RELRSZ 35
+#define DT_RELR 36
+#define DT_RELRENT 37
+#define DT_ANDROID_REL 0x6000000F
+#define DT_ANDROID_RELSZ 0x60000010
+#define DT_ANDROID_RELA 0x60000011
+#define DT_ANDROID_RELASZ 0x60000012
 
 #define R_X86_64_NONE 0
 #define R_X86_64_RELATIVE 8
@@ -382,6 +389,14 @@ static enum elf_status elf_image_apply_relocations(const struct elf_parse_view *
                         return elf_status_unsupported_image;
                     }
                     break;
+                case DT_RELRSZ:
+                case DT_RELR:
+                case DT_RELRENT:
+                case DT_ANDROID_REL:
+                case DT_ANDROID_RELSZ:
+                case DT_ANDROID_RELA:
+                case DT_ANDROID_RELASZ:
+                    return elf_status_unsupported_image;
                 default:
                     break;
             }
