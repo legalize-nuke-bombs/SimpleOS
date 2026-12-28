@@ -30,12 +30,7 @@ static struct {
 } editor;
 
 
-static bool editor_load(const char *file_name) {
-    if (!string16_from_ascii(file_name, editor.file_name, DISK_FILE_NAME_CAPACITY)) {
-        printer_printf("Invalid file name.\n");
-        return false;
-    }
-
+static bool editor_load() {
     void *data = NULL;
     uint64_t size = 0;
     EFI_STATUS status = disk_file_get_size(editor.file_name, &size);
@@ -366,12 +361,23 @@ static void editor_handle_key(const EFI_INPUT_KEY key) {
 }
 
 
-void editor_execute(const char *args) {
-    if (args[0] == '\0') {
-        printer_printf("File name is required.\n");
+void editor_open(const char16_t *file_name) {
+    if (file_name == NULL) {
+        printer_printf("Invalid file name.\n");
         return;
     }
-    if (!editor_load(args)) {
+    uint64_t length = 0;
+    while (length < DISK_FILE_NAME_CAPACITY && file_name[length] != u'\0') {
+        length++;
+    }
+    if (length == DISK_FILE_NAME_CAPACITY) {
+        printer_printf("Invalid file name.\n");
+        return;
+    }
+    for (uint64_t i = 0; i <= length; i++) {
+        editor.file_name[i] = file_name[i];
+    }
+    if (!editor_load()) {
         return;
     }
     if (!printer_get_size(&editor.screen_columns, &editor.screen_rows) ||

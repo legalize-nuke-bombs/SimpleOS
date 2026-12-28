@@ -4,4 +4,6 @@
 
 #pragma once
 
-void editor_execute(const char *args);
+#include <shared/types.h>
+
+void editor_open(const char16_t *file_name);

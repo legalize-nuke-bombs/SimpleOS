@@ -4,4 +4,6 @@
 
 #pragma once
 
-void commands_execute(char *line);
+#include <shared/types.h>
+
+bool commands_execute(const char *line);

@@ -3,8 +3,6 @@
 //
 
 #include "commands.h"
-#include "cmd.h"
-#include "console.h"
 #include "editor.h"
 #include "text_file.h"
 #include "modules/disk.h"
@@ -14,113 +12,112 @@
 #include <shared/string.h>
 
 
-static void commands_help(const char *args);
-static void commands_ls(const char *args);
-static void commands_cat(const char *args);
-static void commands_touch(const char *args);
-static void commands_cp(const char *args);
-static void commands_mv(const char *args);
-static void commands_rm(const char *args);
-static void commands_poweroff(const char *args);
-static void commands_reboot(const char *args);
-static void commands_load(const char *args);
+#define COMMANDS_WORDS_CAPACITY 4
 
-static const cmd commands[] = {
-    {.name = "help", .description = "Show available commands", .execute = commands_help},
-    {.name = "ls", .description = "List boot files", .execute = commands_ls},
-    {.name = "cat", .description = "Print text file content", .execute = commands_cat},
-    {.name = "edit", .description = "Edit a text file", .execute = editor_execute},
-    {.name = "touch", .description = "Create an empty file if absent", .execute = commands_touch},
-    {.name = "cp", .description = "Copy a file", .execute = commands_cp},
-    {.name = "mv", .description = "Move or rename a file", .execute = commands_mv},
-    {.name = "rm", .description = "Delete a file", .execute = commands_rm},
-    {.name = "poweroff", .description = "Power off the machine", .execute = commands_poweroff},
-    {.name = "reboot", .description = "Reboot the machine", .execute = commands_reboot},
-    {.name = "load", .description = "Continue normal boot", .execute = commands_load},
+
+typedef struct command_argument {
+    const char *data;
+    uint64_t size;
+} command_argument;
+
+typedef struct command {
+    const char *name;
+    const char *description;
+    const char *usage;
+    uint64_t arguments_num;
+    bool (*execute)(const command_argument *args);
+} command;
+
+
+static bool commands_help(const command_argument *args);
+static bool commands_ls(const command_argument *args);
+static bool commands_cat(const command_argument *args);
+static bool commands_edit(const command_argument *args);
+static bool commands_touch(const command_argument *args);
+static bool commands_cp(const command_argument *args);
+static bool commands_mv(const command_argument *args);
+static bool commands_rm(const command_argument *args);
+static bool commands_poweroff(const command_argument *args);
+static bool commands_reboot(const command_argument *args);
+static bool commands_load(const command_argument *args);
+static bool commands_word_equals(const command_argument *word, const char *name);
+static bool commands_file_name(const command_argument *argument, char16_t *file_name);
+static bool commands_ls_file(const EFI_FILE_INFO *file_info, void *user);
+
+static const command commands[] = {
+    {.name = "help", .description = "Show available commands", .usage = "help", .arguments_num = 0, .execute = commands_help},
+    {.name = "ls", .description = "List boot files", .usage = "ls", .arguments_num = 0, .execute = commands_ls},
+    {.name = "cat", .description = "Print text file content", .usage = "cat <name>", .arguments_num = 1, .execute = commands_cat},
+    {.name = "edit", .description = "Edit a text file", .usage = "edit <name>", .arguments_num = 1, .execute = commands_edit},
+    {.name = "touch", .description = "Create an empty file if absent", .usage = "touch <name>", .arguments_num = 1, .execute = commands_touch},
+    {.name = "cp", .description = "Copy a file", .usage = "cp <source> <destination>", .arguments_num = 2, .execute = commands_cp},
+    {.name = "mv", .description = "Move or rename a file", .usage = "mv <source> <destination>", .arguments_num = 2, .execute = commands_mv},
+    {.name = "rm", .description = "Delete a file", .usage = "rm <name>", .arguments_num = 1, .execute = commands_rm},
+    {.name = "poweroff", .description = "Power off the machine", .usage = "poweroff", .arguments_num = 0, .execute = commands_poweroff},
+    {.name = "reboot", .description = "Reboot the machine", .usage = "reboot", .arguments_num = 0, .execute = commands_reboot},
+    {.name = "load", .description = "Continue normal boot", .usage = "load", .arguments_num = 0, .execute = commands_load},
 };
+static const uint64_t commands_num = sizeof(commands) / sizeof(commands[0]);
 
 
-static bool commands_file_name(const char *args, char16_t *file_name) {
-    if (args[0] == '\0') {
-        printer_printf("File name is required.\n");
+bool commands_execute(const char *line) {
+    if (line == NULL) {
         return false;
     }
-    if (!string16_from_ascii(args, file_name, DISK_FILE_NAME_CAPACITY)) {
-        printer_printf("Invalid file name.\n");
+
+    const char *cursor = line;
+    command_argument words[COMMANDS_WORDS_CAPACITY];
+    uint64_t words_num = 0;
+    while (words_num < COMMANDS_WORDS_CAPACITY) {
+        uint64_t word_size = 0;
+        const char *word = string_next_word(&cursor, " \t\r\n", &word_size);
+        if (word == NULL) {
+            break;
+        }
+        words[words_num++] = (command_argument){
+            .data = word,
+            .size = word_size,
+        };
+    }
+    if (words_num == 0) {
         return false;
     }
-    return true;
-}
 
-
-static bool commands_next_file_name(const char **args, char16_t *file_name) {
-    while (is_space(**args)) {
-        (*args)++;
-    }
-    const char *start = *args;
-    while (**args != '\0' && !is_space(**args)) {
-        (*args)++;
-    }
-
-    const uint64_t size = (uint64_t)(*args - start);
-    if (size == 0 || size >= DISK_FILE_NAME_CAPACITY) {
-        return false;
-    }
-    for (uint64_t i = 0; i < size; i++) {
-        const uint8_t c = (uint8_t)start[i];
-        if (c > 127) {
+    for (uint64_t i = 0; i < commands_num; i++) {
+        if (!commands_word_equals(&words[0], commands[i].name)) {
+            continue;
+        }
+        if (words_num - 1 != commands[i].arguments_num) {
+            printer_printf("Usage: %s\n", commands[i].usage);
             return false;
         }
-        file_name[i] = (char16_t)c;
+        return commands[i].execute(&words[1]);
     }
-    file_name[size] = u'\0';
-    return true;
+    printer_printf("Unknown command. Type help for details.\n");
+    return false;
 }
 
 
-static bool commands_file_names(const char *args, char16_t *source, char16_t *destination) {
-    if (!commands_next_file_name(&args, source) || !commands_next_file_name(&args, destination)) {
-        printer_printf("Expected source and destination ASCII file names.\n");
-        return false;
+static bool commands_help(const command_argument *args) {
+    for (uint64_t i = 0; i < commands_num; i++) {
+        printer_printf("%s - %s\n", commands[i].usage, commands[i].description);
     }
-    while (is_space(*args)) {
-        args++;
-    }
-    if (*args != '\0') {
-        printer_printf("Too many arguments.\n");
-        return false;
-    }
-    return true;
+    return false;
 }
 
 
-static void commands_help(const char *args) {
-    for (uint64_t i = 0; i < sizeof(commands) / sizeof(commands[0]); i++) {
-        printer_printf("%s - %s\n", commands[i].name, commands[i].description);
-    }
-}
-
-
-static bool commands_ls_file(const EFI_FILE_INFO *file_info, void *user) {
-    printer_printw(file_info->FileName);
-    if (file_info->Attribute & EFI_FILE_DIRECTORY) {
-        printer_put_char('\\');
-    }
-    printer_put_char('\n');
-    return true;
-}
-
-static void commands_ls(const char *args) {
+static bool commands_ls(const command_argument *args) {
     if (EFI_ERROR(disk_directory_for_each(commands_ls_file, NULL))) {
         printer_printf("Failed to list boot files.\n");
     }
+    return false;
 }
 
 
-static void commands_cat(const char *args) {
+static bool commands_cat(const command_argument *args) {
     char16_t file_name[DISK_FILE_NAME_CAPACITY];
-    if (!commands_file_name(args, file_name)) {
-        return;
+    if (!commands_file_name(&args[0], file_name)) {
+        return false;
     }
 
     void *data = NULL;
@@ -128,7 +125,7 @@ static void commands_cat(const char *args) {
     EFI_STATUS status = disk_file_get_size(file_name, &size);
     if (!EFI_ERROR(status) && size >= TEXT_FILE_CAPACITY) {
         printer_printf("File must be plain text smaller than 64 KiB.\n");
-        return;
+        return false;
     }
     if (!EFI_ERROR(status) && size > 0) {
         data = memory_allocate_heaped(&memory_loader, size);
@@ -145,7 +142,7 @@ static void commands_cat(const char *args) {
             printer_printf("Failed to release file buffer.\n");
         }
         printer_printf("Failed to read file.\n");
-        return;
+        return false;
     }
 
     const uint8_t *bytes = data;
@@ -163,74 +160,123 @@ static void commands_cat(const char *args) {
     if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
         printer_printf("Failed to release file buffer.\n");
     }
+    return false;
 }
 
 
-static void commands_touch(const char *args) {
+static bool commands_edit(const command_argument *args) {
     char16_t file_name[DISK_FILE_NAME_CAPACITY];
-    if (!commands_file_name(args, file_name)) {
-        return;
+    if (!commands_file_name(&args[0], file_name)) {
+        return false;
+    }
+    editor_open(file_name);
+    return false;
+}
+
+
+static bool commands_touch(const command_argument *args) {
+    char16_t file_name[DISK_FILE_NAME_CAPACITY];
+    if (!commands_file_name(&args[0], file_name)) {
+        return false;
     }
     if (!disk_file_create_empty(file_name)) {
         printer_printf("Failed to create file.\n");
     }
+    return false;
 }
 
 
-static void commands_cp(const char *args) {
+static bool commands_cp(const command_argument *args) {
     char16_t source[DISK_FILE_NAME_CAPACITY];
     char16_t destination[DISK_FILE_NAME_CAPACITY];
-    if (!commands_file_names(args, source, destination)) {
-        return;
+    if (!commands_file_name(&args[0], source) || !commands_file_name(&args[1], destination)) {
+        return false;
     }
     if (!disk_file_copy(source, destination)) {
         printer_printf("Failed to copy file.\n");
     }
+    return false;
 }
 
 
-static void commands_mv(const char *args) {
+static bool commands_mv(const command_argument *args) {
     char16_t source[DISK_FILE_NAME_CAPACITY];
     char16_t destination[DISK_FILE_NAME_CAPACITY];
-    if (!commands_file_names(args, source, destination)) {
-        return;
+    if (!commands_file_name(&args[0], source) || !commands_file_name(&args[1], destination)) {
+        return false;
     }
     if (!disk_file_rename(source, destination)) {
         printer_printf("Failed to move file.\n");
     }
+    return false;
 }
 
 
-static void commands_rm(const char *args) {
+static bool commands_rm(const command_argument *args) {
     char16_t file_name[DISK_FILE_NAME_CAPACITY];
-    if (!commands_file_name(args, file_name)) {
-        return;
+    if (!commands_file_name(&args[0], file_name)) {
+        return false;
     }
     if (!disk_file_delete(file_name)) {
         printer_printf("Failed to delete file.\n");
     }
+    return false;
 }
 
 
-static void commands_poweroff(const char *args) {
+static bool commands_poweroff(const command_argument *args) {
     if (!power_off()) {
         printer_printf("Failed to power off.\n");
     }
+    return false;
 }
 
 
-static void commands_reboot(const char *args) {
+static bool commands_reboot(const command_argument *args) {
     if (!power_reboot()) {
         printer_printf("Failed to reboot.\n");
     }
+    return false;
 }
 
 
-static void commands_load(const char *args) {
-    console_stop();
+static bool commands_load(const command_argument *args) {
+    return true;
 }
 
 
-void commands_execute(char *line) {
-    cmd_execute(line, commands, sizeof(commands) / sizeof(commands[0]));
+static bool commands_word_equals(const command_argument *word, const char *name) {
+    if (word->size != strlen(name)) {
+        return false;
+    }
+    for (uint64_t i = 0; i < word->size; i++) {
+        if (to_lower(word->data[i]) != to_lower(name[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+static bool commands_file_name(const command_argument *argument, char16_t *file_name) {
+    if (argument->size >= DISK_FILE_NAME_CAPACITY) {
+        printer_printf("File name is too long.\n");
+        return false;
+    }
+    for (uint64_t i = 0; i < argument->size; i++) {
+        const uint8_t c = (uint8_t)argument->data[i];
+        if (c > 127) {
+            printer_printf("File name must be ASCII.\n");
+            return false;
+        }
+        file_name[i] = (char16_t)c;
+    }
+    file_name[argument->size] = u'\0';
+    return true;
+}
+static bool commands_ls_file(const EFI_FILE_INFO *file_info, void *user) {
+    printer_printw(file_info->FileName);
+    if (file_info->Attribute & EFI_FILE_DIRECTORY) {
+        printer_put_char('\\');
+    }
+    printer_put_char('\n');
+    return true;
 }
