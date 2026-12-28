@@ -11,6 +11,7 @@
 
 static struct {
     SIMPLE_TEXT_OUTPUT_INTERFACE *output;
+    bool clean;
     char16_t buffer[PRINTER_BUFFER_CAPACITY];
     uint64_t buffer_len;
 } printer;
@@ -21,11 +22,13 @@ static void printer_format_put_char(char c, void *context);
 
 void printer_create(const efi_context *efi_context) {
     printer.output = efi_context->system_table->ConOut;
+    printer.clean = false;
     printer.buffer_len = 0;
 }
 void printer_destroy() {
     printer_flush();
     printer.output = NULL;
+    printer.clean = false;
     printer.buffer_len = 0;
 }
 
@@ -36,6 +39,7 @@ bool printer_clear() {
     }
     const bool flushed = printer_flush();
     const EFI_STATUS status = printer.output->ClearScreen(printer.output);
+    printer.clean = true;
     return flushed && !EFI_ERROR(status);
 }
 
@@ -99,6 +103,9 @@ void printer_put_char(const char c) {
 void printer_put_charw(const char16_t c) {
     if (printer.output == NULL || c == u'\0') {
         return;
+    }
+    if (!printer.clean) {
+        printer_clear();
     }
 
     const uint64_t extra = c == u'\n' ? 2 : 1;
