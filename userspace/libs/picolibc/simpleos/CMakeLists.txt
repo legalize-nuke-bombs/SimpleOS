@@ -12,6 +12,10 @@ set(__THREAD_LOCAL_STORAGE OFF)
 set(__THREAD_LOCAL_STORAGE_API OFF)
 set(TESTS OFF)
 
-add_subdirectory(.. upstream EXCLUDE_FROM_ALL)
+add_subdirectory(../picolibc upstream EXCLUDE_FROM_ALL)
 
 add_library(simpleos_libc ALIAS c)
+
+file(GLOB SIMPLEOS_PICOLIBC_PORT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
+add_library(simpleos_picolibc_sources INTERFACE)
+target_sources(simpleos_picolibc_sources INTERFACE ${SIMPLEOS_PICOLIBC_PORT_SOURCES})
