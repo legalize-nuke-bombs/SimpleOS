@@ -4,22 +4,26 @@
 
 #include "cpu.h"
 
+
 #define CPU_RFLAGS_IF (1ULL << 9)
 #define CPUID_RDSEED_BIT (1U << 18)
 #define CPUID_RDRAND_BIT (1U << 30)
 
 
-void cpu_outw(uint16_t port, uint16_t val) {
-    __asm__ volatile ("outw %0, %1" : : "a"(val), "Nd"(port) : "memory");
+void cpu_outw(const uint16_t port, const uint16_t val) {
+    __asm__ volatile("outw %0, %1" : : "a"(val), "Nd"(port) : "memory");
 }
-void cpu_outb(uint16_t port, uint8_t val) {
-    __asm__ volatile ("outb %0, %1" : : "a"(val), "Nd"(port) : "memory");
+void cpu_outb(const uint16_t port, const uint8_t val) {
+    __asm__ volatile("outb %0, %1" : : "a"(val), "Nd"(port) : "memory");
 }
-uint8_t cpu_inb(uint16_t port) {
+
+
+uint8_t cpu_inb(const uint16_t port) {
     uint8_t val;
-    __asm__ volatile ("inb %1, %0" : "=a"(val) : "Nd"(port) : "memory");
+    __asm__ volatile("inb %1, %0" : "=a"(val) : "Nd"(port) : "memory");
     return val;
 }
+
 
 uint16_t cpu_code_selector() {
     uint16_t cs;
@@ -27,12 +31,14 @@ uint16_t cpu_code_selector() {
     return cs;
 }
 
+
 void cpu_cli() {
-    __asm__ volatile ("cli" : : : "memory");
+    __asm__ volatile("cli" : : : "memory");
 }
 void cpu_sti() {
-    __asm__ volatile ("sti" : : : "memory");
+    __asm__ volatile("sti" : : : "memory");
 }
+
 
 uint64_t cpu_interrupts_disable() {
     uint64_t flags;
@@ -48,14 +54,16 @@ void cpu_interrupts_restore(const uint64_t flags) {
     }
 }
 
+
 void cpu_hlt() {
-    __asm__ volatile ("hlt" : : : "memory");
+    __asm__ volatile("hlt" : : : "memory");
 }
 _Noreturn void cpu_hard_hlt() {
     while (true) {
-        __asm__ volatile ("cli; hlt" : : : "memory");
+        __asm__ volatile("cli; hlt" : : : "memory");
     }
 }
+
 
 void cpu_div0() {
     const volatile uint64_t a = 1;
@@ -65,51 +73,74 @@ void cpu_div0() {
 
 
 void cpu_pause() {
-    __asm__ volatile ("pause");
+    __asm__ volatile("pause");
 }
 
 
 struct cpu_cpuid_result cpu_cpuid(const uint32_t leaf, const uint32_t subleaf) {
     struct cpu_cpuid_result result;
-    __asm__ volatile ("cpuid" : "=a"(result.eax), "=b"(result.ebx), "=c"(result.ecx), "=d"(result.edx) : "a"(leaf), "c"(subleaf) : "memory");
+    __asm__ volatile(
+        "cpuid"
+        : "=a"(result.eax), "=b"(result.ebx), "=c"(result.ecx), "=d"(result.edx)
+        : "a"(leaf), "c"(subleaf)
+        : "memory"
+    );
     return result;
 }
+
+
 bool cpu_supports_rdseed() {
-    return cpu_cpuid(0, 0).eax >= 7 && (cpu_cpuid(7, 0).ebx & CPUID_RDSEED_BIT) == CPUID_RDSEED_BIT;
+    return cpu_cpuid(0, 0).eax >= 7 &&
+           (cpu_cpuid(7, 0).ebx & CPUID_RDSEED_BIT) == CPUID_RDSEED_BIT;
 }
 bool cpu_supports_rdrand() {
-    return cpu_cpuid(0, 0).eax >= 1 && (cpu_cpuid(1, 0).ecx & CPUID_RDRAND_BIT) == CPUID_RDRAND_BIT;
+    return cpu_cpuid(0, 0).eax >= 1 &&
+           (cpu_cpuid(1, 0).ecx & CPUID_RDRAND_BIT) == CPUID_RDRAND_BIT;
 }
 
 
 void cpu_fpu_save(void *state) {
-    if (state == NULL) return;
+    if (state == NULL) {
+        return;
+    }
     __asm__ volatile("fxsave64 %0" : "=m"(*(uint8_t (*)[CPU_FPU_STATE_SIZE])state) : : "memory");
 }
 void cpu_fpu_restore(const void *state) {
-    if (state == NULL) return;
+    if (state == NULL) {
+        return;
+    }
     __asm__ volatile("fxrstor64 %0" : : "m"(*(const uint8_t (*)[CPU_FPU_STATE_SIZE])state) : "memory");
 }
 
 
 void cpu_rdtscp(uint64_t *output, uint32_t *aux) {
-    if (output == NULL) return;
-    uint32_t lo, hi, ecx;
-    __asm__ volatile ("rdtscp" : "=a"(lo), "=d"(hi), "=c"(ecx) : : "memory");
-    if (aux) *aux = ecx;
+    if (output == NULL) {
+        return;
+    }
+    uint32_t lo;
+    uint32_t hi;
+    uint32_t ecx;
+    __asm__ volatile("rdtscp" : "=a"(lo), "=d"(hi), "=c"(ecx) : : "memory");
+    if (aux) {
+        *aux = ecx;
+    }
     *output = ((uint64_t)hi << 32) | lo;
 }
 
 
 bool cpu_rdseed(uint64_t *output) {
-    if (output == NULL) return false;
+    if (output == NULL) {
+        return false;
+    }
     uint8_t ok;
-    __asm__ volatile ("rdseed %0; setc %1" : "=r" (*output), "=qm" (ok) : : "cc");
+    __asm__ volatile("rdseed %0; setc %1" : "=r"(*output), "=qm"(ok) : : "cc");
     return ok;
 }
 bool cpu_rdrand(uint64_t *output) {
-    if (output == NULL) return false;
+    if (output == NULL) {
+        return false;
+    }
     uint8_t ok;
-    __asm__ volatile ("rdrand %0; setc %1" : "=r" (*output), "=qm" (ok) : : "cc");
+    __asm__ volatile("rdrand %0; setc %1" : "=r"(*output), "=qm"(ok) : : "cc");
     return ok;
 }

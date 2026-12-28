@@ -2,7 +2,6 @@
 // Created by nikita on 12.12.2026.
 //
 
-
 #include "algorithms.h"
 #include "algorithms/musl/qsort_r.h"
 
@@ -10,6 +9,7 @@
 struct qsort_adapter {
     int32_t (*cmp)(const void *, const void *);
 };
+
 
 static int32_t qsort_adapter_compare(const void *a, const void *b, void *user);
 

@@ -17,5 +17,4 @@ void engine_stop();
 struct engine_boot_context* engine_get_boot_context();
 
 bool engine_is_running();
-
 bool engine_mark_stop(uint32_t reset_type);

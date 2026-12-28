@@ -1,6 +1,7 @@
 #include "ini.h"
 #include "ini/inih/ini.h"
 
+
 int32_t ini_parse_buffer(const char *buffer, const uint64_t size, ini_handler_t handler, void *user) {
     if (handler == NULL || (buffer == NULL && size > 0)) {
         return -1;

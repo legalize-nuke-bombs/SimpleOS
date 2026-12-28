@@ -66,6 +66,10 @@ void engine_stop() {
 struct engine_boot_context* engine_get_boot_context() {
     return engine.boot_context;
 }
+
+
+
+
 bool engine_is_running() {
     return engine.running;
 }
