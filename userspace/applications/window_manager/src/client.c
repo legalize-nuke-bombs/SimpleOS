@@ -2,7 +2,7 @@
 
 
 static bool client_write(const client *this, const server_message *message) {
-    for (;;) {
+    while (true) {
         const int64_t size = state.api->file_write(this->responses_fd, sizeof(*message), message);
         if (size == sizeof(*message)) {
             return true;
@@ -34,11 +34,11 @@ void client_destroy(client *this) {
 }
 bool client_alive(const client *this) {
     task_representation representation;
-    return this->pid != 0 && state.api->task_get_representation(this->pid, &representation) && representation.state != task_state_done;
+    return this->pid && state.api->task_get_representation(this->pid, &representation) && representation.state != task_state_done;
 }
 
 bool client_take_files(client *this, const event_files_shared *files) {
-    if (this->pid != 0 || files == NULL || files->source_pid == 0 || files->count != PROTOCOL_FILE_COUNT) {
+    if (this->pid || files == NULL || files->source_pid == 0 || files->count != PROTOCOL_FILE_COUNT) {
         return false;
     }
     this->pid = files->source_pid;

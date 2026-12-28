@@ -197,7 +197,7 @@ bool SIMPLEOS_ServerAlive(const SDL_WindowData *data) {
     return data != NULL && state.api->task_get_representation(data->wm_pid, &representation) && representation.state != task_state_done;
 }
 static bool SIMPLEOS_WriteMessage(const SDL_WindowData *data, const client_message *message) {
-    for (;;) {
+    while (true) {
         const int64_t size = state.api->file_write(data->commands_fd, sizeof(*message), message);
         if (size == sizeof(*message)) {
             return true;

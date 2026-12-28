@@ -18,7 +18,7 @@ static const uint8_t PROTECTED_KEY[32] = {
 
 static SDL_Surface *load_encrypted_png(const char *path, const bool protected_file) {
     FILE *f = fopen(path, "rb");
-    if (!f) {
+    if (f == NULL) {
         fprintf(stderr, "failed to open file: %s\n", path);
         return NULL;
     }
@@ -37,7 +37,7 @@ static SDL_Surface *load_encrypted_png(const char *path, const bool protected_fi
 
     const uint64_t fsize = (uint64_t)fsize_raw;
     buf = malloc(fsize);
-    if (!buf) {
+    if (buf == NULL) {
         fprintf(stderr, "out of memory\n");
         goto cleanup;
     }
@@ -87,7 +87,7 @@ static SDL_Surface *load_encrypted_png(const char *path, const bool protected_fi
     if (io) {
         surface = SDL_LoadPNG_IO(io, true);
     }
-    if (!surface) {
+    if (surface == NULL) {
         fprintf(stderr, "failed to decode png: %s\n", SDL_GetError());
     }
 
@@ -102,15 +102,13 @@ static void present_surface(const uint64_t tab, const bool active, const uint32_
         state.api->graphics_put_pixels(tab, surface_data);
     }
 }
-static void render_wallpaper(const uint64_t tab, const bool active, SDL_Renderer *renderer, SDL_Surface *image, SDL_Surface *surface, const uint32_t *surface_data) {
-    SDL_RenderClear(renderer);
-    SDL_FlushRenderer(renderer);
+static void render_wallpaper(const uint64_t tab, const bool active, SDL_Surface *image, SDL_Surface *surface, const uint32_t *surface_data) {
     SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR);
     present_surface(tab, active, surface_data);
 }
-static void drop_client(client *connection, const uint64_t tab, const bool active, SDL_Renderer *renderer, SDL_Surface *image, SDL_Surface *surface, const uint32_t *surface_data) {
+static void drop_client(client *connection, const uint64_t tab, const bool active, SDL_Surface *image, SDL_Surface *surface, const uint32_t *surface_data) {
     client_destroy(connection);
-    render_wallpaper(tab, active, renderer, image, surface, surface_data);
+    render_wallpaper(tab, active, image, surface, surface_data);
 }
 
 
@@ -130,7 +128,6 @@ int main(const int argc, char **argv) {
     int32_t exit_code = 1;
     uint32_t *surface_data = NULL;
     SDL_Surface *surface = NULL;
-    SDL_Renderer *renderer = NULL;
     SDL_Surface *image = NULL;
     client connection;
     client_create(&connection);
@@ -142,7 +139,7 @@ int main(const int argc, char **argv) {
     }
 
     surface_data = malloc(state.api->graphics_size());
-    if (!surface_data) {
+    if (surface_data == NULL) {
         goto done;
     }
 
@@ -153,17 +150,12 @@ int main(const int argc, char **argv) {
         surface_data,
         (int32_t)(state.api->graphics_pitch() * sizeof(uint32_t))
     );
-    if (!surface) {
-        goto done;
-    }
-
-    renderer = SDL_CreateSoftwareRenderer(surface);
-    if (!renderer) {
+    if (surface == NULL) {
         goto done;
     }
 
     image = load_encrypted_png("A:/wallpaper1.png", true);
-    if (!image) {
+    if (image == NULL) {
         goto done;
     }
     if (!state.api->service_reserve("wm")) {
@@ -175,10 +167,10 @@ int main(const int argc, char **argv) {
     bool running = true;
     bool active = false;
     state.api->display_get_current_tab(&active, NULL);
-    render_wallpaper(tab, active, renderer, image, surface, surface_data);
+    render_wallpaper(tab, active, image, surface, surface_data);
 
     while (running) {
-        for (;;) {
+        while (true) {
             event e;
             const int64_t size = state.api->file_read(FD_EVENT, sizeof(e), &e);
             if (size < 0 || (size > 0 && size != sizeof(e))) {
@@ -194,14 +186,14 @@ int main(const int argc, char **argv) {
                         running = false;
                     }
                     else if (connection.connected && !client_send_key(&connection, e.key)) {
-                        drop_client(&connection, tab, active, renderer, image, surface, surface_data);
+                        drop_client(&connection, tab, active, image, surface, surface_data);
                     }
                     break;
                 case event_type_tab_switched:
                     active = e.tab_switched.new_tab_visible;
                     present_surface(tab, active, surface_data);
                     if (connection.connected && !client_send_visibility(&connection, active)) {
-                        drop_client(&connection, tab, active, renderer, image, surface, surface_data);
+                        drop_client(&connection, tab, active, image, surface, surface_data);
                     }
                     break;
                 case event_type_files_shared:
@@ -214,23 +206,23 @@ int main(const int argc, char **argv) {
             }
         }
 
-        if (connection.pid != 0 && !client_alive(&connection)) {
-            drop_client(&connection, tab, active, renderer, image, surface, surface_data);
+        if (connection.pid && !client_alive(&connection)) {
+            drop_client(&connection, tab, active, image, surface, surface_data);
         }
-        while (connection.pid != 0) {
+        while (connection.pid) {
             const client_event kind = client_next(&connection);
             if (kind == client_event_none) {
                 break;
             }
             if (kind == client_event_disconnected || kind == client_event_error) {
-                drop_client(&connection, tab, active, renderer, image, surface, surface_data);
+                drop_client(&connection, tab, active, image, surface, surface_data);
                 break;
             }
             if (kind == client_event_frame) {
                 memcpy(surface_data, connection.pixels, state.api->graphics_size());
                 present_surface(tab, active, surface_data);
                 if (!client_frame_done(&connection)) {
-                    drop_client(&connection, tab, active, renderer, image, surface, surface_data);
+                    drop_client(&connection, tab, active, image, surface, surface_data);
                     break;
                 }
             }
@@ -240,7 +232,7 @@ int main(const int argc, char **argv) {
     exit_code = 0;
 
 done:
-    if (connection.pid != 0) {
+    if (connection.pid) {
         if (client_alive(&connection)) {
             client_send_close(&connection);
         }
@@ -250,7 +242,6 @@ done:
         state.api->service_release();
     }
     if (image) SDL_DestroySurface(image);
-    if (renderer) SDL_DestroyRenderer(renderer);
     if (surface) SDL_DestroySurface(surface);
     free(surface_data);
     state.api->display_release_tab(tab);

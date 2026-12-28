@@ -163,7 +163,7 @@ void SIMPLEOS_PumpEvents(SDL_VideoDevice *_this) {
     }
 
     SDL_WindowData *data = window->internal;
-    for (;;) {
+    while (true) {
         server_message message;
         const int64_t size = state.api->file_read(data->responses_fd, sizeof(message), &message);
         if (size == 0) {
