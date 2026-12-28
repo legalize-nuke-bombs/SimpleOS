@@ -6,7 +6,6 @@
 #include "core/engine_boot_context.h"
 #include <shared/cpu.h>
 #include <shared/limits.h>
-#include <shared/math.h>
 
 
 #define CPUID_TSC_RDTSCP (1U << 27)
@@ -65,7 +64,7 @@ static void clock_smart_module_on_create() {
     }
 
     const uint64_t tsc_frequency = info->tsc_frequency;
-    if (tsc_frequency < TSC_FREQUENCY_MIN || tsc_frequency > UINT64_MAX / (uint64_t)MATH_1B) {
+    if (tsc_frequency < TSC_FREQUENCY_MIN || tsc_frequency > UINT64_MAX / 1000000000ULL) {
         PANIC(clock_smart_module_vtable.base.name, "Firmware supplied invalid TSC frequency=%llu", (unsigned long long)tsc_frequency);
     }
 
@@ -100,7 +99,7 @@ static uint64_t clock_smart_elapsed_nanoseconds() {
     const uint64_t cycles = now - clock_smart_module.start_tsc;
     const uint64_t seconds = cycles / clock_smart_module.tsc_frequency;
     const uint64_t remaining_cycles = cycles % clock_smart_module.tsc_frequency;
-    return seconds * (uint64_t)MATH_1B + remaining_cycles * (uint64_t)MATH_1B / clock_smart_module.tsc_frequency;
+    return seconds * 1000000000ULL + remaining_cycles * 1000000000ULL / clock_smart_module.tsc_frequency;
 }
 static bool clock_smart_tsc_is_supported() {
     const uint32_t max_extended_leaf = cpu_cpuid(0x80000000, 0).eax;

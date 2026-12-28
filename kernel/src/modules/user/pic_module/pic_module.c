@@ -4,7 +4,6 @@
 
 #include "pic_module.h"
 #include <shared/cpu.h>
-#include <shared/math.h>
 #include "modules/core/interruption_handler_module/interruption_handler_module.h"
 #include <shared/saction.h>
 #include "modules/core/logger_module/logger_module.h"
@@ -175,7 +174,7 @@ static bool pic_module_set_pit_frequency(const uint64_t frequency) {
         return false;
     }
 
-    pic_module.pit_tick_nanoseconds = (uint64_t)MATH_1B * divisor / PIT_INPUT_FREQUENCY;
+    pic_module.pit_tick_nanoseconds = 1000000000ULL * divisor / PIT_INPUT_FREQUENCY;
 
     const uint8_t command = PIT_CHANNEL_0 | PIT_ACCESS_LOW_HIGH | PIT_MODE_PERIODIC;
     cpu_outb(PIT_COMMAND_PORT, command);

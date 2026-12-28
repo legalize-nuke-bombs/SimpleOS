@@ -8,7 +8,6 @@
 #include <shared/monocypher/monocypher.h>
 #include "jitter.h"
 #include "modules/user/timer_module/timer_module.h"
-#include <shared/math.h>
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include "modules/user/heap_module/heap_module.h"
@@ -21,7 +20,7 @@
 #define RESEED_INTERVAL_DEFAULT_SECONDS ((uint64_t)60)
 #define RESEED_INTERVAL_MIN_SECONDS ((uint64_t)1)
 #define RESEED_INTERVAL_MAX_SECONDS ((uint64_t)86400)
-#define RESEED_PREPARE_INTERVAL MATH_1B
+#define RESEED_PREPARE_INTERVAL 1000000000ULL
 
 
 static void random_module_on_create();
