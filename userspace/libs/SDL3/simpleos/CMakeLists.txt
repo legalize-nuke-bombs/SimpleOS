@@ -1,68 +1,71 @@
 file(GLOB SIMPLEOS_SDL_SOURCES CONFIGURE_DEPENDS
-    ../src/*.c
-    ../src/atomic/*.c
-    ../src/audio/*.c
-    ../src/audio/dummy/*.c
-    ../src/camera/*.c
-    ../src/camera/dummy/*.c
-    ../src/core/*.c
-    ../src/cpuinfo/*.c
-    ../src/dialog/*.c
-    ../src/dynapi/*.c
-    ../src/events/*.c
-    ../src/filesystem/*.c
-    ../src/filesystem/dummy/*.c
-    ../src/gpu/*.c
-    ../src/haptic/*.c
-    ../src/haptic/dummy/*.c
-    ../src/hidapi/*.c
-    ../src/io/*.c
-    ../src/io/generic/*.c
-    ../src/joystick/*.c
-    ../src/joystick/dummy/*.c
-    ../src/libm/*.c
-    ../src/loadso/dummy/*.c
-    ../src/locale/*.c
-    ../src/locale/dummy/*.c
-    ../src/main/*.c
-    ../src/main/generic/*.c
-    ../src/misc/*.c
-    ../src/misc/dummy/*.c
-    ../src/power/*.c
-    ../src/process/*.c
-    ../src/process/dummy/*.c
-    ../src/render/*.c
-    ../src/render/software/*.c
-    ../src/sensor/*.c
-    ../src/sensor/dummy/*.c
-    ../src/stdlib/*.c
-    ../src/storage/*.c
-    ../src/storage/generic/*.c
-    ../src/thread/*.c
-    ../src/thread/generic/*.c
-    ../src/time/*.c
-    ../src/timer/*.c
-    ../src/tray/*.c
-    ../src/tray/dummy/*.c
-    ../src/video/*.c
-    ../src/video/dummy/*.c
-    ../src/video/yuv2rgb/*.c
+    ../SDL3/src/*.c
+    ../SDL3/src/atomic/*.c
+    ../SDL3/src/audio/*.c
+    ../SDL3/src/audio/dummy/*.c
+    ../SDL3/src/camera/*.c
+    ../SDL3/src/camera/dummy/*.c
+    ../SDL3/src/core/*.c
+    ../SDL3/src/cpuinfo/*.c
+    ../SDL3/src/dialog/*.c
+    ../SDL3/src/dynapi/*.c
+    ../SDL3/src/events/*.c
+    ../SDL3/src/filesystem/*.c
+    ../SDL3/src/filesystem/dummy/*.c
+    ../SDL3/src/gpu/*.c
+    ../SDL3/src/haptic/*.c
+    ../SDL3/src/haptic/dummy/*.c
+    ../SDL3/src/hidapi/*.c
+    ../SDL3/src/io/*.c
+    ../SDL3/src/io/generic/*.c
+    ../SDL3/src/joystick/*.c
+    ../SDL3/src/joystick/dummy/*.c
+    ../SDL3/src/libm/*.c
+    ../SDL3/src/loadso/dummy/*.c
+    ../SDL3/src/locale/*.c
+    ../SDL3/src/locale/dummy/*.c
+    ../SDL3/src/main/*.c
+    ../SDL3/src/main/generic/*.c
+    ../SDL3/src/misc/*.c
+    ../SDL3/src/misc/dummy/*.c
+    ../SDL3/src/power/*.c
+    ../SDL3/src/process/*.c
+    ../SDL3/src/process/dummy/*.c
+    ../SDL3/src/render/*.c
+    ../SDL3/src/render/software/*.c
+    ../SDL3/src/sensor/*.c
+    ../SDL3/src/sensor/dummy/*.c
+    ../SDL3/src/stdlib/*.c
+    ../SDL3/src/storage/*.c
+    ../SDL3/src/storage/generic/*.c
+    ../SDL3/src/thread/*.c
+    ../SDL3/src/thread/generic/*.c
+    ../SDL3/src/time/*.c
+    ../SDL3/src/timer/*.c
+    ../SDL3/src/tray/*.c
+    ../SDL3/src/tray/dummy/*.c
+    ../SDL3/src/video/*.c
+    ../SDL3/src/video/dummy/*.c
+    ../SDL3/src/video/yuv2rgb/*.c
 )
 list(FILTER SIMPLEOS_SDL_SOURCES EXCLUDE REGEX "SDL_steam_virtual_gamepad\\.c$")
 list(REMOVE_DUPLICATES SIMPLEOS_SDL_SOURCES)
 
 add_library(simpleos_sdl STATIC
     ${SIMPLEOS_SDL_SOURCES}
+    video.c
+    window.c
+    events.c
     disabled_joystick.c
     platform.c
 )
 
 target_compile_definitions(simpleos_sdl PRIVATE SDL_PLATFORM_PRIVATE=1)
 target_include_directories(simpleos_sdl
-    PUBLIC ../include
-    PRIVATE . ../include/build_config ../src
+    PUBLIC ../SDL3/include
+    PRIVATE . ../SDL3/include/build_config ../SDL3/src
 )
-target_link_libraries(simpleos_sdl PRIVATE simpleos_libc)
+target_link_libraries(simpleos_sdl PRIVATE simple_runtime)
 
 target_compile_options(simpleos_sdl PRIVATE
     --target=x86_64-unknown-elf

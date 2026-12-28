@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
+#include "client.h"
 
 
 static const uint8_t PROTECTED_KEY[32] = {
@@ -42,7 +43,7 @@ static SDL_Surface *load_encrypted_png(const char *path, const bool protected_fi
     }
 
     if (fread(buf, 1, fsize, f) != fsize) {
-        fprintf(stderr, "failed to read file: %s\n", path);
+        fprintf(stderr, "failed to read file\n");
         goto cleanup;
     }
 
@@ -96,6 +97,22 @@ cleanup:
     return surface;
 }
 
+static void present_surface(const uint64_t tab, const bool active, const uint32_t *surface_data) {
+    if (active) {
+        state.api->graphics_put_pixels(tab, surface_data);
+    }
+}
+static void render_wallpaper(const uint64_t tab, const bool active, SDL_Renderer *renderer, SDL_Surface *image, SDL_Surface *surface, const uint32_t *surface_data) {
+    SDL_RenderClear(renderer);
+    SDL_FlushRenderer(renderer);
+    SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR);
+    present_surface(tab, active, surface_data);
+}
+static void drop_client(client *connection, const uint64_t tab, const bool active, SDL_Renderer *renderer, SDL_Surface *image, SDL_Surface *surface, const uint32_t *surface_data) {
+    client_destroy(connection);
+    render_wallpaper(tab, active, renderer, image, surface, surface_data);
+}
+
 
 int main(const int argc, char **argv) {
     if (argc < 2) {
@@ -115,6 +132,9 @@ int main(const int argc, char **argv) {
     SDL_Surface *surface = NULL;
     SDL_Renderer *renderer = NULL;
     SDL_Surface *image = NULL;
+    client connection;
+    client_create(&connection);
+    bool service_registered = false;
 
     if (!state.api->display_book_tab(tab)) {
         fprintf(stderr, "failed to book display tab %llu\n", (unsigned long long)tab);
@@ -146,14 +166,20 @@ int main(const int argc, char **argv) {
     if (!image) {
         goto done;
     }
+    if (!state.api->service_reserve("wm")) {
+        fprintf(stderr, "failed to reserve wm service\n");
+        goto done;
+    }
+    service_registered = true;
 
     bool running = true;
     bool active = false;
     state.api->display_get_current_tab(&active, NULL);
+    render_wallpaper(tab, active, renderer, image, surface, surface_data);
 
     while (running) {
-        event e;
         for (;;) {
+            event e;
             const int64_t size = state.api->file_read(FD_EVENT, sizeof(e), &e);
             if (size < 0 || (size > 0 && size != sizeof(e))) {
                 goto done;
@@ -161,33 +187,68 @@ int main(const int argc, char **argv) {
             if (size == 0) {
                 break;
             }
+
             switch (e.type) {
-                case event_type_key: {
-                    if (e.key.code == PIC_KEY_Q) {
+                case event_type_key:
+                    if (e.key.code == PIC_KEY_Q && !connection.connected) {
                         running = false;
                     }
+                    else if (connection.connected && !client_send_key(&connection, e.key)) {
+                        drop_client(&connection, tab, active, renderer, image, surface, surface_data);
+                    }
                     break;
-                }
-                case event_type_tab_switched: {
+                case event_type_tab_switched:
                     active = e.tab_switched.new_tab_visible;
+                    present_surface(tab, active, surface_data);
+                    if (connection.connected && !client_send_visibility(&connection, active)) {
+                        drop_client(&connection, tab, active, renderer, image, surface, surface_data);
+                    }
                     break;
-                }
+                case event_type_files_shared:
+                    if (!client_take_files(&connection, &e.files_shared)) {
+                        client_reject_files(&e.files_shared);
+                    }
+                    break;
                 default:
                     break;
             }
         }
 
-        if (active) {
-            SDL_RenderClear(renderer);
-            SDL_FlushRenderer(renderer);
-            SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR);
-            state.api->graphics_put_pixels(tab, surface_data);
+        if (connection.pid != 0 && !client_alive(&connection)) {
+            drop_client(&connection, tab, active, renderer, image, surface, surface_data);
+        }
+        while (connection.pid != 0) {
+            const client_event kind = client_next(&connection);
+            if (kind == client_event_none) {
+                break;
+            }
+            if (kind == client_event_disconnected || kind == client_event_error) {
+                drop_client(&connection, tab, active, renderer, image, surface, surface_data);
+                break;
+            }
+            if (kind == client_event_frame) {
+                memcpy(surface_data, connection.pixels, state.api->graphics_size());
+                present_surface(tab, active, surface_data);
+                if (!client_frame_done(&connection)) {
+                    drop_client(&connection, tab, active, renderer, image, surface, surface_data);
+                    break;
+                }
+            }
         }
     }
 
     exit_code = 0;
 
 done:
+    if (connection.pid != 0) {
+        if (client_alive(&connection)) {
+            client_send_close(&connection);
+        }
+        client_destroy(&connection);
+    }
+    if (service_registered) {
+        state.api->service_release();
+    }
     if (image) SDL_DestroySurface(image);
     if (renderer) SDL_DestroyRenderer(renderer);
     if (surface) SDL_DestroySurface(surface);
