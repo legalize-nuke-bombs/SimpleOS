@@ -60,8 +60,7 @@ typedef struct {
     bool (*memory_free_pages)(void *ptr) API;
     bool (*memory_free_pages_range)(void *ptr, uint64_t size) API;
     uint64_t (*memory_get_allocation_size)(void *ptr) API;
-    /* Managed page-pool bytes, not installed RAM; used includes metadata and rounding. */
-    void (*memory_get_stats)(uint64_t *used, uint64_t *total) API;
+    void (*memory_get_stats)(uint64_t *used, uint64_t *total_available, uint64_t *total_all) API;
 
     void (*interruptions_count)(uint64_t *calls_count_arr) API;
 

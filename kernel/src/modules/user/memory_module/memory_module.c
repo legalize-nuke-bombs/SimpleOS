@@ -32,6 +32,7 @@ struct memory_module {
     page_region uregions[MEMORY_MODULE_REGIONS_MAX_NUM];
     boot_memory_descriptor candidates[MEMORY_MODULE_REGIONS_MAX_NUM];
     uint64_t uregions_num;
+    uint64_t total_all;
 
     uint64_t allocated_pages;
     uint64_t released_pages;
@@ -130,22 +131,25 @@ uint64_t memory_module_get_allocation_size(void *ptr) {
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-void memory_module_get_stats(uint64_t *used, uint64_t *total) {
-    if (used == NULL && total == NULL) {
+void memory_module_get_stats(uint64_t *used, uint64_t *total_available, uint64_t *total_all) {
+    if (used == NULL && total_available == NULL && total_all == NULL) {
         return;
     }
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    uint64_t u = 0, t = 0;
+    uint64_t u = 0, available = 0;
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
         const page_region *region = &memory_module.uregions[i];
         u += page_region_used(region);
-        t += page_region_size(region);
+        available += page_region_size(region);
     }
     if (used != NULL) {
         *used = u;
     }
-    if (total != NULL) {
-        *total = t;
+    if (total_available != NULL) {
+        *total_available = available;
+    }
+    if (total_all != NULL) {
+        *total_all = memory_module.total_all;
     }
     cpu_interrupts_restore(interrupt_flags);
 }
@@ -174,8 +178,18 @@ static void memory_module_parse_memory_map() {
     uint64_t candidates_num = 0;
     uint64_t rejected_descriptors = 0;
     uint64_t empty_descriptors = 0;
+    memory_module.total_all = 0;
     for (uint64_t i = 0; i < map->descriptors_num; i++) {
         const boot_memory_descriptor *descriptor = &map->descriptors[i];
+        if (descriptor->number_of_pages > UINT64_MAX / MEMORY_PAGE_SIZE) {
+            PANIC(memory_module_vtable.base.name, "Memory descriptor size overflows statistics");
+        }
+        const uint64_t descriptor_size = descriptor->number_of_pages * MEMORY_PAGE_SIZE;
+        if (memory_module.total_all > UINT64_MAX - descriptor_size) {
+            PANIC(memory_module_vtable.base.name, "Memory map size overflows statistics");
+        }
+        memory_module.total_all += descriptor_size;
+
         if (descriptor->type != boot_memory_conventional && descriptor->type != boot_memory_boot_services_code) {
             continue;
         }

@@ -351,8 +351,8 @@ static API uint64_t scheduler_api_module_memory_get_allocation_size(void *ptr) {
     cpu_interrupts_restore(interrupt_flags);
     return task == NULL ? 0 : task_memory_get_allocation_size(&task->memory, ptr);
 }
-static API void scheduler_api_module_memory_get_stats(uint64_t *used, uint64_t *total) {
-    memory_module_get_stats(used, total);
+static API void scheduler_api_module_memory_get_stats(uint64_t *used, uint64_t *total_available, uint64_t *total_all) {
+    memory_module_get_stats(used, total_available, total_all);
 }
 
 

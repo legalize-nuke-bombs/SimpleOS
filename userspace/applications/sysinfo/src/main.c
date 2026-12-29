@@ -29,10 +29,12 @@ int main() {
     state.api->os_name(&os_name, &os_version);
 
     uint64_t memory_used_raw;
-    uint64_t memory_total_raw;
-    state.api->memory_get_stats(&memory_used_raw, &memory_total_raw);
+    uint64_t memory_available_raw;
+    uint64_t memory_total_all_raw;
+    state.api->memory_get_stats(&memory_used_raw, &memory_available_raw, &memory_total_all_raw);
     const float memory_used_mb = (float)memory_used_raw / 1024.f / 1024.f;
-    const float memory_total_mb = (float)memory_total_raw / 1024.f / 1024.f;
+    const float memory_available_mb = (float)memory_available_raw / 1024.f / 1024.f;
+    const float memory_total_all_mb = (float)memory_total_all_raw / 1024.f / 1024.f;
 
     clock_time time;
     state.api->clock_get_time(&time);
@@ -50,7 +52,7 @@ int main() {
     printf("%04u-%02u-%02u %02u:%02u:%02u.%09u\n",
            time.year, time.month, time.day,
            time.hour, time.minute, time.second, time.nanosecond);
-    printf("Page pool %.1fMB / %.1fMB\n", memory_used_mb, memory_total_mb);
+    printf("Memory %.1fMB / %.1fMB (total %.1fMB)\n", memory_used_mb, memory_available_mb, memory_total_all_mb);
     printf("Active tasks: %llu. Tombstones: %llu. Lifetime count: %llu\n", (unsigned long long)tasks_active_count, (unsigned long long)tasks_tombstones_count, (unsigned long long)tasks_lifetime_count);
     printf("Opened files: %llu. Lifetime count: %llu\n", (unsigned long long)files_open_count, (unsigned long long)files_lifetime_count);
 
