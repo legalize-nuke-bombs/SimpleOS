@@ -41,26 +41,36 @@ bool client_take_files(client *this, const event_files_shared *files) {
     if (this->pid || files == NULL || files->source_pid == 0 || files->count != PROTOCOL_FILE_COUNT) {
         return false;
     }
+
+    uint64_t fds[PROTOCOL_FILE_COUNT];
+    if (!state.api->file_share_accept(files->source_pid, files->offer_id, PROTOCOL_FILE_COUNT, fds)) {
+        return false;
+    }
     this->pid = files->source_pid;
-    this->commands_fd = files->fds[PROTOCOL_COMMANDS_FILE_INDEX];
-    this->responses_fd = files->fds[PROTOCOL_RESPONSES_FILE_INDEX];
-    this->framebuffer_fd = files->fds[PROTOCOL_FRAMEBUFFER_FILE_INDEX];
+    this->commands_fd = fds[PROTOCOL_COMMANDS_FILE_INDEX];
+    this->responses_fd = fds[PROTOCOL_RESPONSES_FILE_INDEX];
+    this->framebuffer_fd = fds[PROTOCOL_FRAMEBUFFER_FILE_INDEX];
     return true;
 }
 void client_reject_files(const event_files_shared *files) {
-    if (files == NULL || files->count > FILE_SHARE_MAX_FILES) {
+    if (files == NULL || files->source_pid == 0 || files->offer_id == 0) {
         return;
     }
     if (files->count == PROTOCOL_FILE_COUNT) {
-        client rejected = {
-            .pid = files->source_pid,
-            .responses_fd = files->fds[PROTOCOL_RESPONSES_FILE_INDEX],
-        };
-        client_send(&rejected, server_message_type_rejected);
+        uint64_t fds[PROTOCOL_FILE_COUNT];
+        if (state.api->file_share_accept(files->source_pid, files->offer_id, PROTOCOL_FILE_COUNT, fds)) {
+            client rejected = {
+                .pid = files->source_pid,
+                .responses_fd = fds[PROTOCOL_RESPONSES_FILE_INDEX],
+            };
+            client_send(&rejected, server_message_type_rejected);
+            for (uint64_t i = 0; i < PROTOCOL_FILE_COUNT; i++) {
+                state.api->file_close(fds[i]);
+            }
+            return;
+        }
     }
-    for (uint64_t i = 0; i < files->count; i++) {
-        state.api->file_close(files->fds[i]);
-    }
+    state.api->file_share_reject(files->source_pid, files->offer_id);
 }
 
 static bool client_handle_connect(client *this, const client_message_connect *connect) {
@@ -113,6 +123,13 @@ bool client_send_key(const client *this, const event_key key) {
 bool client_send_visibility(const client *this, const bool visible) {
     const server_message message = {
         .type = server_message_type_visibility,
+        .visibility = {.visible = visible},
+    };
+    return this->connected && client_write(this, &message);
+}
+bool client_send_input_reset(const client *this, const bool visible) {
+    const server_message message = {
+        .type = server_message_type_input_reset,
         .visibility = {.visible = visible},
     };
     return this->connected && client_write(this, &message);

@@ -6,14 +6,18 @@
 #include <shared/string.h>
 #include <shared/memory.h>
 #include <shared/cpu.h>
-#include "events/event.h"
+#include "events/event_unreliable.h"
+#include "events/event_reliable.h"
 
 
 #define TASK_STACK_SIZE (64 * 1024)
 #define TASK_FPU_MXCSR_OFFSET 24
+#define TASK_UNRELIABLE_EVENTS_NUM 128
+#define TASK_RELIABLE_EVENTS_NUM 16
 
 
-static bool task_create_resources(struct task_resources *resources, file_handle stdout, file_handle stderr);
+static bool task_create_files(task_files *files, file_handle stdout, file_handle stderr);
+static bool task_create_event_file(task_files *files, uint64_t fd, uint64_t records_num, uint64_t record_size, bool clear_on_overflow);
 
 
 bool task_create(struct task *this, const uint64_t pid, const char *name, struct elf_image *image, const char *trusted_name, const file_handle stdout, const file_handle stderr, const api *api, const uint64_t user_args_num, const char **user_args) {
@@ -78,10 +82,12 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, struct
         goto fail;
     }
 
-    struct task_resources resources;
-    if (!task_create_resources(&resources, stdout, stderr)) {
+    task_files files;
+    if (!task_create_files(&files, stdout, stderr)) {
         goto fail;
     }
+    task_memory memory;
+    task_memory_create(&memory);
 
     *this = (struct task) {
         .pid = pid,
@@ -92,7 +98,8 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, struct
         .stack_size = TASK_STACK_SIZE,
         .frame = frame,
         .fpu_state = fpu_state,
-        .resources = resources,
+        .files = files,
+        .memory = memory,
         .args_num = args_num,
         .args = copied_args,
     };
@@ -126,7 +133,8 @@ task_representation task_get_representation(const struct task *this) {
 }
 
 void task_destroy_full(struct task *this) {
-    task_resources_destroy(&this->resources);
+    task_files_destroy(&this->files);
+    task_memory_destroy(&this->memory);
 
     if (this->name != NULL) {
         FREE(this->name);
@@ -176,35 +184,37 @@ void* task_prepare_restore(struct task *this) {
 }
 
 
-static bool task_create_resources(struct task_resources *resources, const file_handle stdout, const file_handle stderr) {
-    task_resources_create(resources);
-    if ((stdout != FILE_HANDLE_INVALID && !task_resources_file_install(resources, FD_STDOUT, stdout)) ||
-        (stderr != FILE_HANDLE_INVALID && !task_resources_file_install(resources, FD_STDERR, stderr))) {
-        goto fail;
-    }
-
-    const file_mode event_mode = {
-        .access = file_access_read_write,
-        .existence = file_must_be_new,
-        .handle = {
-            .has_max_size = true,
-            .max_size = 1024 * sizeof(event),
-            .has_record_size = true,
-            .record_size = sizeof(event),
-        },
-    };
-    const file_handle event_handle = disk_module_file_open("B:/tmp", event_mode);
-    if (event_handle == FILE_HANDLE_INVALID) {
-        goto fail;
-    }
-    const bool installed = task_resources_file_install(resources, FD_EVENT, event_handle);
-    disk_module_file_close(event_handle);
-    if (!installed) {
+static bool task_create_files(task_files *files, const file_handle stdout, const file_handle stderr) {
+    task_files_create(files);
+    if ((stdout != FILE_HANDLE_INVALID && !task_files_install(files, FD_STDOUT, stdout)) ||
+        (stderr != FILE_HANDLE_INVALID && !task_files_install(files, FD_STDERR, stderr)) ||
+        !task_create_event_file(files, FD_EVENT_UNRELIABLE, TASK_UNRELIABLE_EVENTS_NUM, sizeof(event_unreliable), true) ||
+        !task_create_event_file(files, FD_EVENT_RELIABLE, TASK_RELIABLE_EVENTS_NUM, sizeof(event_reliable), false)) {
         goto fail;
     }
     return true;
 
 fail:
-    task_resources_destroy(resources);
+    task_files_destroy(files);
     return false;
+}
+static bool task_create_event_file(task_files *files, const uint64_t fd, const uint64_t records_num, const uint64_t record_size, const bool clear_on_overflow) {
+    const file_mode event_mode = {
+        .access = file_access_read_write,
+        .existence = file_must_be_new,
+        .handle = {
+            .has_max_size = true,
+            .max_size = records_num * record_size,
+            .clear_on_overflow = clear_on_overflow,
+            .has_record_size = true,
+            .record_size = record_size,
+        },
+    };
+    const file_handle event_handle = disk_module_file_open("B:/tmp", event_mode);
+    if (event_handle == FILE_HANDLE_INVALID) {
+        return false;
+    }
+    const bool installed = task_files_install(files, fd, event_handle);
+    disk_module_file_close(event_handle);
+    return installed;
 }

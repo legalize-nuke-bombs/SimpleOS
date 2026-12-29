@@ -140,6 +140,11 @@ static void SIMPLEOS_HandleMessage(SDL_Window *window, const server_message *mes
             data->visible = message->visibility.visible;
             SDL_SetKeyboardFocus(data->visible ? window : NULL);
             break;
+        case server_message_type_input_reset:
+            data->visible = message->visibility.visible;
+            SDL_ResetKeyboard();
+            SDL_SetKeyboardFocus(data->visible ? window : NULL);
+            break;
         case server_message_type_close:
             if (!data->accepted) {
                 data->rejected = true;

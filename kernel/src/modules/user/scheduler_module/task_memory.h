@@ -1,0 +1,16 @@
+#pragma once
+
+#include <shared/tlist.h>
+#include "modules/user/heap_module/heap_module.h"
+
+
+TLIST_DEFINE(task_allocations, void*, MALLOC, FREE);
+
+typedef struct task_memory {
+    task_allocations allocations;
+} task_memory;
+
+void task_memory_create(task_memory *this);
+void task_memory_destroy(task_memory *this);
+void* task_memory_allocate_pages(task_memory *this, uint64_t pages_num);
+bool task_memory_free_pages(task_memory *this, void *ptr);

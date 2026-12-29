@@ -29,4 +29,5 @@ client_event client_next(client *this);
 bool client_frame_done(const client *this);
 bool client_send_key(const client *this, event_key key);
 bool client_send_visibility(const client *this, bool visible);
+bool client_send_input_reset(const client *this, bool visible);
 bool client_send_close(const client *this);

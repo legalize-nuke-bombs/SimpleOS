@@ -1,13 +1,10 @@
 #include "scheduler_events_module.h"
 #include "modules/user/scheduler_module/scheduler_module.h"
-#include "modules/user/scheduler_module/task.h"
 #include "modules/user/scheduler_module/task_shared_resources.h"
 #include "modules/user/keyboard_module/keyboard_module.h"
 #include "modules/core/display_module/display_module.h"
 #include "modules/core/panic_module/panic_module.h"
-#include "modules/user/disk_module/disk_module.h"
 #include <shared/cpu.h>
-#include "modules/user/scheduler_module/events/event.h"
 
 
 static void scheduler_events_module_on_create();
@@ -42,11 +39,11 @@ static void scheduler_events_module_on_destroy() {
 
 
 static void scheduler_events_module_handle_key_event(void *listener, void *context) {
-    const uint64_t interrupt_flag = cpu_interrupts_disable();
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
 
     const struct keyboard_key_event_callback_args *args = context;
-    const event e = {
-        .type = event_type_key,
+    const event_unreliable e = {
+        .type = event_unreliable_type_key,
         .key = {
             .code = args->code,
             .key = args->key,
@@ -55,46 +52,35 @@ static void scheduler_events_module_handle_key_event(void *listener, void *conte
         }
     };
     const struct task_shared_resources *shared_resources = scheduler_module_get_shared_resources();
-    const uint64_t pid = shared_resources->tab_owners[display_module_get_tab()];
-    scheduler_module_push_event(pid, &e);
+    const uint64_t pid = task_shared_resources_get_tab_owner(shared_resources, display_module_get_tab());
+    if (pid) {
+        scheduler_module_push_unreliable_event(pid, &e);
+    }
 
-    cpu_interrupts_restore(interrupt_flag);
+    cpu_interrupts_restore(interrupt_flags);
 }
 static void scheduler_events_module_handle_tab_switched(void *listener, void *context) {
-    const uint64_t interrupt_flag = cpu_interrupts_disable();
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
 
     const struct display_on_tab_switched_callback_args *args = context;
-    const uint64_t old_tab = args->old_tab;
-    const uint64_t new_tab = args->new_tab;
     const struct task_shared_resources *shared_resources = scheduler_module_get_shared_resources();
-    const uint64_t old_active_owner = shared_resources->tab_owners[old_tab];
-    const uint64_t new_active_owner = shared_resources->tab_owners[new_tab];
-    const bool local_switch = (old_active_owner == new_active_owner);
+    const uint64_t old_owner = task_shared_resources_get_tab_owner(shared_resources, args->old_tab);
+    const uint64_t new_owner = task_shared_resources_get_tab_owner(shared_resources, args->new_tab);
 
-    if (old_active_owner) {
-        const event e = {
-            .type = event_type_tab_switched,
-            .tab_switched = {
-                .old_tab_visible = true,
-                .old_tab = old_tab,
-                .new_tab_visible = local_switch,
-                .new_tab = local_switch ? new_tab : 0,
-            }
+    if (old_owner && old_owner != new_owner) {
+        const event_unreliable e = {
+            .type = event_unreliable_type_tab_switched,
+            .tab_switched = {.visible = false},
         };
-        scheduler_module_push_event(old_active_owner, &e);
+        scheduler_module_push_unreliable_event(old_owner, &e);
     }
-    if (new_active_owner && !local_switch) {
-        const event e = {
-            .type = event_type_tab_switched,
-            .tab_switched = {
-                .old_tab_visible = local_switch,
-                .old_tab = local_switch ? old_tab : 0,
-                .new_tab_visible = true,
-                .new_tab = new_tab
-            }
+    if (new_owner) {
+        const event_unreliable e = {
+            .type = event_unreliable_type_tab_switched,
+            .tab_switched = {.visible = true},
         };
-        scheduler_module_push_event(new_active_owner, &e);
+        scheduler_module_push_unreliable_event(new_owner, &e);
     }
 
-    cpu_interrupts_restore(interrupt_flag);
+    cpu_interrupts_restore(interrupt_flags);
 }

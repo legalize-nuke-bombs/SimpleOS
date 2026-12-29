@@ -25,7 +25,11 @@ TDICT_DEFINE(tasks_tombstones, uint64_t, struct task_tombstone, tasks_hash_fn, t
 
 struct task *scheduler_module_current_task();
 struct task *scheduler_module_get_task(uint64_t pid);
-bool scheduler_module_push_event(uint64_t pid, const event *e);
+bool scheduler_module_push_unreliable_event(uint64_t pid, const event_unreliable *e);
+bool scheduler_module_push_reliable_event(uint64_t pid, const event_reliable *e);
+bool scheduler_module_file_share(uint64_t target_pid, uint64_t count, const uint64_t *fds);
+bool scheduler_module_file_share_accept(uint64_t source_pid, uint64_t offer_id, uint64_t count, uint64_t *fds);
+bool scheduler_module_file_share_reject(uint64_t source_pid, uint64_t offer_id);
 bool scheduler_module_get_task_representation(uint64_t pid, task_representation *representation);
 struct task_shared_resources *scheduler_module_get_shared_resources();
 tasks *scheduler_module_get_tasks();

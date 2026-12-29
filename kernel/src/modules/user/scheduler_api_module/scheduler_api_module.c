@@ -71,7 +71,7 @@ static API task_execute_result scheduler_api_module_execute(const char* name, co
 
     file_handle stdout = FILE_HANDLE_INVALID;
     if (stdout_fd != FD_INVALID) {
-        stdout = task_resources_get_file_handle(&parent->resources, stdout_fd);
+        stdout = task_files_get_handle(&parent->files, stdout_fd);
         if (stdout == FILE_HANDLE_INVALID) {
             return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stdout};
         }
@@ -79,7 +79,7 @@ static API task_execute_result scheduler_api_module_execute(const char* name, co
 
     file_handle stderr = FILE_HANDLE_INVALID;
     if (stderr_fd != FD_INVALID) {
-        stderr = task_resources_get_file_handle(&parent->resources, stderr_fd);
+        stderr = task_files_get_handle(&parent->files, stderr_fd);
         if (stderr == FILE_HANDLE_INVALID) {
             return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stderr};
         }
@@ -241,108 +241,74 @@ static API bool scheduler_api_module_graphics_put_pixels(const uint64_t tab, con
 static API uint64_t scheduler_api_module_file_open(const char *path, const file_mode mode) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const uint64_t result = task == NULL ? 0 : task_resources_file_open(&task->resources, path, mode);
+    const uint64_t result = task == NULL ? 0 : task_files_open(&task->files, path, mode);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API bool scheduler_api_module_file_close(const uint64_t fd) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const bool result = task != NULL && task_resources_file_close(&task->resources, fd);
+    const bool result = task != NULL && task_files_close(&task->files, fd);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API int64_t scheduler_api_module_file_read(const uint64_t fd, const uint64_t size, void *buffer) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const int64_t result = task == NULL ? -1 : task_resources_file_read(&task->resources, fd, size, buffer);
+    const int64_t result = task == NULL ? -1 : task_files_read(&task->files, fd, size, buffer);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API int64_t scheduler_api_module_file_write(const uint64_t fd, const uint64_t size, const void *buffer) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const int64_t result = task == NULL ? -1 : task_resources_file_write(&task->resources, fd, size, buffer);
+    const int64_t result = task == NULL ? -1 : task_files_write(&task->files, fd, size, buffer);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API int64_t scheduler_api_module_file_seek(const uint64_t fd, const int64_t offset, const file_seek_origin origin) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const int64_t result = task == NULL ? -1 : task_resources_file_seek(&task->resources, fd, offset, origin);
+    const int64_t result = task == NULL ? -1 : task_files_seek(&task->files, fd, offset, origin);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API uint64_t scheduler_api_module_file_size(const uint64_t fd) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
-    const uint64_t result = task == NULL ? 0 : task_resources_file_size(&task->resources, fd);
+    const uint64_t result = task == NULL ? 0 : task_files_size(&task->files, fd);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API const void* scheduler_api_module_file_direct_read(const uint64_t fd) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
-    const void *result = task == NULL ? NULL : task_resources_file_direct_read(&task->resources, fd);
+    const void *result = task == NULL ? NULL : task_files_direct_read(&task->files, fd);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API void* scheduler_api_module_file_direct_write(const uint64_t fd) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
-    void *result = task == NULL ? NULL : task_resources_file_direct_write(&task->resources, fd);
+    void *result = task == NULL ? NULL : task_files_direct_write(&task->files, fd);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API bool scheduler_api_module_file_share(const uint64_t target_pid, const uint64_t count, const uint64_t *fds) {
-    if (fds == NULL || count == 0 || count > FILE_SHARE_MAX_FILES) {
-        return false;
-    }
-
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const struct task *source = scheduler_module_current_task();
-    struct task *target = scheduler_module_get_task(target_pid);
-    if (source == NULL || target == NULL || target->state == task_state_done) {
-        cpu_interrupts_restore(interrupt_flags);
-        return false;
-    }
-
-    file_handle handles[FILE_SHARE_MAX_FILES];
-    event e = {
-        .type = event_type_files_shared,
-        .files_shared = {
-            .source_pid = source->pid,
-            .count = count,
-        },
-    };
-    for (uint64_t i = 0; i < count; i++) {
-        handles[i] = task_resources_get_file_handle(&source->resources, fds[i]);
-        if (handles[i] == FILE_HANDLE_INVALID) {
-            cpu_interrupts_restore(interrupt_flags);
-            return false;
-        }
-    }
-
-    uint64_t installed = 0;
-    bool result = false;
-    for (; installed < count; installed++) {
-        const uint64_t fd = task_resources_file_install_first_free(&target->resources, handles[installed]);
-        if (fd == FD_INVALID) {
-            goto rollback;
-        }
-        e.files_shared.fds[installed] = fd;
-    }
-    if (!scheduler_module_push_event(target_pid, &e)) {
-        goto rollback;
-    }
-    result = true;
-    goto done;
-
-rollback:
-    for (uint64_t i = 0; i < installed; i++) {
-        task_resources_file_close(&target->resources, e.files_shared.fds[i]);
-    }
-done:
+    const bool result = scheduler_module_file_share(target_pid, count, fds);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API bool scheduler_api_module_file_share_accept(const uint64_t source_pid, const uint64_t offer_id, const uint64_t count, uint64_t *fds) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const bool result = scheduler_module_file_share_accept(source_pid, offer_id, count, fds);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API bool scheduler_api_module_file_share_reject(const uint64_t source_pid, const uint64_t offer_id) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const bool result = scheduler_module_file_share_reject(source_pid, offer_id);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
@@ -364,14 +330,14 @@ static API void scheduler_api_module_files_count(uint64_t *files_opened_count, u
 static API void* scheduler_api_module_memory_allocate_pages(const uint64_t pages_num) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    void *result = task == NULL ? NULL : task_resources_allocate_pages(&task->resources, pages_num);
+    void *result = task == NULL ? NULL : task_memory_allocate_pages(&task->memory, pages_num);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 static API bool scheduler_api_module_memory_free_pages(void *ptr) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const bool result = task != NULL && task_resources_free_pages(&task->resources, ptr);
+    const bool result = task != NULL && task_memory_free_pages(&task->memory, ptr);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
@@ -463,6 +429,8 @@ static void scheduler_api_module_set_functions() {
     table->file_direct_read = scheduler_api_module_file_direct_read;
     table->file_direct_write = scheduler_api_module_file_direct_write;
     table->file_share = scheduler_api_module_file_share;
+    table->file_share_accept = scheduler_api_module_file_share_accept;
+    table->file_share_reject = scheduler_api_module_file_share_reject;
     table->files_count = scheduler_api_module_files_count;
     table->memory_allocate_pages = scheduler_api_module_memory_allocate_pages;
     table->memory_free_pages = scheduler_api_module_memory_free_pages;

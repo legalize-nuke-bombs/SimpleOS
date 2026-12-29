@@ -56,15 +56,15 @@ bool terminal_run(terminal *this) {
             return false;
         }
 
-        event e;
-        const int64_t size = state.api->file_read(FD_EVENT, sizeof(e), &e);
+        event_unreliable e;
+        const int64_t size = state.api->file_read(FD_EVENT_UNRELIABLE, sizeof(e), &e);
         if (size == 0) {
             continue;
         }
         if (size != sizeof(e)) {
             return false;
         }
-        if (e.type == event_type_key && e.key.down) {
+        if (e.type == event_unreliable_type_key && e.key.down) {
             terminal_handle_key(this, e.key);
         }
     }

@@ -16,7 +16,7 @@ typedef struct {
 
 
 static file* ramfs_file_open(filesystem *base, const char *path, const file_mode mode) {
-    if (mode.access != file_access_read_write || mode.existence == file_must_exist || !mode.handle.has_max_size || mode.handle.max_size == 0 || mode.handle.max_size > INT64_MAX || mode.handle.append || mode.handle.rewrite_on_overflow || mode.handle.has_record_size) {
+    if (mode.access != file_access_read_write || mode.existence == file_must_exist || !mode.handle.has_max_size || mode.handle.max_size == 0 || mode.handle.max_size > INT64_MAX || mode.handle.append || mode.handle.rewrite_on_overflow || mode.handle.clear_on_overflow || mode.handle.has_record_size) {
         return NULL;
     }
 

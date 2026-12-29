@@ -171,8 +171,22 @@ int main(const int argc, char **argv) {
 
     while (running) {
         while (true) {
-            event e;
-            const int64_t size = state.api->file_read(FD_EVENT, sizeof(e), &e);
+            event_reliable e;
+            const int64_t size = state.api->file_read(FD_EVENT_RELIABLE, sizeof(e), &e);
+            if (size < 0 || (size > 0 && size != sizeof(e))) {
+                goto done;
+            }
+            if (size == 0) {
+                break;
+            }
+            if (e.type == event_reliable_type_files_shared && !client_take_files(&connection, &e.files_shared)) {
+                client_reject_files(&e.files_shared);
+            }
+        }
+
+        while (true) {
+            event_unreliable e;
+            const int64_t size = state.api->file_read(FD_EVENT_UNRELIABLE, sizeof(e), &e);
             if (size < 0 || (size > 0 && size != sizeof(e))) {
                 goto done;
             }
@@ -181,7 +195,7 @@ int main(const int argc, char **argv) {
             }
 
             switch (e.type) {
-                case event_type_key:
+                case event_unreliable_type_key:
                     if (e.key.code == PIC_KEY_Q && !connection.connected) {
                         running = false;
                     }
@@ -189,16 +203,18 @@ int main(const int argc, char **argv) {
                         drop_client(&connection, tab, active, image, surface, surface_data);
                     }
                     break;
-                case event_type_tab_switched:
-                    active = e.tab_switched.new_tab_visible;
+                case event_unreliable_type_tab_switched:
+                    active = e.tab_switched.visible;
                     present_surface(tab, active, surface_data);
                     if (connection.connected && !client_send_visibility(&connection, active)) {
                         drop_client(&connection, tab, active, image, surface, surface_data);
                     }
                     break;
-                case event_type_files_shared:
-                    if (!client_take_files(&connection, &e.files_shared)) {
-                        client_reject_files(&e.files_shared);
+                case event_unreliable_type_overflow:
+                    state.api->display_get_current_tab(&active, NULL);
+                    present_surface(tab, active, surface_data);
+                    if (connection.connected && !client_send_input_reset(&connection, active)) {
+                        drop_client(&connection, tab, active, image, surface, surface_data);
                     }
                     break;
                 default:

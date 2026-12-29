@@ -7,7 +7,8 @@
 #include <shared/types.h>
 #include <shared/elf/elf.h>
 #include "task_state.h"
-#include "task_resources.h"
+#include "task_files.h"
+#include "task_memory.h"
 #include "task_tombstone.h"
 #include "task_representation.h"
 #include "api.h"
@@ -25,7 +26,8 @@ struct task {
     void *frame;
     void *fpu_state;
 
-    struct task_resources resources;
+    task_files files;
+    task_memory memory;
 
     uint64_t args_num;
     char **args;

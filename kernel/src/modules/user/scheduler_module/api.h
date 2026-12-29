@@ -6,7 +6,8 @@
 #include "task_execute_result.h"
 #include "task_representation.h"
 #include "../../core/clock_dumb_module/clock_time.h"
-#include "events/event.h"
+#include "events/event_unreliable.h"
+#include "events/event_reliable.h"
 #include <loader/boot_runtime.h>
 
 #define API __attribute__((sysv_abi))
@@ -15,8 +16,9 @@
 #define FD_STDIN 1
 #define FD_STDOUT 2
 #define FD_STDERR 3
-#define FD_EVENT 4
-#define FD_FIRST_FREE (FD_EVENT + 1)
+#define FD_EVENT_UNRELIABLE 4
+#define FD_EVENT_RELIABLE 5
+#define FD_FIRST_FREE (FD_EVENT_RELIABLE + 1)
 
 typedef struct {
     void (*os_name)(const char **name, const char **version) API;
@@ -53,6 +55,8 @@ typedef struct {
     const void* (*file_direct_read)(uint64_t fd) API;
     void* (*file_direct_write)(uint64_t fd) API;
     bool (*file_share)(uint64_t target_pid, uint64_t count, const uint64_t *fds) API;
+    bool (*file_share_accept)(uint64_t source_pid, uint64_t offer_id, uint64_t count, uint64_t *fds) API;
+    bool (*file_share_reject)(uint64_t source_pid, uint64_t offer_id) API;
     void (*files_count)(uint64_t *files_opened_count, uint64_t *files_lifetime_count) API;
 
     void* (*memory_allocate_pages)(uint64_t pages_num) API;
