@@ -1,7 +1,3 @@
-//
-// Created by nikita on 23.12.2026.
-//
-
 #pragma once
 
 #include "../../pic_module/pic_key_code.h"
@@ -12,4 +8,4 @@ typedef struct {
     char key;
     bool down;
     bool repeat;
-} event_key;
+} event_unreliable_key;

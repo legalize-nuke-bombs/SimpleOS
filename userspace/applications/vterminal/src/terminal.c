@@ -22,7 +22,7 @@ struct terminal {
 static bool terminal_pump_output(terminal *this);
 static int64_t terminal_pump_stream(terminal *this, executioner_stream stream, uint32_t color);
 static bool terminal_update_execution(terminal *this);
-static void terminal_handle_key(terminal *this, event_key key);
+static void terminal_handle_key(terminal *this, event_unreliable_key key);
 
 
 terminal *terminal_create(const uint64_t tab) {
@@ -125,7 +125,7 @@ static bool terminal_update_execution(terminal *this) {
     return true;
 }
 
-static void terminal_handle_key(terminal *this, const event_key key) {
+static void terminal_handle_key(terminal *this, const event_unreliable_key key) {
     if (executioner_active(&this->executioner)) {
         return;
     }

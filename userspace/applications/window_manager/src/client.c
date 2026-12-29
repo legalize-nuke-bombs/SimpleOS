@@ -37,7 +37,7 @@ bool client_alive(const client *this) {
     return this->pid && state.api->task_get_representation(this->pid, &representation) && representation.state != task_state_done;
 }
 
-bool client_take_files(client *this, const event_files_shared *files) {
+bool client_take_files(client *this, const event_reliable_files_shared *files) {
     if (this->pid || files == NULL || files->source_pid == 0 || files->count != PROTOCOL_FILE_COUNT) {
         return false;
     }
@@ -52,7 +52,7 @@ bool client_take_files(client *this, const event_files_shared *files) {
     this->framebuffer_fd = fds[PROTOCOL_FRAMEBUFFER_FILE_INDEX];
     return true;
 }
-void client_reject_files(const event_files_shared *files) {
+void client_reject_files(const event_reliable_files_shared *files) {
     if (files == NULL || files->source_pid == 0 || files->offer_id == 0) {
         return;
     }
@@ -113,7 +113,7 @@ client_event client_next(client *this) {
 bool client_frame_done(const client *this) {
     return this->connected && client_send(this, server_message_type_frame_done);
 }
-bool client_send_key(const client *this, const event_key key) {
+bool client_send_key(const client *this, const event_unreliable_key key) {
     const server_message message = {
         .type = server_message_type_key,
         .key = {.key = key},

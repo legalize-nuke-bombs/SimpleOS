@@ -1,7 +1,7 @@
 #pragma once
 
 #include <shared/tlist.h>
-#include "events/event_files_shared.h"
+#include "events/event_reliable_files_shared.h"
 #include "modules/user/disk_module/file.h"
 #include "modules/user/heap_module/heap_module.h"
 

@@ -3,5 +3,5 @@
 #include <kernel.h>
 
 typedef struct {
-    event_key key;
+    event_unreliable_key key;
 } server_message_key;

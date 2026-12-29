@@ -4,4 +4,4 @@
 
 typedef struct {
     bool visible;
-} event_tab_switched;
+} event_unreliable_tab_switched;

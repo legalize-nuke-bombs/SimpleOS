@@ -129,12 +129,12 @@ void* task_files_direct_write(const task_files *this, const uint64_t fd) {
 }
 
 
-bool task_files_create_offer(task_files *this, const uint64_t source_pid, const uint64_t target_pid, const uint64_t count, const uint64_t *source_fds, event_files_shared *event) {
+bool task_files_create_offer(task_files *this, const uint64_t source_pid, const uint64_t target_pid, const uint64_t count, const uint64_t *source_fds, event_reliable_files_shared *event) {
     if (source_pid == 0 || target_pid == 0 || source_fds == NULL || event == NULL || count == 0 || count > FILE_SHARE_MAX_FILES || this->next_offer_id == 0) {
         return false;
     }
 
-    *event = (event_files_shared){
+    *event = (event_reliable_files_shared){
         .source_pid = source_pid,
         .offer_id = this->next_offer_id,
         .count = count,
