@@ -20,16 +20,21 @@ struct logger_module {
 } logger_module;
 
 static void logger_module_print_time(uint32_t color);
+static void logger_module_vlog(uint32_t color, const char *fmt, va_list args);
 
 void logger_module_log(const uint32_t color, const char *fmt, ...) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    logger_module_print_time(color);
     va_list args;
     va_start(args, fmt);
-    display_module_vprintf(DISPLAY_MODULE_KERNEL_TAB, color, fmt, args);
+    logger_module_vlog(color, fmt, args);
     va_end(args);
-    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color);
-    cpu_interrupts_restore(interrupt_flags);
+}
+void logger_module_emergency_log(const uint32_t color, const char *fmt, ...) {
+    display_module_set_tab_emergency(DISPLAY_MODULE_KERNEL_TAB);
+    va_list args;
+    va_start(args, fmt);
+    logger_module_vlog(color, fmt, args);
+    va_end(args);
+    logger_module_flush();
 }
 void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
     const char *name;
@@ -67,6 +72,21 @@ void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
 
 
 
+void logger_module_clear() {
+    display_module_clear(DISPLAY_MODULE_KERNEL_TAB);
+}
+void logger_module_flush() {
+    display_module_flush(DISPLAY_MODULE_KERNEL_TAB);
+}
+
+
+static void logger_module_vlog(const uint32_t color, const char *fmt, va_list args) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    logger_module_print_time(color);
+    display_module_vprintf(DISPLAY_MODULE_KERNEL_TAB, color, fmt, args);
+    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color);
+    cpu_interrupts_restore(interrupt_flags);
+}
 static void logger_module_print_time(const uint32_t color) {
     clock_time time;
     if (!clock_dumb_get_time(&time)) {
@@ -87,15 +107,4 @@ static void logger_module_print_time(const uint32_t color) {
         time.nanosecond / 1000000
     );
     display_module_print(DISPLAY_MODULE_KERNEL_TAB, color, buffer);
-}
-
-
-void logger_module_clear() {
-    display_module_clear(DISPLAY_MODULE_KERNEL_TAB);
-}
-void logger_module_flush() {
-    display_module_flush(DISPLAY_MODULE_KERNEL_TAB);
-}
-void logger_module_focus() {
-    display_module_set_tab(DISPLAY_MODULE_KERNEL_TAB);
 }

@@ -41,25 +41,15 @@ static void display_module_on_destroy() {
     }
 }
 
-static bool display_module_valid_tab(const uint64_t tab) {
-    return tab < DISPLAY_MODULE_TABS_NUM;
-}
+static void display_module_set_tab_internal(uint16_t tab, bool emergency);
+static bool display_module_valid_tab(uint64_t tab);
 
 
 void display_module_set_tab(const uint16_t tab) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    if (!display_module_valid_tab(tab) || display_module.current_tab == tab) {
-        goto done;
-    }
-    struct display_on_tab_switched_callback_args args = {
-        .old_tab = display_module.current_tab,
-        .new_tab = tab
-    };
-    display_module.current_tab = tab;
-    console_tab_present(&display_module.tabs[tab]);
-    saction_invoke(&display_module.on_tab_switched, &args);
-done:
-    cpu_interrupts_restore(interrupt_flags);
+    display_module_set_tab_internal(tab, false);
+}
+void display_module_set_tab_emergency(const uint16_t tab) {
+    display_module_set_tab_internal(tab, true);
 }
 uint16_t display_module_get_tab() {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
@@ -135,4 +125,26 @@ bool display_module_put_pixels(const uint16_t tab, const uint32_t *bb) {
     }
     cpu_interrupts_restore(interrupt_flags);
     return result;
+}
+
+
+static void display_module_set_tab_internal(const uint16_t tab, const bool emergency) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    if (!display_module_valid_tab(tab) || display_module.current_tab == tab) {
+        goto done;
+    }
+    struct display_on_tab_switched_callback_args args = {
+        .old_tab = display_module.current_tab,
+        .new_tab = tab
+    };
+    display_module.current_tab = tab;
+    console_tab_present(&display_module.tabs[tab]);
+    if (!emergency) {
+        saction_invoke(&display_module.on_tab_switched, &args);
+    }
+done:
+    cpu_interrupts_restore(interrupt_flags);
+}
+static bool display_module_valid_tab(const uint64_t tab) {
+    return tab < DISPLAY_MODULE_TABS_NUM;
 }

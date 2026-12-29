@@ -35,11 +35,9 @@ _Noreturn void panic_module_panic(const char *place, const char *fmt, ...) {
 
     const char* place_safe = place ? place : "NULL";
 
-    logger_module_focus();
-    logger_module_log(color_white32,
+    logger_module_emergency_log(color_white32,
         NAME " %s stopped due to unexpected error\n):\n\n\n"
             "Details:\n%s\n%s",
             VERSION_STR, place_safe, details_safe);
-    logger_module_flush();
     cpu_hard_hlt();
 }

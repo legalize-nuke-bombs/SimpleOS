@@ -19,6 +19,8 @@ extern struct display_module display_module;
 
 
 void display_module_set_tab(uint16_t tab);
+// Terminal-only switch without task notifications; normal task execution is unsafe afterwards.
+void display_module_set_tab_emergency(uint16_t tab);
 uint16_t display_module_get_tab();
 struct display_on_tab_switched_callback_args {
     uint64_t old_tab;
