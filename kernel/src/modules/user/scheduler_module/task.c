@@ -1,5 +1,7 @@
 #include "task.h"
 #include "task_frame.h"
+#include "service_registry.h"
+#include "tab_registry.h"
 #include "modules/user/heap_module/heap_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include <kernel/api.h>
@@ -73,12 +75,14 @@ bool task_create(struct task *this, const char *name, struct elf_image *image, c
     return true;
 
 fail:
-    task_destroy_full(this);
+    task_destroy(this);
     *error = failure;
     return false;
 }
 
-void task_destroy_full(struct task *this) {
+void task_destroy(struct task *this) {
+    tab_registry_release_all(this->pid);
+    service_registry_release(this->pid);
     task_files_destroy(&this->files);
     task_memory_destroy(&this->memory);
     child_records_destroy(&this->children);

@@ -15,8 +15,6 @@
 extern const struct user_module_vtable scheduler_module_vtable;
 extern struct scheduler_module scheduler_module;
 
-struct task_shared_resources;
-
 static uint64_t tasks_hash_fn(const uint64_t *key) {
     return hash_u64(*key);
 }
@@ -35,7 +33,6 @@ bool scheduler_module_file_share_reject(uint64_t source_pid, uint64_t offer_id);
 child_exit_result scheduler_module_take_any_child_exit(child_exit *exit);
 child_exit_result scheduler_module_take_specific_child_exit(uint64_t pid, child_exit *exit);
 bool scheduler_module_task_is_alive(uint64_t pid);
-struct task_shared_resources *scheduler_module_get_shared_resources();
 
 api *scheduler_module_get_api();
 void scheduler_module_api_reset(api *table);

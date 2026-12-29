@@ -7,7 +7,8 @@
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include "task.h"
-#include "task_shared_resources.h"
+#include "service_registry.h"
+#include "tab_registry.h"
 #include "modules/user/heap_module/heap_module.h"
 #include "modules/user/integrity_module/integrity_module.h"
 #include "modules/user/config_module/config_module.h"
@@ -32,7 +33,6 @@ const struct user_module_vtable scheduler_module_vtable = {
 struct scheduler_module {
     struct user_module base;
     tasks tasks;
-    struct task_shared_resources shared_resources;
     uint64_t tasks_counter;
     uint64_t current_pid;
     void *idle_frame;
@@ -53,7 +53,8 @@ static void scheduler_module_resume_next(struct task *next, const struct timer_c
 
 static void scheduler_module_on_create() {
     scheduler_module_api_reset(&scheduler_module.api);
-    task_shared_resources_create(&scheduler_module.shared_resources);
+    service_registry_create();
+    tab_registry_create();
     tasks_create(&scheduler_module.tasks);
     if (config_module_get_bool("block_untrusted", false, &scheduler_module.block_untrusted) != setting_status_ok) {
         LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
@@ -68,12 +69,12 @@ static void scheduler_module_on_destroy() {
     tasks_iterator iterator = tasks_begin(&scheduler_module.tasks);
     struct task *task;
     while (tasks_next(&scheduler_module.tasks, &iterator, NULL, &task)) {
-        task_shared_resources_release_all(&scheduler_module.shared_resources, task->pid);
         scheduler_module_detach_children(task);
-        task_destroy_full(task);
+        task_destroy(task);
     }
     tasks_destroy(&scheduler_module.tasks);
-    task_shared_resources_destroy(&scheduler_module.shared_resources);
+    tab_registry_destroy();
+    service_registry_destroy();
 }
 
 
@@ -150,7 +151,8 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
 
 done:
     if (task_ready && !published) {
-        task_destroy_full(&task);
+        task.pid = 0;
+        task_destroy(&task);
     }
     elf_image_destroy(&image);
     if (result.ok) {
@@ -227,9 +229,8 @@ static void scheduler_module_reap_done() {
         }
 
         // TODO: Remove file offers targeting task_pid from other tasks.
-        task_shared_resources_release_all(&scheduler_module.shared_resources, task_pid);
         scheduler_module_detach_children(task);
-        task_destroy_full(task);
+        task_destroy(task);
         tasks_remove(&scheduler_module.tasks, &task_pid);
         LOG(INFO, "Scheduler module finished task pid=%llu with exit code %lld", (unsigned long long)task_pid, (long long)task_exit_code);
     }
@@ -434,12 +435,6 @@ bool scheduler_module_task_is_alive(const uint64_t pid) {
     const struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
     return task && !task_state_is_finished(task->state);
 }
-
-
-struct task_shared_resources *scheduler_module_get_shared_resources() {
-    return &scheduler_module.shared_resources;
-}
-
 
 
 api *scheduler_module_get_api() {

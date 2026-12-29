@@ -1,6 +1,6 @@
 #include "scheduler_input_module.h"
 #include "modules/user/scheduler_module/scheduler_module.h"
-#include "modules/user/scheduler_module/task_shared_resources.h"
+#include "modules/user/scheduler_module/tab_registry.h"
 #include "modules/user/keyboard_module/keyboard_module.h"
 #include "modules/core/display_module/display_module.h"
 #include "modules/core/panic_module/panic_module.h"
@@ -51,8 +51,7 @@ static void scheduler_input_module_handle_key_event(void *listener, void *contex
             .repeat = args->repeat,
         }
     };
-    const struct task_shared_resources *shared_resources = scheduler_module_get_shared_resources();
-    const uint64_t pid = task_shared_resources_get_tab_owner(shared_resources, display_module_get_tab());
+    const uint64_t pid = tab_registry_get_owner(display_module_get_tab());
     if (pid) {
         scheduler_module_push_input(pid, &e);
     }
@@ -63,9 +62,8 @@ static void scheduler_input_module_handle_tab_switched(void *listener, void *con
     const uint64_t interrupt_flags = cpu_interrupts_disable();
 
     const struct display_on_tab_switched_callback_args *args = context;
-    const struct task_shared_resources *shared_resources = scheduler_module_get_shared_resources();
-    const uint64_t old_owner = task_shared_resources_get_tab_owner(shared_resources, args->old_tab);
-    const uint64_t new_owner = task_shared_resources_get_tab_owner(shared_resources, args->new_tab);
+    const uint64_t old_owner = tab_registry_get_owner(args->old_tab);
+    const uint64_t new_owner = tab_registry_get_owner(args->new_tab);
 
     if (old_owner && old_owner != new_owner) {
         const input_event e = {
