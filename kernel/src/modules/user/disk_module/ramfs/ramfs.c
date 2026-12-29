@@ -62,7 +62,7 @@ static int64_t ramfs_file_read(filesystem *base, file *bf, const uint64_t size, 
 static int64_t ramfs_file_write(filesystem *base, file *bf, const uint64_t size, const void *buffer) {
     ramfs_file *f = (ramfs_file*)bf;
     if (f->cursor >= f->size) {
-        return 0;
+        return size ? -1 : 0;
     }
     const uint64_t remaining = f->size - f->cursor;
     const uint64_t to_write = size < remaining ? size : remaining;
