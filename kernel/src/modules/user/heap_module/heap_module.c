@@ -25,7 +25,6 @@ static void heap_module_on_create() {
     heap_module.space = create_mspace(0, 0);
     if (heap_module.space == NULL) {
         PANIC(heap_module_vtable.base.name, "Failed to create heap space");
-        return;
     }
     mspace_track_large_chunks(heap_module.space, 1);
 }

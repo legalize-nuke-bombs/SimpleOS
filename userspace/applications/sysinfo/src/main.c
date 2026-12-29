@@ -50,7 +50,7 @@ int main() {
     printf("%04u-%02u-%02u %02u:%02u:%02u.%09u\n",
            time.year, time.month, time.day,
            time.hour, time.minute, time.second, time.nanosecond);
-    printf("Memory %.1fMB / %.1fMB\n", memory_used_mb, memory_total_mb);
+    printf("Page pool %.1fMB / %.1fMB\n", memory_used_mb, memory_total_mb);
     printf("Active tasks: %llu. Tombstones: %llu. Lifetime count: %llu\n", (unsigned long long)tasks_active_count, (unsigned long long)tasks_tombstones_count, (unsigned long long)tasks_lifetime_count);
     printf("Opened files: %llu. Lifetime count: %llu\n", (unsigned long long)files_open_count, (unsigned long long)files_lifetime_count);
 

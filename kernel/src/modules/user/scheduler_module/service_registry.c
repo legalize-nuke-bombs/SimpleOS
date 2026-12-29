@@ -9,7 +9,7 @@ void service_registry_destroy(service_registry *this) {
     service_owners_iterator iterator = service_owners_begin(&this->owners);
     char **value;
     while (service_owners_next(&this->owners, &iterator, NULL, &value)) {
-        FREE(*value);
+        heap_module_free(*value);
     }
     service_names_destroy(&this->names);
     service_owners_destroy(&this->owners);
@@ -26,14 +26,14 @@ bool service_registry_reserve(service_registry *this, const uint64_t pid, const 
         return false;
     }
     if (!service_owners_try_add(&this->owners, &pid, copy)) {
-        FREE(copy);
+        heap_module_free(copy);
         return false;
     }
 
     const char *key = copy;
     if (!service_names_try_add(&this->names, &key, pid)) {
         service_owners_remove(&this->owners, &pid);
-        FREE(copy);
+        heap_module_free(copy);
         return false;
     }
     return true;
@@ -52,7 +52,7 @@ bool service_registry_release(service_registry *this, const uint64_t pid) {
     if (!service_names_remove(&this->names, &key) || !service_owners_remove(&this->owners, &pid)) {
         return false;
     }
-    FREE(name);
+    heap_module_free(name);
     return true;
 }
 uint64_t service_registry_find(const service_registry *this, const char *name) {

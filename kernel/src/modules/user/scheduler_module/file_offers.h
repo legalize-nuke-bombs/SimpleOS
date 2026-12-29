@@ -5,7 +5,7 @@
 #include "modules/user/heap_module/heap_module.h"
 
 
-TLIST_DEFINE(file_offer_list, file_offer, MALLOC, FREE);
+TLIST_DEFINE(file_offer_list, file_offer, heap_module_allocate, heap_module_free);
 
 typedef struct file_offers {
     file_offer_list list;

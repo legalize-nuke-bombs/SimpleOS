@@ -4,7 +4,7 @@
 
 
 #define PIPE_DEFAULT_MAX_SIZE (4 * 1024)
-DTQUEUE_DEFINE(pipe_buffer, char, PIPE_DEFAULT_MAX_SIZE, MALLOC, FREE);
+DTQUEUE_DEFINE(pipe_buffer, char, PIPE_DEFAULT_MAX_SIZE, heap_module_allocate, heap_module_free);
 
 
 typedef struct {
@@ -24,7 +24,7 @@ static file* pipefs_file_open(filesystem *base, const char *path, const file_mod
         return NULL;
     }
 
-    pipefs_file *f = CALLOC(sizeof(pipefs_file));
+    pipefs_file *f = heap_module_allocate0(sizeof(pipefs_file));
     if (f == NULL) {
         return NULL;
     }
@@ -32,7 +32,7 @@ static file* pipefs_file_open(filesystem *base, const char *path, const file_mod
     const uint64_t record_size = mode.handle.has_record_size ? mode.handle.record_size : 0;
     if ((record_size != 0 && (record_size > max_size || max_size % record_size != 0)) || !pipe_buffer_create_with_capacity(&f->buffer, max_size) || !pipe_buffer_reserve(&f->buffer)) {
         pipe_buffer_destroy(&f->buffer);
-        FREE(f);
+        heap_module_free(f);
         return NULL;
     }
     f->rewrite_on_overflow = mode.handle.rewrite_on_overflow;
@@ -43,7 +43,7 @@ static file* pipefs_file_open(filesystem *base, const char *path, const file_mod
 static bool pipefs_file_close(filesystem *base, file *bf) {
     pipefs_file *f = (pipefs_file*)bf;
     pipe_buffer_destroy(&f->buffer);
-    FREE(f);
+    heap_module_free(f);
     return true;
 }
 

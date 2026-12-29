@@ -191,14 +191,14 @@ static bool random_module_rdrand64(uint64_t *output) {
 }
 
 static bool random_module_memory_noise256(uint8_t *output) {
-    void *ptr = MALLOC(MEMORY_NOISE_SIZE);
+    void *ptr = heap_module_allocate(MEMORY_NOISE_SIZE);
     if (ptr == NULL) {
         LOG(WARN, "Random module failed to allocate memory for evaluating memory noise");
         memset(output, 0, sizeof(uint256_t));
         return false;
     }
     crypto_blake2b(output, sizeof(uint256_t), ptr, MEMORY_NOISE_SIZE);
-    FREE(ptr);
+    heap_module_free(ptr);
     return true;
 }
 

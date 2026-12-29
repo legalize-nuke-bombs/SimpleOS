@@ -32,7 +32,7 @@ void* task_memory_allocate_pages(task_memory *this, const uint64_t pages_num) {
 }
 bool task_memory_free_pages(task_memory *this, void *ptr) {
     const uint64_t size = task_memory_get_allocation_size(this, ptr);
-    return size != 0 && task_memory_free_pages_range(this, ptr, size);
+    return size && task_memory_free_pages_range(this, ptr, size);
 }
 bool task_memory_free_pages_range(task_memory *this, void *ptr, const uint64_t size) {
     if (size == 0) {

@@ -1,4 +1,5 @@
 #include <simple_runtime/state.h>
+#include <kernel/page_size.h>
 #include <shared/dlmalloc.h>
 #include <shared/dlmalloc/backend.h>
 #include <errno.h>
@@ -128,32 +129,32 @@ int malloc_trim(const size_t padding) {
 
 
 int getpagesize() {
-    return MPAGE_SIZE;
+    return MEMORY_PAGE_SIZE;
 }
 void *valloc(const size_t size) {
-    return memalign(MPAGE_SIZE, size);
+    return memalign(MEMORY_PAGE_SIZE, size);
 }
 void *pvalloc(const size_t size) {
-    if (size > SIZE_MAX - (MPAGE_SIZE - 1)) {
+    if (size > SIZE_MAX - (MEMORY_PAGE_SIZE - 1)) {
         errno = ENOMEM;
         return NULL;
     }
-    return valloc((size + MPAGE_SIZE - 1) / MPAGE_SIZE * MPAGE_SIZE);
+    return valloc((size + MEMORY_PAGE_SIZE - 1) / MEMORY_PAGE_SIZE * MEMORY_PAGE_SIZE);
 }
 
 
 void* dlmalloc_backend_mmap(size_t *size) {
-    if (size == NULL || *size == 0 || *size % MPAGE_SIZE != 0) {
+    if (size == NULL || *size == 0 || *size % MEMORY_PAGE_SIZE) {
         return (void*)-1;
     }
 
-    void *pointer = state.api->memory_allocate_pages(*size / MPAGE_SIZE);
+    void *pointer = state.api->memory_allocate_pages(*size / MEMORY_PAGE_SIZE);
     if (pointer == NULL) {
         return (void*)-1;
     }
 
     const uint64_t actual_size = state.api->memory_get_allocation_size(pointer);
-    if (actual_size < *size || actual_size % MPAGE_SIZE != 0) {
+    if (actual_size < *size || actual_size % MEMORY_PAGE_SIZE) {
         state.api->memory_free_pages(pointer);
         return (void*)-1;
     }
@@ -162,7 +163,7 @@ void* dlmalloc_backend_mmap(size_t *size) {
     return pointer;
 }
 int dlmalloc_backend_munmap(void *pointer, const size_t size) {
-    if (pointer == NULL || size == 0 || size % MPAGE_SIZE != 0) {
+    if (pointer == NULL || size == 0 || size % MEMORY_PAGE_SIZE) {
         return -1;
     }
     return state.api->memory_free_pages_range(pointer, size) ? 0 : -1;

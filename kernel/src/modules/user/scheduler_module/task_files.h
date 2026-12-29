@@ -8,7 +8,7 @@
 #include "file_offers.h"
 
 
-TLIST_DEFINE(task_file_list, file_handle, MALLOC, FREE);
+TLIST_DEFINE(task_file_list, file_handle, heap_module_allocate, heap_module_free);
 
 typedef struct task_files {
     task_file_list files;

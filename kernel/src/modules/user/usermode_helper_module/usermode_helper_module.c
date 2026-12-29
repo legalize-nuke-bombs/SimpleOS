@@ -54,12 +54,12 @@ static void usermode_helper_module_on_create() {
     }
     if (words_num == 0) {
         LOG(WARN, "Usermode helper module init command is empty");
-        FREE(copy);
+        heap_module_free(copy);
         return;
     }
     if (words_num == USERMODE_HELPER_MAX_WORDS && string_next_word(&cursor, " \t\r\n", NULL) != NULL) {
         LOG(WARN, "Usermode helper module init command has too many arguments");
-        FREE(copy);
+        heap_module_free(copy);
         return;
     }
 
@@ -67,7 +67,7 @@ static void usermode_helper_module_on_create() {
     file_handle file = disk_module_file_open(path, (file_mode){.access = file_access_read_only});
     if (file == FILE_HANDLE_INVALID) {
         LOG(WARN, "Usermode helper module failed to open %s", path);
-        FREE(copy);
+        heap_module_free(copy);
         return;
     }
 
@@ -75,7 +75,7 @@ static void usermode_helper_module_on_create() {
     if (size == 0) {
         LOG(WARN, "Usermode helper module %s is empty", path);
         disk_module_file_close(file);
-        FREE(copy);
+        heap_module_free(copy);
         return;
     }
 
@@ -83,7 +83,7 @@ static void usermode_helper_module_on_create() {
     if (data == NULL) {
         LOG(WARN, "Usermode helper module failed to read %s", path);
         disk_module_file_close(file);
-        FREE(copy);
+        heap_module_free(copy);
         return;
     }
 
@@ -93,5 +93,5 @@ static void usermode_helper_module_on_create() {
     }
 
     disk_module_file_close(file);
-    FREE(copy);
+    heap_module_free(copy);
 }

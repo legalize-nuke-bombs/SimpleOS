@@ -12,7 +12,7 @@
 #include "ramfs/ramfs.h"
 
 
-TLIST_DEFINE(fs_list, filesystem*, MALLOC, FREE);
+TLIST_DEFINE(fs_list, filesystem*, heap_module_allocate, heap_module_free);
 
 
 static void disk_module_on_create();

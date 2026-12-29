@@ -1,5 +1,4 @@
-#ifndef SIMPLEOS_BUDDY_H
-#define SIMPLEOS_BUDDY_H
+#pragma once
 
 // spaskalev/buddy_alloc v1.3.2, 0BSD
 
@@ -19,5 +18,3 @@ typedef __INT64_TYPE__ ssize_t;
 #define BUDDY_PRINTF(...) ((void)0)
 
 #include "buddy_alloc.h"
-
-#endif //SIMPLEOS_BUDDY_H

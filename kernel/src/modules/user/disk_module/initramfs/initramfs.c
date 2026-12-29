@@ -53,7 +53,7 @@ static file* initramfs_file_open(filesystem *base, const char *path, const file_
     if (record == NULL) {
         return NULL;
     }
-    initramfs_file *f = CALLOC(sizeof(initramfs_file));
+    initramfs_file *f = heap_module_allocate0(sizeof(initramfs_file));
     if (f == NULL) {
         return NULL;
     }
@@ -61,7 +61,7 @@ static file* initramfs_file_open(filesystem *base, const char *path, const file_
     return (file*)f;
 }
 static bool initramfs_file_close(filesystem *base, file *bf) {
-    FREE(bf);
+    heap_module_free(bf);
     return true;
 }
 

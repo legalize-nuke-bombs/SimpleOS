@@ -102,8 +102,8 @@ static void config_module_on_destroy() {
     const char *const *key;
     char **value;
     while (settings_next(&config_module.settings, &iterator, &key, &value)) {
-        FREE((void*)*key);
-        FREE(*value);
+        heap_module_free((void*)*key);
+        heap_module_free(*value);
     }
     settings_destroy(&config_module.settings);
 }
@@ -123,14 +123,14 @@ static int32_t config_module_handle_entry(void *user, const char *section, const
     char *v = strdup(value, heap_module_allocate);
     if (k == NULL || v == NULL) {
         LOG(WARN, "Config module failed to allocate memory for setting %s", key);
-        FREE((void*)k);
-        FREE(v);
+        heap_module_free((void*)k);
+        heap_module_free(v);
         return 1;
     }
     if (!settings_try_add(&config_module.settings, &k, v)) {
         LOG(WARN, "Config module failed to add setting %s: out of memory", key);
-        FREE((void*)k);
-        FREE(v);
+        heap_module_free((void*)k);
+        heap_module_free(v);
     }
     return 1;
 }

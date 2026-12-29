@@ -4,4 +4,4 @@
 
 #pragma once
 
-#define MPAGE_SIZE (4 * 1024)
+#define MEMORY_PAGE_SIZE 4096ULL

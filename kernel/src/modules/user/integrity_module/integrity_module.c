@@ -42,7 +42,7 @@ static void integrity_module_on_destroy() {
     signatures_iterator iterator = signatures_begin(&integrity_module.signatures);
     char **value;
     while (signatures_next(&integrity_module.signatures, &iterator, NULL, &value)) {
-        FREE(*value);
+        heap_module_free(*value);
     }
     signatures_destroy(&integrity_module.signatures);
 }
@@ -106,7 +106,7 @@ static int32_t integrity_module_handle_signature_entry(void* user, const char* s
 
     if (!signatures_try_add(&integrity_module.signatures, &hash, desc)) {
         LOG(WARN, "Integrity module failed to add signature: out of memory");
-        FREE(desc);
+        heap_module_free(desc);
     }
 
     return 1;

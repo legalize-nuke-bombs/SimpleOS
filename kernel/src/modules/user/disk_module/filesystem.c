@@ -16,7 +16,7 @@ filesystem* filesystem_create(const filesystem_vtable *vtable, filesystem_init_c
         LOG(WARN, "Filesystem %s was not created: invalid child class size", name);
         return NULL;
     }
-    filesystem *this = CALLOC(vtable->size);
+    filesystem *this = heap_module_allocate0(vtable->size);
     if (this == NULL) {
         LOG(WARN, "Filesystem %s was not created: out of memory", name);
         return NULL;
@@ -25,7 +25,7 @@ filesystem* filesystem_create(const filesystem_vtable *vtable, filesystem_init_c
     if (this->vtable->on_create) {
         if (!this->vtable->on_create(this, context)) {
             LOG(WARN, "Filesystem %s was not created: child class error", name);
-            FREE(this);
+            heap_module_free(this);
             return NULL;
         }
     }
@@ -36,7 +36,7 @@ void filesystem_destroy(filesystem *this) {
     if (this->vtable->on_destroy) {
         this->vtable->on_destroy(this);
     }
-    FREE(this);
+    heap_module_free(this);
 }
 
 const char* filesystem_get_name(const filesystem *this) {

@@ -20,13 +20,13 @@ static file* ramfs_file_open(filesystem *base, const char *path, const file_mode
         return NULL;
     }
 
-    ramfs_file *f = CALLOC(sizeof(ramfs_file));
+    ramfs_file *f = heap_module_allocate0(sizeof(ramfs_file));
     if (f == NULL) {
         return NULL;
     }
-    f->data = CALLOC(mode.handle.max_size);
+    f->data = heap_module_allocate0(mode.handle.max_size);
     if (f->data == NULL) {
-        FREE(f);
+        heap_module_free(f);
         return NULL;
     }
     f->size = mode.handle.max_size;
@@ -34,8 +34,8 @@ static file* ramfs_file_open(filesystem *base, const char *path, const file_mode
 }
 static bool ramfs_file_close(filesystem *base, file *bf) {
     ramfs_file *f = (ramfs_file*)bf;
-    FREE(f->data);
-    FREE(f);
+    heap_module_free(f->data);
+    heap_module_free(f);
     return true;
 }
 

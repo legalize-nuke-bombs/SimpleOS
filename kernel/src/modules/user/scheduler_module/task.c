@@ -26,7 +26,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, struct
     }
     const uint64_t args_num = (user_args != NULL ? user_args_num : 0) + 1;
 
-    void *stack = MALLOC(TASK_STACK_SIZE);
+    void *stack = heap_module_allocate(TASK_STACK_SIZE);
     char *copied_name = NULL;
     char **copied_args = NULL;
 
@@ -42,7 +42,7 @@ bool task_create(struct task *this, const uint64_t pid, const char *name, struct
         goto fail;
     }
 
-    copied_args = CALLOC(args_num * sizeof(char *));
+    copied_args = heap_module_allocate0(args_num * sizeof(char *));
     if (copied_args == NULL) {
         goto fail;
     }
@@ -110,15 +110,15 @@ fail:
     if (copied_args != NULL) {
         for (uint64_t i = 0; i < args_num; i++) {
             if (copied_args[i] != NULL) {
-                FREE(copied_args[i]);
+                heap_module_free(copied_args[i]);
             }
         }
-        FREE(copied_args);
+        heap_module_free(copied_args);
     }
     if (copied_name != NULL) {
-        FREE(copied_name);
+        heap_module_free(copied_name);
     }
-    FREE(stack);
+    heap_module_free(stack);
     return false;
 }
 
@@ -137,23 +137,23 @@ void task_destroy_full(struct task *this) {
     task_memory_destroy(&this->memory);
 
     if (this->name != NULL) {
-        FREE(this->name);
+        heap_module_free(this->name);
         this->name = NULL;
     }
 
     if (this->args != NULL) {
         for (uint64_t i = 0; i < this->args_num; i++) {
             if (this->args[i] != NULL) {
-                FREE(this->args[i]);
+                heap_module_free(this->args[i]);
             }
         }
-        FREE(this->args);
+        heap_module_free(this->args);
         this->args = NULL;
         this->args_num = 0;
     }
 
     if (this->stack != NULL) {
-        FREE(this->stack);
+        heap_module_free(this->stack);
         this->stack = NULL;
         this->stack_size = 0;
         this->frame = NULL;

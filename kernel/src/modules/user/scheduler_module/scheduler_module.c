@@ -13,7 +13,7 @@
 #include "modules/user/config_module/config_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include "modules/user/memory_module/memory_module.h"
-#include <kernel/mpage.h>
+#include <kernel/page_size.h>
 #include <kernel/api.h>
 #include "core/engine.h"
 #include <shared/cpu.h>
@@ -78,7 +78,7 @@ static void scheduler_module_on_destroy() {
     struct task_tombstone *tombstone;
     while (tasks_tombstones_next(&scheduler_module.tasks_tombstones, &tombstones_iterator, NULL, &tombstone)) {
         if (tombstone->name) {
-            FREE(tombstone->name);
+            heap_module_free(tombstone->name);
         }
     }
     tasks_tombstones_destroy(&scheduler_module.tasks_tombstones);
@@ -109,7 +109,7 @@ task_execute_result scheduler_module_register_task(const char *name, const void 
         .allocate = scheduler_module_elf_allocate,
         .free = scheduler_module_elf_free,
     };
-    const enum elf_status status = elf_image_create(&image, data, size, MPAGE_SIZE, allocator);
+    const enum elf_status status = elf_image_create(&image, data, size, MEMORY_PAGE_SIZE, allocator);
     if (status != elf_status_ok) {
         LOG(status == elf_status_memory_error ? WARN : INFO, "Schedule module failed to create elf_image for task %s status=%u", name, (uint32_t)status);
         result.ok = false;

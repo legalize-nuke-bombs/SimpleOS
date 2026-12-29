@@ -330,45 +330,29 @@ static API void scheduler_api_module_files_count(uint64_t *files_opened_count, u
 static API void* scheduler_api_module_memory_allocate_pages(const uint64_t pages_num) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    void *result = task == NULL ? NULL : task_memory_allocate_pages(&task->memory, pages_num);
     cpu_interrupts_restore(interrupt_flags);
-    return result;
+    return task == NULL ? NULL : task_memory_allocate_pages(&task->memory, pages_num);
 }
 static API bool scheduler_api_module_memory_free_pages(void *ptr) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const bool result = task != NULL && task_memory_free_pages(&task->memory, ptr);
     cpu_interrupts_restore(interrupt_flags);
-    return result;
+    return task != NULL && task_memory_free_pages(&task->memory, ptr);
 }
 static API bool scheduler_api_module_memory_free_pages_range(void *ptr, const uint64_t size) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const bool result = task != NULL && task_memory_free_pages_range(&task->memory, ptr, size);
     cpu_interrupts_restore(interrupt_flags);
-    return result;
+    return task != NULL && task_memory_free_pages_range(&task->memory, ptr, size);
 }
 static API uint64_t scheduler_api_module_memory_get_allocation_size(void *ptr) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const uint64_t result = task == NULL ? 0 : task_memory_get_allocation_size(&task->memory, ptr);
     cpu_interrupts_restore(interrupt_flags);
-    return result;
+    return task == NULL ? 0 : task_memory_get_allocation_size(&task->memory, ptr);
 }
 static API void scheduler_api_module_memory_get_stats(uint64_t *used, uint64_t *total) {
-    if (used == NULL && total == NULL) {
-        return;
-    }
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    uint64_t u, t;
-    memory_module_get_stats(&u, &t);
-    if (used) {
-        *used = u;
-    }
-    if (total) {
-        *total = t;
-    }
-    cpu_interrupts_restore(interrupt_flags);
+    memory_module_get_stats(used, total);
 }
 
 
