@@ -14,6 +14,7 @@ struct keyboard_key_pressed_callback_args {
     enum pic_key_code code;
     char key;
     bool repeat;
+    bool handled;
 };
 struct keyboard_key_released_callback_args {
     enum pic_key_code code;
@@ -26,8 +27,6 @@ struct keyboard_key_event_callback_args {
     bool repeat;
 };
 
-
-
 bool keyboard_module_key_pressed_subscribe(void *listener, void (*f)(void *listener, void *context));
 bool keyboard_module_key_released_subscribe(void *listener, void (*f)(void *listener, void *context));
 bool keyboard_module_key_event_subscribe(void *listener, void (*f)(void *listener, void *context));
@@ -35,7 +34,5 @@ bool keyboard_module_key_event_subscribe(void *listener, void (*f)(void *listene
 bool keyboard_module_key_pressed_unsubscribe(void *listener);
 bool keyboard_module_key_released_unsubscribe(void *listener);
 bool keyboard_module_key_event_unsubscribe(void *listener);
-
-
 
 bool keyboard_module_is_key_pressed(enum pic_key_code code);

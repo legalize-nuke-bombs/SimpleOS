@@ -36,7 +36,7 @@ static void power_module_on_destroy() {
 
 
 static void power_module_handle_key_pressed(void *listener, void *context) {
-    const struct keyboard_key_pressed_callback_args *cnt = context;
+    struct keyboard_key_pressed_callback_args *cnt = context;
 
     const bool ctrl = keyboard_module_is_key_pressed(PIC_KEY_LCTRL) || keyboard_module_is_key_pressed(PIC_KEY_RCTRL);
     const bool alt = keyboard_module_is_key_pressed(PIC_KEY_LALT) || keyboard_module_is_key_pressed(PIC_KEY_RALT);
@@ -44,10 +44,12 @@ static void power_module_handle_key_pressed(void *listener, void *context) {
         return;
     }
 
-    if (cnt->code == PIC_KEY_BACKSPACE) {
-        engine_mark_stop(BOOT_RESET_SHUTDOWN);
+    if (cnt->code != PIC_KEY_BACKSPACE && cnt->code != PIC_KEY_DELETE) {
+        return;
     }
-    else if (cnt->code == PIC_KEY_DELETE) {
-        engine_mark_stop(BOOT_RESET_COLD);
+    cnt->handled = true;
+    if (cnt->repeat) {
+        return;
     }
+    engine_mark_stop(cnt->code == PIC_KEY_BACKSPACE ? BOOT_RESET_SHUTDOWN : BOOT_RESET_COLD);
 }

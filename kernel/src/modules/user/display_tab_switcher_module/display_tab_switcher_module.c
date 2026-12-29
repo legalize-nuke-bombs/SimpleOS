@@ -9,6 +9,9 @@
 #include "modules/core/panic_module/panic_module.h"
 
 
+_Static_assert(PIC_KEY_F8 == PIC_KEY_F1 + DISPLAY_MODULE_TABS_NUM - 1, "Display tabs must map to consecutive F-keys");
+
+
 static void display_tab_switcher_module_on_create();
 static void display_tab_switcher_module_on_destroy();
 const struct user_module_vtable display_tab_switcher_module_vtable = {
@@ -36,37 +39,13 @@ static void display_tab_switcher_module_on_destroy() {
 
 static void display_tab_switcher_handle_key_pressed(void *listener, void *context) {
     struct keyboard_key_pressed_callback_args *cnt = context;
-    if (cnt->repeat || !keyboard_module_is_key_pressed(PIC_KEY_LCTRL) || !keyboard_module_is_key_pressed(PIC_KEY_LALT)) {
+    const uint32_t code = (uint32_t)cnt->code;
+    if (!keyboard_module_is_key_pressed(PIC_KEY_LCTRL) || !keyboard_module_is_key_pressed(PIC_KEY_LALT) || code < PIC_KEY_F1 || code >= PIC_KEY_F1 + DISPLAY_MODULE_TABS_NUM) {
         return;
     }
-    uint16_t tab;
-    switch (cnt->code) {
-        case PIC_KEY_F1:
-            tab = 0;
-            break;
-        case PIC_KEY_F2:
-            tab = 1;
-            break;
-        case PIC_KEY_F3:
-            tab = 2;
-            break;
-        case PIC_KEY_F4:
-            tab = 3;
-            break;
-        case PIC_KEY_F5:
-            tab = 4;
-            break;
-        case PIC_KEY_F6:
-            tab = 5;
-            break;
-        case PIC_KEY_F7:
-            tab = 6;
-            break;
-        case PIC_KEY_F8:
-            tab = 7;
-            break;
-        default:
-            return;
+
+    cnt->handled = true;
+    if (!cnt->repeat) {
+        display_module_set_tab((uint16_t)(code - PIC_KEY_F1));
     }
-    display_module_set_tab(tab);
 }
