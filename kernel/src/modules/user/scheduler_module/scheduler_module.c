@@ -28,6 +28,7 @@ const struct user_module_vtable scheduler_module_vtable = {
     .base.on_destroy = scheduler_module_on_destroy,
     MODULE_DEPS(&timer_module, &heap_module, &integrity_module, &config_module, &disk_module, &memory_module)
 };
+// TODO: Add one general resource-limit subsystem covering live tasks, open files, pages and pending file offers.
 struct scheduler_module {
     struct user_module base;
     tasks tasks;
@@ -195,6 +196,7 @@ static void scheduler_module_reap_done() {
         }
 
         struct task_tombstone *tombstone = tasks_tombstones_get_ptr(&scheduler_module.tasks_tombstones, &task_pid);
+        // TODO: Remove file offers targeting task_pid from other tasks.
         task_shared_resources_release_all(&scheduler_module.shared_resources, task_pid);
         task_destroy_tombstone(task, tombstone);
         tasks_remove(&scheduler_module.tasks, &task_pid);
@@ -352,7 +354,6 @@ bool scheduler_module_file_share_reject(const uint64_t source_pid, const uint64_
     return offer != NULL && offer->target_pid == target->pid && task_files_remove_offer(&source->files, offer_id);
 }
 
-// TODO: Add resource limits for live tasks, per-task open files, pages and pending file offers; clean offers targeting dead tasks.
 bool scheduler_module_get_task_representation(const uint64_t pid, task_representation *representation) {
     const struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
     if (task != NULL) {
