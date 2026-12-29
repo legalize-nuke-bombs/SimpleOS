@@ -352,7 +352,7 @@ bool scheduler_module_file_share_reject(const uint64_t source_pid, const uint64_
     return offer != NULL && offer->target_pid == target->pid && task_files_remove_offer(&source->files, offer_id);
 }
 
-// TODO: General task resource limits should bound file offers and clean stale offers to dead targets.
+// TODO: Add resource limits for live tasks, per-task open files, pages and pending file offers; clean offers targeting dead tasks.
 bool scheduler_module_get_task_representation(const uint64_t pid, task_representation *representation) {
     const struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
     if (task != NULL) {

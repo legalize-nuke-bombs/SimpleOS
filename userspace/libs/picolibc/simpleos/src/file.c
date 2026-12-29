@@ -177,7 +177,7 @@ int close(const int __fildes)
 }
 
 
-// TODO
+// TODO: Implement unlink and rename when a writable filesystem supports them.
 int unlink(const char *__path) {
     errno = ENOSYS;
     return -1;

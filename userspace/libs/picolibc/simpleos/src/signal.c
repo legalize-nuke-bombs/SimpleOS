@@ -6,7 +6,7 @@
 #include <stdlib.h>
 
 
-// TODO
+// TODO: Implement signal delivery and handlers; currently only SIGABRT terminates the task.
 void (*signal(int sig, void (*func)(int)))(int) {
     return SIG_DFL;
 }
