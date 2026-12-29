@@ -1,7 +1,7 @@
 #pragma once
 
 #include "modules/core_module.h"
-#include <clock_time.h>
+#include <kernel/clock_time.h>
 
 extern const struct core_module_vtable clock_dumb_module_vtable;
 extern struct clock_dumb_module clock_dumb_module;

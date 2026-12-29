@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../pic_module/pic_key_code.h"
+#include <kernel/pic_key_code.h>
 #include <shared/types.h>
 
 typedef struct {

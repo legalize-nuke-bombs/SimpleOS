@@ -2,9 +2,9 @@
 
 #include "modules/user_module.h"
 #include <shared/types.h>
-#include "file_mode.h"
+#include <kernel/file_mode.h>
 #include "file.h"
-#include "file_seek.h"
+#include <kernel/file_seek.h>
 #include <shared/tdict.h>
 #include <shared/hash.h>
 #include "filesystem.h"

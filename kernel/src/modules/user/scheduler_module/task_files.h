@@ -2,8 +2,8 @@
 
 #include <shared/tlist.h>
 #include "modules/user/disk_module/file.h"
-#include "modules/user/disk_module/file_seek.h"
-#include "modules/user/disk_module/file_mode.h"
+#include <kernel/file_seek.h>
+#include <kernel/file_mode.h>
 #include "modules/user/heap_module/heap_module.h"
 #include "file_offers.h"
 

@@ -13,8 +13,8 @@
 #include "modules/user/config_module/config_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include "modules/user/memory_module/memory_module.h"
-#include "../memory_module/mpage.h"
-#include "api.h"
+#include <kernel/mpage.h>
+#include <kernel/api.h>
 #include "core/engine.h"
 #include <shared/cpu.h>
 #include <shared/memory.h>

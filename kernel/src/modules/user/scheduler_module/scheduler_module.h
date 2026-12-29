@@ -6,6 +6,8 @@
 
 #include "modules/user_module.h"
 #include "task.h"
+#include <kernel/events/event_unreliable.h>
+#include <kernel/events/event_reliable.h>
 #include <shared/tdict.h>
 #include <shared/hash.h>
 

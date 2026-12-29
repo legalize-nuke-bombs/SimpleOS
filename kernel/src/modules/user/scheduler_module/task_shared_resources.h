@@ -1,7 +1,7 @@
 #pragma once
 
 #include <shared/types.h>
-#include <display_tabs.h>
+#include <kernel/display_tabs.h>
 #include "service_registry.h"
 
 struct task_shared_resources {

@@ -11,7 +11,7 @@
 #include "modules/core_module.h"
 #include <shared/types.h>
 #include <stdarg.h>
-#include <display_tabs.h>
+#include <kernel/display_tabs.h>
 
 
 extern const struct core_module_vtable display_module_vtable;

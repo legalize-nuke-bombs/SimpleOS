@@ -4,6 +4,8 @@
 
 #pragma once
 
-#include "../src/modules/user/scheduler_module/task_start_args.h"
-#include "../src/modules/user/memory_module/mpage.h"
-#include "display_tabs.h"
+#include "kernel/task_start_args.h"
+#include "kernel/mpage.h"
+#include "kernel/display_tabs.h"
+#include "kernel/events/event_reliable.h"
+#include "kernel/events/event_unreliable.h"

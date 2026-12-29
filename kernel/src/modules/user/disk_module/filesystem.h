@@ -1,9 +1,9 @@
 #pragma once
 
 #include <shared/types.h>
-#include "file_seek.h"
+#include <kernel/file_seek.h>
 #include "filesystem_init_context.h"
-#include "file_mode.h"
+#include <kernel/file_mode.h>
 #include "file.h"
 
 struct filesystem;

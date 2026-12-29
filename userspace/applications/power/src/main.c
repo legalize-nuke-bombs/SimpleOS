@@ -1,4 +1,5 @@
 #include <simple_runtime.h>
+#include <loader/boot_runtime.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

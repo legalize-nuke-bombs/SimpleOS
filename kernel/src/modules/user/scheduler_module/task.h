@@ -6,12 +6,12 @@
 
 #include <shared/types.h>
 #include <shared/elf/elf.h>
-#include "task_state.h"
+#include <kernel/task_state.h>
 #include "task_files.h"
 #include "task_memory.h"
 #include "task_tombstone.h"
-#include "task_representation.h"
-#include "api.h"
+#include <kernel/task_representation.h>
+#include <kernel/api.h>
 
 struct task {
     uint64_t pid;

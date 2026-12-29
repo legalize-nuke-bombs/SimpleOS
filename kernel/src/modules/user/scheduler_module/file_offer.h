@@ -1,7 +1,7 @@
 #pragma once
 
 #include <shared/types.h>
-#include "events/event_reliable_files_shared.h"
+#include <kernel/events/event_reliable_files_shared.h>
 #include "modules/user/disk_module/file.h"
 
 

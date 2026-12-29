@@ -1,14 +1,11 @@
 #pragma once
 
 #include <shared/types.h>
-#include "../disk_module/file_seek.h"
-#include "../disk_module/file_mode.h"
+#include "file_seek.h"
+#include "file_mode.h"
 #include "task_execute_result.h"
 #include "task_representation.h"
-#include <clock_time.h>
-#include "events/event_unreliable.h"
-#include "events/event_reliable.h"
-#include <loader/boot_runtime.h>
+#include "clock_time.h"
 
 #define API __attribute__((sysv_abi))
 

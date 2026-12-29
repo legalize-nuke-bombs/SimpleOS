@@ -2,7 +2,7 @@
 // Created by nikita on 27.12.2026.
 //
 
-#include "state.h"
+#include <simple_runtime/state.h>
 #include <sys/time.h>
 #include <sys/times.h>
 #include <time.h>

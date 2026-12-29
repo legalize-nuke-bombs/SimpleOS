@@ -1,7 +1,7 @@
 #pragma once
 
 #include <shared/types.h>
-#include "task_representation.h"
+#include <kernel/task_representation.h>
 
 struct task_tombstone {
     uint64_t pid;

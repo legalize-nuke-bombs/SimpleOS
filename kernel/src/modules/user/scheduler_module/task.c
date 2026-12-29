@@ -2,12 +2,12 @@
 #include "task_frame.h"
 #include "modules/user/heap_module/heap_module.h"
 #include "modules/user/disk_module/disk_module.h"
-#include "api.h"
+#include <kernel/api.h>
 #include <shared/string.h>
 #include <shared/memory.h>
 #include <shared/cpu.h>
-#include "events/event_unreliable.h"
-#include "events/event_reliable.h"
+#include <kernel/events/event_unreliable.h>
+#include <kernel/events/event_reliable.h>
 
 
 #define TASK_STACK_SIZE (64 * 1024)

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <shared/types.h>
-#include "pic_key_code.h"
+#include <kernel/pic_key_code.h>
 
 
 typedef struct ps2_keyboard_decoder {

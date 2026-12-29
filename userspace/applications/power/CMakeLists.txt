@@ -1,1 +1,2 @@
 simpleos_add_application(power)
+target_link_libraries(power PRIVATE simpleos_loader_api)
