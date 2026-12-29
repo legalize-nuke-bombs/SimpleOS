@@ -23,7 +23,6 @@ static bool tasks_equals_fn(const uint64_t *a, const uint64_t *b) {
     return *a == *b;
 }
 TDICT_DEFINE(tasks, uint64_t, struct task, tasks_hash_fn, tasks_equals_fn, heap_module_allocate, heap_module_free);
-TDICT_DEFINE(tasks_tombstones, uint64_t, struct task_tombstone, tasks_hash_fn, tasks_equals_fn, heap_module_allocate, heap_module_free);
 
 struct task *scheduler_module_current_task();
 struct task *scheduler_module_get_task(uint64_t pid);

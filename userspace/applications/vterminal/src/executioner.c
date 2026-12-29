@@ -94,19 +94,11 @@ bool executioner_start(executioner *this, const char *command) {
 bool executioner_active(const executioner *this) {
     return this != NULL && this->stdout_fd != FD_INVALID;
 }
-bool executioner_finished(const executioner *this, int64_t *exit_code) {
-    if (!executioner_active(this)) {
+bool executioner_finished(const executioner *this, task_representation *representation) {
+    if (!executioner_active(this) || representation == NULL) {
         return false;
     }
-
-    task_representation representation;
-    if (!state.api->task_get_representation(this->pid, &representation) || representation.state != task_state_done) {
-        return false;
-    }
-    if (exit_code != NULL) {
-        *exit_code = representation.exit_code;
-    }
-    return true;
+    return state.api->task_get_representation(this->pid, representation) && task_state_is_finished(representation->state);
 }
 void executioner_finish(executioner *this) {
     executioner_close_fd(&this->stderr_fd);
@@ -197,6 +189,12 @@ static void executioner_print_task_execute_error(const executioner *this, const 
             break;
         case task_execute_error_invalid_stderr:
             printer_println(this->printer, "Invalid stderr file");
+            break;
+        case task_execute_error_invalid_argument:
+            printer_println(this->printer, "Invalid task arguments");
+            break;
+        case task_execute_error_pid_exhausted:
+            printer_println(this->printer, "Task identifiers exhausted");
             break;
     }
 }

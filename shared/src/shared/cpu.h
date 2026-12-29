@@ -41,6 +41,9 @@ bool cpu_supports_rdseed();
 bool cpu_supports_rdrand();
 
 #define CPU_FPU_STATE_SIZE 512
+#define CPU_FPU_ALIGNMENT 16
+void cpu_fpu_configure();
+void cpu_fpu_init_default(void *state);
 // The buffer must be aligned to 16 bytes.
 void cpu_fpu_save(void *state);
 void cpu_fpu_restore(const void *state);

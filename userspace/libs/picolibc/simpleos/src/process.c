@@ -30,9 +30,16 @@ pid_t waitpid(const pid_t pid, int *status, int options) {
             errno = ECHILD;
             return -1;
         }
-        if (representation.state == task_state_done) {
+        if (representation.state == task_state_finished_zombie) {
             if (status) *status = representation.exit_code;
             return pid;
+        }
+        if (representation.state == task_state_finished_destroyed) {
+            if (status == NULL) {
+                return pid;
+            }
+            errno = ENODATA;
+            return -1;
         }
         if (options & WNOHANG) {
             return 0;

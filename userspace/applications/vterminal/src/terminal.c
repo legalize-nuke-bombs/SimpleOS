@@ -98,8 +98,8 @@ static int64_t terminal_pump_stream(terminal *this, const executioner_stream str
 }
 
 static bool terminal_update_execution(terminal *this) {
-    int64_t exit_code;
-    if (!executioner_finished(&this->executioner, &exit_code)) {
+    task_representation representation;
+    if (!executioner_finished(&this->executioner, &representation)) {
         return true;
     }
 
@@ -119,7 +119,12 @@ static bool terminal_update_execution(terminal *this) {
 
     executioner_finish(&this->executioner);
     char line[64];
-    snprintf(line, sizeof(line), "\nProcess exited with code %lld\n", (long long)exit_code);
+    if (representation.state == task_state_finished_zombie) {
+        snprintf(line, sizeof(line), "\nProcess exited with code %lld\n", (long long)representation.exit_code);
+    }
+    else {
+        snprintf(line, sizeof(line), "\nProcess exited; exit code unavailable\n");
+    }
     printer_print(&this->printer, line);
     console_prompt(&this->console);
     return true;

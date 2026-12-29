@@ -34,7 +34,7 @@ void client_destroy(client *this) {
 }
 bool client_alive(const client *this) {
     task_representation representation;
-    return this->pid && state.api->task_get_representation(this->pid, &representation) && representation.state != task_state_done;
+    return this->pid && state.api->task_get_representation(this->pid, &representation) && !task_state_is_finished(representation.state);
 }
 
 bool client_take_files(client *this, const event_reliable_files_shared *files) {

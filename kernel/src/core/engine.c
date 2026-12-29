@@ -27,6 +27,7 @@ void engine_create(struct engine_boot_context *context) {
     engine.boot_context = context;
     engine.reset_type = BOOT_RESET_SHUTDOWN;
     cpu_cli();
+    cpu_fpu_configure();
     LOG(INFO, "%s kernel %s is creating...", NAME, VERSION_STR);
     module_manager_create();
 }

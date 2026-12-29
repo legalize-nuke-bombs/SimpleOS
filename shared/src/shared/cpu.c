@@ -3,9 +3,19 @@
 //
 
 #include "cpu.h"
+#include "memory.h"
 
 
 #define CPU_RFLAGS_IF (1ULL << 9)
+#define CPU_CR0_MP (1ULL << 1)
+#define CPU_CR0_EM (1ULL << 2)
+#define CPU_CR0_TS (1ULL << 3)
+#define CPU_CR0_NE (1ULL << 5)
+#define CPU_CR4_OSFXSR (1ULL << 9)
+#define CPU_CR4_OSXMMEXCPT (1ULL << 10)
+#define CPU_FPU_MXCSR_OFFSET 24
+#define CPU_FPU_DEFAULT_FCW 0x037F
+#define CPU_FPU_DEFAULT_MXCSR 0x1F80
 #define CPUID_RDSEED_BIT (1U << 18)
 #define CPUID_RDRAND_BIT (1U << 30)
 
@@ -99,6 +109,25 @@ bool cpu_supports_rdrand() {
 }
 
 
+void cpu_fpu_configure() {
+    uint64_t cr0;
+    __asm__ volatile("mov %%cr0, %0" : "=r"(cr0));
+    cr0 = (cr0 | CPU_CR0_MP | CPU_CR0_NE) & ~(CPU_CR0_EM | CPU_CR0_TS);
+    __asm__ volatile("mov %0, %%cr0" : : "r"(cr0) : "memory");
+
+    uint64_t cr4;
+    __asm__ volatile("mov %%cr4, %0" : "=r"(cr4));
+    cr4 |= CPU_CR4_OSFXSR | CPU_CR4_OSXMMEXCPT;
+    __asm__ volatile("mov %0, %%cr4" : : "r"(cr4) : "memory");
+}
+void cpu_fpu_init_default(void *state) {
+    if (state == NULL) {
+        return;
+    }
+    memset(state, 0, CPU_FPU_STATE_SIZE);
+    *(uint16_t*)state = CPU_FPU_DEFAULT_FCW;
+    *(uint32_t*)((uint8_t*)state + CPU_FPU_MXCSR_OFFSET) = CPU_FPU_DEFAULT_MXCSR;
+}
 void cpu_fpu_save(void *state) {
     if (state == NULL) {
         return;

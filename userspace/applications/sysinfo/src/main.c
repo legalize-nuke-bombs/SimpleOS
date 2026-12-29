@@ -15,8 +15,10 @@ static const char* task_state_name(const enum task_state task_state) {
             return "running";
         case task_state_interrupted:
             return "interrupted";
-        case task_state_done:
-            return "done";
+        case task_state_finished_zombie:
+            return "finished_zombie";
+        case task_state_finished_destroyed:
+            return "finished_destroyed";
         default:
             return "unknown";
     }
@@ -64,9 +66,12 @@ int main() {
     tasks_count = state.api->tasks_list(tasks, tasks_count, true);
     for (uint64_t i = 0; i < tasks_count; i++) {
         const task_representation task = tasks[i];
-        printf("Task %llu %s (%s) - %s", (unsigned long long)task.pid, task.name, task.trusted_name ? task.trusted_name : "untrusted", task_state_name(task.state));
-        if (task.state == task_state_done) {
+        printf("Task %llu %s (%s) - %s", (unsigned long long)task.pid, task.name[0] ? task.name : "(unknown)", task.trusted_name ? task.trusted_name : "untrusted", task_state_name(task.state));
+        if (task.state == task_state_finished_zombie) {
             printf(" (exit code %lld)", (long long)task.exit_code);
+        }
+        else if (task.state == task_state_finished_destroyed) {
+            printf(" (exit code unavailable)");
         }
         printf("\n");
     }

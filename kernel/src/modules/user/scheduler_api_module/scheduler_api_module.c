@@ -56,7 +56,7 @@ static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_
     struct task *task = scheduler_module_current_task();
     if (task != NULL) {
         task->exit_code = code;
-        task->state = task_state_done;
+        task->state = task_state_finished_zombie;
     }
     cpu_interrupts_restore(interrupt_flags);
     while (true) {
@@ -66,7 +66,7 @@ static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_
 static API task_execute_result scheduler_api_module_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_fd, const uint64_t stderr_fd, const uint64_t user_args_num, const char** user_args) {
     struct task *parent = scheduler_module_current_task();
     if (parent == NULL) {
-        return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stdout};
+        return (task_execute_result){.ok = false, .error = task_execute_error_invalid_argument};
     }
 
     file_handle stdout = FILE_HANDLE_INVALID;
@@ -122,8 +122,8 @@ static API uint64_t scheduler_api_module_tasks_list(task_representation *represe
     if (include_tombstones) {
         const tasks_tombstones *tasks_tombstones = scheduler_module_get_tasks_tombstones();
         tasks_tombstones_iterator tombstones_iterator = tasks_tombstones_begin(tasks_tombstones);
-        struct task_tombstone *task_tombstone;
-        while (tasks_tombstones_next(tasks_tombstones, &tombstones_iterator, NULL, &task_tombstone) && index < len) {
+        const struct task_tombstone *task_tombstone;
+        while (index < len && tasks_tombstones_next(tasks_tombstones, &tombstones_iterator, &task_tombstone)) {
             representations[index++] = task_tombstone_get_representation(task_tombstone);
         }
     }

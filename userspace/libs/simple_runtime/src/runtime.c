@@ -11,20 +11,12 @@ _Noreturn void _exit(int code);
 
 void _start(const struct task_start_args *args)
 {
-    if (args == NULL || args->magic != TASK_START_ARGS_MAGIC || args->version != TASK_START_ARGS_VERSION || args->api == NULL) {
+    if (args == NULL || args->magic != TASK_START_ARGS_MAGIC || args->version != TASK_START_ARGS_VERSION || args->api == NULL || args->args == NULL) {
         return;
     }
 
     state.api = args->api;
-
-    const int argc = (int)args->args_num;
-    char *argv[argc + 1];
-    for (int i = 0; i < argc; i++) {
-        argv[i] = (char *)args->args[i];
-    }
-    argv[argc] = NULL;
-
-    exit(main(argc, argv));
+    exit(main((int)args->args_num, args->args));
 }
 
 
