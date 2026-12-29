@@ -73,9 +73,9 @@ static void random_module_on_create() {
         random_module.reseed_interval_seconds < RESEED_INTERVAL_MIN_SECONDS ||
         random_module.reseed_interval_seconds > RESEED_INTERVAL_MAX_SECONDS) {
         random_module.reseed_interval_seconds = RESEED_INTERVAL_DEFAULT_SECONDS;
-        LOG(WARN, "Random module invalid random_reseed_interval, fallback to %llu", random_module.reseed_interval_seconds);
+        LOG(WARN, "Random module invalid random_reseed_interval, fallback to %llu", (unsigned long long)random_module.reseed_interval_seconds);
     }
-    LOG(INFO, "Random module random_reseed_interval=%llu", random_module.reseed_interval_seconds);
+    LOG(INFO, "Random module random_reseed_interval=%llu", (unsigned long long)random_module.reseed_interval_seconds);
 
     jitter_create(&random_module.jitter);
     random_module_reseed();

@@ -5,7 +5,7 @@
 #include "../disk_module/file_mode.h"
 #include "task_execute_result.h"
 #include "task_representation.h"
-#include "../../core/clock_dumb_module/clock_time.h"
+#include <clock_time.h>
 #include "events/event_unreliable.h"
 #include "events/event_reliable.h"
 #include <loader/boot_runtime.h>

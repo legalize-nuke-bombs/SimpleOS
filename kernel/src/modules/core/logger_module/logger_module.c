@@ -10,7 +10,6 @@
 #include "modules/core/clock_dumb_module/clock_dumb_module.h"
 
 
-
 const struct core_module_vtable logger_module_vtable = {
     .base.name = "logger",
     MODULE_DEPS(&display_module, &clock_dumb_module)
@@ -19,45 +18,22 @@ struct logger_module {
     struct core_module base;
 } logger_module;
 
-static void logger_module_print_time(uint32_t color);
 static void logger_module_vlog(uint32_t color, const char *fmt, va_list args);
+static void logger_module_print_time(uint32_t color);
 
-void logger_module_log(const uint32_t color, const char *fmt, ...) {
-    va_list args;
-    va_start(args, fmt);
-    logger_module_vlog(color, fmt, args);
-    va_end(args);
-}
-void logger_module_emergency_log(const uint32_t color, const char *fmt, ...) {
-    display_module_set_tab_emergency(DISPLAY_MODULE_KERNEL_TAB);
-    va_list args;
-    va_start(args, fmt);
-    logger_module_vlog(color, fmt, args);
-    va_end(args);
-    logger_module_flush();
-}
-void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
-    const char *name;
+
+void logger_module_log(const enum logger_level level, const char *fmt, ...) {
+    const char *prefix;
     uint32_t color;
     switch (level) {
-        case INFO:    name = "INFO";    color = color_gray32;    break;
-        case WARN:    name = "WARN";    color = color_yellow32;  break;
-        default:      name = "UNKNOWN"; color = color_yellow32; break;
+        case INFO:    prefix = "[INFO]    ";    color = color_gray32;    break;
+        case WARN:    prefix = "[WARN]    ";    color = color_yellow32;  break;
+        default:      prefix = "[UNKNOWN] ";    color = color_yellow32;  break;
     }
 
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     logger_module_print_time(color);
-    const uint16_t name_len = (uint16_t)strlen(name);
-    const uint16_t offset = (8 > name_len) ? (8 - name_len) : 0;
-
-    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '[', color);
-    for (uint16_t i = 0; i < name_len; i++) {
-        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, name[i], color);
-    }
-    display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ']', color);
-    for (uint16_t i = 0; i < offset; i++) {
-        display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, ' ', color);
-    }
+    display_module_print(DISPLAY_MODULE_KERNEL_TAB, color, prefix);
 
     va_list args;
     va_start(args, fmt);
@@ -65,17 +41,16 @@ void logger_module_logl(const enum logger_level level, const char *fmt, ...) {
     va_end(args);
 
     display_module_put_char(DISPLAY_MODULE_KERNEL_TAB, '\n', color_white32);
+    display_module_flush(DISPLAY_MODULE_KERNEL_TAB);
     cpu_interrupts_restore(interrupt_flags);
 }
+void logger_module_emergency_log(const uint32_t color, const char *fmt, ...) {
+    display_module_set_tab_emergency(DISPLAY_MODULE_KERNEL_TAB);
 
-
-
-
-
-void logger_module_clear() {
-    display_module_clear(DISPLAY_MODULE_KERNEL_TAB);
-}
-void logger_module_flush() {
+    va_list args;
+    va_start(args, fmt);
+    logger_module_vlog(color, fmt, args);
+    va_end(args);
     display_module_flush(DISPLAY_MODULE_KERNEL_TAB);
 }
 

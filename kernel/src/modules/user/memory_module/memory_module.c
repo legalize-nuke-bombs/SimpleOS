@@ -42,7 +42,7 @@ static void memory_module_on_create() {
 }
 static void memory_module_on_destroy() {
     if (memory_module.allocated_pages == memory_module.released_pages) {
-        LOG(INFO, "Memory module stopped with no leaks detected (allocated %llu pages, released %llu pages)", memory_module.allocated_pages, memory_module.released_pages);
+        LOG(INFO, "Memory module stopped with no leaks detected (allocated %llu pages, released %llu pages)", (unsigned long long)memory_module.allocated_pages, (unsigned long long)memory_module.released_pages);
     }
     else {
         PANIC(memory_module_vtable.base.name,
@@ -63,7 +63,6 @@ static void memory_module_parse_memory_map() {
 
     if (map == NULL || (map->descriptors == NULL && map->descriptors_num != 0)) {
         PANIC(memory_module_vtable.base.name, "Memory map is null");
-        return;
     }
 
     for (uint64_t i = 0; i < map->descriptors_num; i++) {
@@ -72,7 +71,7 @@ static void memory_module_parse_memory_map() {
             continue;
         }
         if (memory_module.uregions_num >= USABLE_REGIONS_MAX_NUM) {
-            LOG(WARN, "Memory usable regions array overflow. Region %llu with %llu pages will be skipped", descriptor->physical_start, descriptor->number_of_pages);
+            LOG(WARN, "Memory usable regions array overflow. Region %llu with %llu pages will be skipped", (unsigned long long)descriptor->physical_start, (unsigned long long)descriptor->number_of_pages);
             continue;
         }
         uint64_t physical_start = descriptor->physical_start;
@@ -88,16 +87,18 @@ static void memory_module_parse_memory_map() {
         if (!page_region_try_create(&memory_module.uregions[memory_module.uregions_num], (void*)physical_start, pages_num)) {
             continue;
         }
-        LOG(INFO, "Page region created: addr=%llu pages_num=%llu", physical_start, pages_num);
+        LOG(INFO, "Page region created: addr=%llu pages_num=%llu", (unsigned long long)physical_start, (unsigned long long)pages_num);
         memory_module.uregions_num++;
     }
 
-    if (memory_module.uregions_num == 0) {PANIC(memory_module_vtable.base.name, "No usable memory regions"); return;}
+    if (memory_module.uregions_num == 0) {
+        PANIC(memory_module_vtable.base.name, "No usable memory regions");
+    }
 
     qsort(memory_module.uregions, memory_module.uregions_num, sizeof(page_region), memory_module_uregions_comparator);
 
-    LOG(INFO, "Memory %llu memory descriptors", map->descriptors_num);
-    LOG(INFO, "Memory %llu usable regions (biggest %llu pages, smallest %llu pages)", memory_module.uregions_num, memory_module.uregions[0].pages_num, memory_module.uregions[memory_module.uregions_num - 1].pages_num);
+    LOG(INFO, "Memory %llu memory descriptors", (unsigned long long)map->descriptors_num);
+    LOG(INFO, "Memory %llu usable regions (biggest %llu pages, smallest %llu pages)", (unsigned long long)memory_module.uregions_num, (unsigned long long)memory_module.uregions[0].pages_num, (unsigned long long)memory_module.uregions[memory_module.uregions_num - 1].pages_num);
 }
 
 

@@ -137,6 +137,6 @@ static void integrity_module_parse_signatures() {
         LOG(WARN, "Integrity module failed to parse signatures.ini at line %d", err);
     }
 
-    LOG(INFO, "Integrity module registered %llu signatures", signatures_count(&integrity_module.signatures));
+    LOG(INFO, "Integrity module registered %llu signatures", (unsigned long long)signatures_count(&integrity_module.signatures));
     disk_module_file_close(f);
 }

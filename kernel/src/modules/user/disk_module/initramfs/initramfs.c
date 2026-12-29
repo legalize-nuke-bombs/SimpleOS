@@ -38,7 +38,7 @@ static bool initramfs_on_create(filesystem *base, filesystem_init_context *conte
     }
     initramfs *this = (initramfs*)base;
     this->initramfs = context->initramfs;
-    LOG(INFO, "Initramfs registered %llu files", this->initramfs->files_num);
+    LOG(INFO, "Initramfs registered %llu files", (unsigned long long)this->initramfs->files_num);
     return true;
 }
 static void initramfs_on_destroy(filesystem *base) {

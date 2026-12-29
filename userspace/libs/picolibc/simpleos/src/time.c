@@ -16,7 +16,7 @@ static time_t clock_time_to_unix(const clock_time *ct) {
     t.tm_hour = ct->hour;
     t.tm_min  = ct->minute;
     t.tm_sec  = ct->second;
-    t.tm_isdst = ct->daylight;
+    t.tm_isdst = (ct->daylight & CLOCK_TIME_IN_DAYLIGHT) ? 1 : 0;
     return mktime(&t);
 }
 int gettimeofday(struct timeval *restrict __p, void *restrict __tz) {

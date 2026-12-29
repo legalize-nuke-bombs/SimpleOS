@@ -160,7 +160,7 @@ static void config_module_parse_config_file() {
         LOG(WARN, "Config module failed to parse config.ini at line %d", err);
     }
 
-    LOG(INFO, "Config module knows %llu settings", settings_count(&config_module.settings));
+    LOG(INFO, "Config module knows %llu settings", (unsigned long long)settings_count(&config_module.settings));
 
     disk_module_file_close(f);
 }

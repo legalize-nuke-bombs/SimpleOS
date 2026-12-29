@@ -41,10 +41,10 @@ void clock_dumb_set_executioner(const clock_executioner executioner) {
         PANIC(clock_dumb_module_vtable.base.name, "Passed NULL get_ns executioner");
     }
 
-    if (clock_dumb_module.executioner.get_time != NULL) {
+    if (clock_dumb_module.executioner.get_time) {
         PANIC(clock_dumb_module_vtable.base.name, "get_time executioner is already set");
     }
-    if (clock_dumb_module.executioner.get_ns != NULL) {
+    if (clock_dumb_module.executioner.get_ns) {
         PANIC(clock_dumb_module_vtable.base.name, "get_ns executioner is already set");
     }
 

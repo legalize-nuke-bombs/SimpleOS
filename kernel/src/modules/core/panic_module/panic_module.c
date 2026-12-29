@@ -7,6 +7,7 @@
 #include "modules/core/logger_module/logger_module.h"
 #include <shared/colors.h>
 #include <shared/cpu.h>
+#include <shared/memory.h>
 #include <shared/string.h>
 
 #define PANIC_DETAILS_SIZE 1024
@@ -20,24 +21,32 @@ struct panic_module {
 } panic_module;
 
 
-_Noreturn void panic_module_panic(const char *place, const char *fmt, ...) {
+_Noreturn void panic_module_panic(const char *module_name, const char *fmt, ...) {
     cpu_cli();
 
     char details[PANIC_DETAILS_SIZE];
-    const char *details_safe = "NULL";
+    const char *details_safe = "(no details)";
     if (fmt != NULL) {
         va_list args;
         va_start(args, fmt);
-        vsnprintf(details, sizeof(details), fmt, args);
+        const int written = vsnprintf(details, sizeof(details), fmt, args);
         va_end(args);
-        details_safe = details;
+        if (written < 0) {
+            details_safe = "Formatting failed";
+        } else {
+            if ((uint64_t)written >= sizeof(details)) {
+                static const char marker[] = "... [truncated]";
+                memcpy(details + sizeof(details) - sizeof(marker), marker, sizeof(marker));
+            }
+            details_safe = details;
+        }
     }
 
-    const char* place_safe = place ? place : "NULL";
-
+    const char *module_name_safe = module_name ? module_name : "(unknown)";
     logger_module_emergency_log(color_white32,
-        NAME " %s stopped due to unexpected error\n):\n\n\n"
-            "Details:\n%s\n%s",
-            VERSION_STR, place_safe, details_safe);
+        NAME " %s stopped due to unexpected error\n\n"
+            "Module: %s\n"
+            "Details:\n%s",
+            VERSION_STR, module_name_safe, details_safe);
     cpu_hard_hlt();
 }

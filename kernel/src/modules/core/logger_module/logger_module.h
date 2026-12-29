@@ -11,14 +11,7 @@
 extern const struct core_module_vtable logger_module_vtable;
 extern struct logger_module logger_module;
 
-#define LOG(level, fmt, ...) do { \
-    logger_module_logl((level), (fmt), ##__VA_ARGS__); \
-    logger_module_flush(); \
-} while (0)
+#define LOG(level, fmt, ...) logger_module_log((level), (fmt) __VA_OPT__(,) __VA_ARGS__)
 
-void logger_module_log(uint32_t color, const char *fmt, ...);
-void logger_module_emergency_log(uint32_t color, const char *fmt, ...);
-void logger_module_logl(enum logger_level level, const char *fmt, ...);
-
-void logger_module_clear();
-void logger_module_flush();
+void logger_module_log(enum logger_level level, const char *fmt, ...) __attribute__((format(__printf__, 2, 3)));
+void logger_module_emergency_log(uint32_t color, const char *fmt, ...) __attribute__((format(__printf__, 2, 3)));
