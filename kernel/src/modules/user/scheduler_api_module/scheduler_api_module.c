@@ -226,12 +226,12 @@ static API uint32_t scheduler_api_module_graphics_pitch() {
 static API uint64_t scheduler_api_module_graphics_size() {
     return graphics_module_fb_size();
 }
-static API bool scheduler_api_module_graphics_put_pixels(const uint64_t tab, const uint32_t *bb) {
+static API bool scheduler_api_module_graphics_put_pixels(const uint64_t tab, const uint32_t *pixels) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
     bool result = task != NULL && task_shared_resources_owns_tab(scheduler_module_get_shared_resources(), task->pid, tab);
     if (result) {
-        result = display_module_put_pixels((uint16_t)tab, bb);
+        result = display_module_put_pixels((uint16_t)tab, pixels);
     }
     cpu_interrupts_restore(interrupt_flags);
     return result;

@@ -49,11 +49,12 @@ uint32_t* graphics_module_direct_fb() {
     return graphics_module.fb;
 }
 
-void graphics_module_put_pixels(const uint32_t *bb) {
-    if (!graphics_module.fb || !bb) {
-        return;
+bool graphics_module_put_pixels(const uint32_t *pixels) {
+    if (!graphics_module.fb || !pixels) {
+        return false;
     }
-    memcpy(graphics_module.fb, bb, graphics_module.fb_size);
+    memcpy(graphics_module.fb, pixels, graphics_module.fb_size);
+    return true;
 }
 uint32_t graphics_module_fb_width() {
     return graphics_module.fb_width;

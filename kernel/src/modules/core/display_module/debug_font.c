@@ -156,3 +156,6 @@ const uint8_t debug_font[128][8] = {
     { 0x6E, 0x3B, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},   // U+007E (~)
     { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}    // U+007F
 };
+
+_Static_assert(DEBUG_FONT_WIDTH == 8, "Debug font width must match its 8-bit rows");
+_Static_assert(DEBUG_FONT_HEIGHT == sizeof(debug_font[0]), "Debug font height must match its table rows");

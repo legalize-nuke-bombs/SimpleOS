@@ -8,6 +8,7 @@
 #include <shared/colors.h>
 #include <shared/cpu.h>
 #include <shared/saction.h>
+#include <shared/string.h>
 
 
 static void display_module_on_create();
@@ -42,7 +43,7 @@ static void display_module_on_destroy() {
 }
 
 static void display_module_set_tab_internal(uint16_t tab, bool emergency);
-static bool display_module_valid_tab(uint64_t tab);
+static bool display_module_valid_tab(uint16_t tab);
 
 
 void display_module_set_tab(const uint16_t tab) {
@@ -58,10 +59,16 @@ uint16_t display_module_get_tab() {
     return tab;
 }
 bool display_module_on_tab_switched_subscribe(void *listener, void (*f)(void *listener, void *context)) {
-    return saction_try_subscribe(&display_module.on_tab_switched, listener, f);
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const bool result = saction_try_subscribe(&display_module.on_tab_switched, listener, f);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 bool display_module_on_tab_switched_unsubscribe(void *listener) {
-    return saction_unsubscribe(&display_module.on_tab_switched, listener);
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const bool result = saction_unsubscribe(&display_module.on_tab_switched, listener);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
 
 void display_module_clear(const uint16_t tab) {
@@ -88,13 +95,13 @@ void display_module_put_char(const uint16_t tab, const char c, const uint32_t co
     cpu_interrupts_restore(interrupt_flags);
 }
 void display_module_print(const uint16_t tab, const uint32_t color, const char *message) {
-    if (message != NULL) {
+    if (message) {
         display_module_write(tab, color, message, strlen(message));
     }
 }
 void display_module_write(const uint16_t tab, const uint32_t color, const char *data, const uint64_t size) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    if (display_module_valid_tab(tab) && (data != NULL || size == 0)) {
+    if (display_module_valid_tab(tab) && (data || size == 0)) {
         for (uint64_t i = 0; i < size; i++) {
             console_tab_put_char(&display_module.tabs[tab], data[i], color);
         }
@@ -117,11 +124,11 @@ void display_module_set_bg_color(const uint16_t tab, const uint32_t color) {
 }
 
 
-bool display_module_put_pixels(const uint16_t tab, const uint32_t *bb) {
+bool display_module_put_pixels(const uint16_t tab, const uint32_t *pixels) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const bool result = bb != NULL && display_module_valid_tab(tab) && display_module.current_tab == tab;
+    bool result = pixels && display_module_valid_tab(tab) && display_module.current_tab == tab;
     if (result) {
-        graphics_module_put_pixels(bb);
+        result = graphics_module_put_pixels(pixels);
     }
     cpu_interrupts_restore(interrupt_flags);
     return result;
@@ -145,6 +152,6 @@ static void display_module_set_tab_internal(const uint16_t tab, const bool emerg
 done:
     cpu_interrupts_restore(interrupt_flags);
 }
-static bool display_module_valid_tab(const uint64_t tab) {
+static bool display_module_valid_tab(const uint16_t tab) {
     return tab < DISPLAY_MODULE_TABS_NUM;
 }

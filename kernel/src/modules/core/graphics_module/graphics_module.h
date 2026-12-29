@@ -16,7 +16,7 @@ extern struct graphics_module graphics_module;
 
 // Direct framebuffer access is reserved for display text output and panic.
 uint32_t* graphics_module_direct_fb();
-void graphics_module_put_pixels(const uint32_t *bb);
+bool graphics_module_put_pixels(const uint32_t *pixels);
 
 uint32_t graphics_module_fb_width();
 uint32_t graphics_module_fb_height();

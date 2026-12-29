@@ -44,7 +44,7 @@ typedef struct {
     uint32_t (*graphics_height)() API;
     uint32_t (*graphics_pitch)() API;
     uint64_t (*graphics_size)() API;
-    bool (*graphics_put_pixels)(uint64_t tab, const uint32_t *bb) API;
+    bool (*graphics_put_pixels)(uint64_t tab, const uint32_t *pixels) API;
 
     uint64_t (*file_open)(const char *path, file_mode mode) API;
     bool (*file_close)(uint64_t fd) API;
