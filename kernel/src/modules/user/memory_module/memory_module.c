@@ -7,6 +7,7 @@
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include <shared/algorithms.h>
+#include <shared/limits.h>
 #include "page_region.h"
 #include <kernel/mpage.h>
 #include <shared/string.h>
@@ -105,6 +106,10 @@ static void memory_module_parse_memory_map() {
 
 
 
+static uint64_t memory_module_allocation_size(void *ptr);
+static bool memory_module_free_pages_internal(void *ptr);
+
+
 void* memory_module_allocate_pages(const uint64_t pages_num, bool wipe) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     void *result = NULL;
@@ -132,9 +137,55 @@ done:
 }
 bool memory_module_free_pages(void *ptr) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const bool result = memory_module_free_pages_internal(ptr);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+bool memory_module_free_pages_range(void *ptr, const uint64_t size) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
     bool result = false;
-    if (memory_module.uregions_num == 0 || ptr == NULL) {
+    if (size == 0) {
         goto done;
+    }
+
+    uint64_t cursor = (uint64_t)ptr;
+    uint64_t remaining = size;
+    while (remaining > 0) {
+        const uint64_t extent_size = memory_module_allocation_size((void*)cursor);
+        if (extent_size == 0 || extent_size > remaining || cursor > UINT64_MAX - extent_size) {
+            goto done;
+        }
+        cursor += extent_size;
+        remaining -= extent_size;
+    }
+
+    cursor = (uint64_t)ptr;
+    remaining = size;
+    while (remaining > 0) {
+        const uint64_t extent_size = memory_module_allocation_size((void*)cursor);
+        if (!memory_module_free_pages_internal((void*)cursor)) {
+            PANIC(memory_module_vtable.base.name, "Failed to release a validated page range");
+        }
+        cursor += extent_size;
+        remaining -= extent_size;
+    }
+    result = true;
+
+done:
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+uint64_t memory_module_get_allocation_size(void *ptr) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const uint64_t result = memory_module_allocation_size(ptr);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+
+
+static uint64_t memory_module_allocation_size(void *ptr) {
+    if (memory_module.uregions_num == 0 || ptr == NULL) {
+        return 0;
     }
 
     const uint64_t addr = (uint64_t)ptr;
@@ -142,22 +193,34 @@ bool memory_module_free_pages(void *ptr) {
         const page_region *region = &memory_module.uregions[i];
         const uint64_t region_begin = page_region_begin(region);
         const uint64_t region_end = region_begin + page_region_size(region);
-        if (addr < region_begin || addr >= region_end) {
+        if (addr >= region_begin && addr < region_end) {
+            return page_region_allocated_size(region, ptr);
+        }
+    }
+    return 0;
+}
+static bool memory_module_free_pages_internal(void *ptr) {
+    const uint64_t size = memory_module_allocation_size(ptr);
+    if (size == 0) {
+        return false;
+    }
+
+    for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
+        const page_region *region = &memory_module.uregions[i];
+        const uint64_t region_begin = page_region_begin(region);
+        const uint64_t region_end = region_begin + page_region_size(region);
+        if ((uint64_t)ptr < region_begin || (uint64_t)ptr >= region_end) {
             continue;
         }
 
-        const uint64_t allocated_pages = page_region_allocated_size(region, ptr) / MPAGE_SIZE;
-        if (allocated_pages == 0 || !page_region_free_pages(region, ptr, allocated_pages)) {
-            goto done;
+        const uint64_t allocated_pages = size / MPAGE_SIZE;
+        if (!page_region_free_pages(region, ptr, allocated_pages)) {
+            return false;
         }
         memory_module.released_pages += allocated_pages;
-        result = true;
-        break;
+        return true;
     }
-
-done:
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
+    return false;
 }
 
 

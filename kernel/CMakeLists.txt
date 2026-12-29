@@ -7,7 +7,7 @@ target_link_libraries(simpleos_kernel_api INTERFACE simpleos_shared)
 file(GLOB_RECURSE KERNEL_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 add_executable(kernel ${KERNEL_SOURCES})
 target_include_directories(kernel PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(kernel PRIVATE simpleos_loader_api simpleos_kernel_api simpleos_shared_sources)
+target_link_libraries(kernel PRIVATE simpleos_loader_api simpleos_kernel_api simpleos_shared_sources simpleos_dlmalloc_sources)
 simpleos_configure_elf_target(kernel)
 target_compile_options(kernel PRIVATE -mgeneral-regs-only)
 

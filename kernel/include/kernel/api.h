@@ -58,6 +58,8 @@ typedef struct {
 
     void* (*memory_allocate_pages)(uint64_t pages_num) API;
     bool (*memory_free_pages)(void *ptr) API;
+    bool (*memory_free_pages_range)(void *ptr, uint64_t size) API;
+    uint64_t (*memory_get_allocation_size)(void *ptr) API;
     void (*memory_get_stats)(uint64_t *used, uint64_t *total) API;
 
     void (*interruptions_count)(uint64_t *calls_count_arr) API;

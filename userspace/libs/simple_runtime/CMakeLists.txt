@@ -9,7 +9,7 @@ add_library(simple_runtime STATIC
 target_include_directories(simple_runtime PUBLIC include PRIVATE src)
 target_link_libraries(simple_runtime
         PUBLIC simpleos_libc simpleos_kernel_api
-        PRIVATE simpleos_picolibc_sources
+        PRIVATE simpleos_picolibc_sources simpleos_dlmalloc_sources
 )
 
 target_compile_options(simple_runtime PRIVATE

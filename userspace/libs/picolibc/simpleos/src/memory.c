@@ -1,23 +1,183 @@
 #include <simple_runtime/state.h>
+#include <shared/dlmalloc.h>
+#include <shared/dlmalloc/backend.h>
 #include <errno.h>
+#include <malloc.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <unistd.h>
 
 
-void *sbrk(const ptrdiff_t __incr)
-{
-    if (__incr <= 0) {
+static mspace memory_space;
+
+
+static mspace memory_get_space();
+
+
+void *malloc(const size_t size) {
+    const mspace space = memory_get_space();
+    if (space == NULL) {
         errno = ENOMEM;
+        return NULL;
+    }
+
+    void *pointer = mspace_malloc(space, size);
+    if (pointer == NULL) {
+        errno = ENOMEM;
+    }
+    return pointer;
+}
+void free(void *pointer) {
+    if (memory_space != NULL) {
+        mspace_free(memory_space, pointer);
+    }
+}
+void *calloc(const size_t count, const size_t size) {
+    const mspace space = memory_get_space();
+    if (space == NULL) {
+        errno = ENOMEM;
+        return NULL;
+    }
+
+    void *pointer = mspace_calloc(space, count, size);
+    if (pointer == NULL) {
+        errno = ENOMEM;
+    }
+    return pointer;
+}
+void *realloc(void *pointer, const size_t size) {
+    const mspace space = memory_get_space();
+    if (space == NULL) {
+        errno = ENOMEM;
+        return NULL;
+    }
+
+    void *result = mspace_realloc(space, pointer, size);
+    if (result == NULL) {
+        errno = ENOMEM;
+    }
+    return result;
+}
+void *memalign(const size_t alignment, const size_t size) {
+    if (alignment == 0 || (alignment & (alignment - 1)) != 0) {
+        errno = EINVAL;
+        return NULL;
+    }
+
+    const mspace space = memory_get_space();
+    if (space == NULL) {
+        errno = ENOMEM;
+        return NULL;
+    }
+
+    void *pointer = mspace_memalign(space, alignment, size);
+    if (pointer == NULL) {
+        errno = ENOMEM;
+    }
+    return pointer;
+}
+int posix_memalign(void **output, const size_t alignment, const size_t size) {
+    if (alignment == 0 || (alignment & (alignment - 1)) != 0 || alignment % sizeof(void*) != 0) {
+        return EINVAL;
+    }
+
+    const mspace space = memory_get_space();
+    if (space == NULL) {
+        return ENOMEM;
+    }
+
+    void *pointer = mspace_memalign(space, alignment, size);
+    if (pointer == NULL) {
+        return ENOMEM;
+    }
+    *output = pointer;
+    return 0;
+}
+void cfree(void *pointer) {
+    free(pointer);
+}
+
+
+size_t malloc_usable_size(void *pointer) {
+    return pointer == NULL || memory_space == NULL ? 0 : mspace_usable_size(pointer);
+}
+struct mallinfo mallinfo() {
+    struct mallinfo result = {0};
+    const mspace space = memory_get_space();
+    if (space != NULL) {
+        result = mspace_mallinfo(space);
+    }
+    return result;
+}
+void malloc_stats() {
+    const struct mallinfo info = mallinfo();
+    fprintf(stderr, "max system bytes = %10zu\n", info.usmblks);
+    fprintf(stderr, "system bytes     = %10zu\n", info.arena + info.hblkhd);
+    fprintf(stderr, "in use bytes     = %10zu\n", info.uordblks);
+    fprintf(stderr, "free blocks      = %10zu\n", info.ordblks);
+    fprintf(stderr, "free bytes       = %10zu\n", info.fordblks);
+}
+int mallopt(const int parameter, const int value) {
+    const mspace space = memory_get_space();
+    return space == NULL ? 0 : mspace_mallopt(parameter, value);
+}
+int malloc_trim(const size_t padding) {
+    return memory_space == NULL ? 0 : mspace_trim(memory_space, padding);
+}
+
+
+int getpagesize() {
+    return MPAGE_SIZE;
+}
+void *valloc(const size_t size) {
+    return memalign(MPAGE_SIZE, size);
+}
+void *pvalloc(const size_t size) {
+    if (size > SIZE_MAX - (MPAGE_SIZE - 1)) {
+        errno = ENOMEM;
+        return NULL;
+    }
+    return valloc((size + MPAGE_SIZE - 1) / MPAGE_SIZE * MPAGE_SIZE);
+}
+
+
+void* dlmalloc_backend_mmap(size_t *size) {
+    if (size == NULL || *size == 0 || *size % MPAGE_SIZE != 0) {
         return (void*)-1;
     }
 
-    const uint64_t bytes = (uint64_t)__incr + sizeof(uint64_t);
-    const uint64_t pages_num = (bytes + MPAGE_SIZE - 1) / MPAGE_SIZE;
-    uint8_t *region = state.api->memory_allocate_pages(pages_num);
-    if (region == NULL) {
-        errno = ENOMEM;
+    void *pointer = state.api->memory_allocate_pages(*size / MPAGE_SIZE);
+    if (pointer == NULL) {
         return (void*)-1;
     }
 
-    /* AMD64 Picolibc expects 8 mod 16 here; the kernel owns the page-aligned base. */
-    return region + sizeof(uint64_t);
+    const uint64_t actual_size = state.api->memory_get_allocation_size(pointer);
+    if (actual_size < *size || actual_size % MPAGE_SIZE != 0) {
+        state.api->memory_free_pages(pointer);
+        return (void*)-1;
+    }
+
+    *size = actual_size;
+    return pointer;
+}
+int dlmalloc_backend_munmap(void *pointer, const size_t size) {
+    if (pointer == NULL || size == 0 || size % MPAGE_SIZE != 0) {
+        return -1;
+    }
+    return state.api->memory_free_pages_range(pointer, size) ? 0 : -1;
+}
+_Noreturn void dlmalloc_backend_abort() {
+    abort();
+}
+
+
+static mspace memory_get_space() {
+    if (memory_space == NULL) {
+        memory_space = create_mspace(0, 0);
+        if (memory_space != NULL) {
+            mspace_track_large_chunks(memory_space, 1);
+        }
+    }
+    return memory_space;
 }
