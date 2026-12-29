@@ -73,6 +73,7 @@ static void disk_module_on_destroy() {
     }
 }
 
+// TODO: Reduce interrupt-disabled file I/O latency.
 file_handle disk_module_file_open(const char *path, const file_mode mode) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     file_handle result = FILE_HANDLE_INVALID;
