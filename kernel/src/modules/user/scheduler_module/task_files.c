@@ -92,13 +92,13 @@ bool task_files_close(task_files *this, const uint64_t fd) {
 }
 int64_t task_files_read(task_files *this, const uint64_t fd, const uint64_t size, void *buffer) {
     const file_handle file = task_files_get_file(this, fd);
-    if (file == FILE_HANDLE_INVALID || size > INT64_MAX || (buffer == NULL && size != 0)) {
+    if (file == FILE_HANDLE_INVALID || size > INT64_MAX || (buffer == NULL && size)) {
         return -1;
     }
-    return (int64_t)disk_module_file_read(file, size, buffer);
+    return disk_module_file_read(file, size, buffer);
 }
 int64_t task_files_write(task_files *this, const uint64_t fd, const uint64_t size, const void *buffer) {
-    if (size > INT64_MAX || (buffer == NULL && size != 0)) {
+    if (size > INT64_MAX || (buffer == NULL && size)) {
         return -1;
     }
     const file_handle file = task_files_get_file(this, fd);

@@ -9,12 +9,12 @@
 #include "modules/core/logger_module/logger_module.h"
 
 
-typedef struct {
+typedef struct initramfs_file {
     const boot_initramfs_file *record;
     uint64_t cursor;
 } initramfs_file;
 
-typedef struct {
+typedef struct initramfs {
     filesystem base;
     const boot_initramfs *initramfs;
 } initramfs;
@@ -41,8 +41,6 @@ static bool initramfs_on_create(filesystem *base, filesystem_init_context *conte
     LOG(INFO, "Initramfs registered %llu files", (unsigned long long)this->initramfs->files_num);
     return true;
 }
-static void initramfs_on_destroy(filesystem *base) {
-}
 
 static file* initramfs_file_open(filesystem *base, const char *path, const file_mode mode) {
     if (mode.access != file_access_read_only || mode.existence != file_must_exist ||
@@ -60,9 +58,8 @@ static file* initramfs_file_open(filesystem *base, const char *path, const file_
     f->record = record;
     return (file*)f;
 }
-static bool initramfs_file_close(filesystem *base, file *bf) {
+static void initramfs_file_close(filesystem *base, file *bf) {
     heap_module_free(bf);
-    return true;
 }
 
 static uint64_t initramfs_file_size(filesystem *base, file *bf) {
@@ -70,7 +67,7 @@ static uint64_t initramfs_file_size(filesystem *base, file *bf) {
     return f->record->size;
 }
 
-static uint64_t initramfs_file_read(filesystem *base, file *bf, const uint64_t size, void *buffer) {
+static int64_t initramfs_file_read(filesystem *base, file *bf, const uint64_t size, void *buffer) {
     initramfs_file *f = (initramfs_file*)bf;
     if (f->cursor >= f->record->size) {
         return 0;
@@ -79,23 +76,22 @@ static uint64_t initramfs_file_read(filesystem *base, file *bf, const uint64_t s
     const uint64_t to_read = size < remaining ? size : remaining;
     memcpy(buffer, (const uint8_t*)f->record->data + f->cursor, to_read);
     f->cursor += to_read;
-    return to_read;
+    return (int64_t)to_read;
 }
 static int64_t initramfs_file_seek(filesystem *base, file *bf, const int64_t offset, const file_seek_origin origin) {
     initramfs_file *f = (initramfs_file*)bf;
     return file_seek_apply(&f->cursor, f->record->size, offset, origin);
 }
 static const void* initramfs_file_direct_read(filesystem *base, file *bf) {
-    const initramfs_file *f = (initramfs_file*)bf;
+    const initramfs_file *f = (const initramfs_file*)bf;
     return f->record->data;
 }
 
 
 const filesystem_vtable initramfs_vtable = {
     .name = "initramfs",
-    .size = sizeof(initramfs),
+    .instance_size = sizeof(initramfs),
     .on_create = initramfs_on_create,
-    .on_destroy = initramfs_on_destroy,
     .file_open = initramfs_file_open,
     .file_close = initramfs_file_close,
     .file_size = initramfs_file_size,

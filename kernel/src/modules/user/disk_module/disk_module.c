@@ -1,18 +1,34 @@
 #include "disk_module.h"
 #include "disk_path.h"
-#include <shared/tlist.h>
-#include <shared/limits.h>
-#include "modules/user/disk_module/initramfs/initramfs.h"
+#include "filesystem.h"
+#include "initramfs/initramfs.h"
+#include "pipefs/pipefs.h"
+#include "ramfs/ramfs.h"
+#include "modules/user/heap_module/heap_module.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include "core/engine.h"
 #include "core/engine_boot_context.h"
 #include <shared/cpu.h>
-#include "pipefs/pipefs.h"
-#include "ramfs/ramfs.h"
+#include <shared/hash.h>
+#include <shared/limits.h>
+#include <shared/tdict.h>
 
 
-TLIST_DEFINE(fs_list, filesystem*, heap_module_allocate, heap_module_free);
+#define DISK_MODULE_FS_COUNT 26
+
+typedef struct open_file {
+    filesystem *fs;
+    file *file;
+    uint64_t references;
+} open_file;
+static uint64_t open_files_hash_fn(const uint64_t *key) {
+    return hash_u64(*key);
+}
+static bool open_files_equals_fn(const uint64_t *a, const uint64_t *b) {
+    return *a == *b;
+}
+TDICT_DEFINE(open_files, uint64_t, open_file, open_files_hash_fn, open_files_equals_fn, heap_module_allocate, heap_module_free);
 
 
 static void disk_module_on_create();
@@ -25,21 +41,23 @@ const struct user_module_vtable disk_module_vtable = {
 };
 struct disk_module {
     struct user_module base;
-    fs_list fss;
+    filesystem *fss[DISK_MODULE_FS_COUNT];
     open_files files;
     uint64_t files_counter;
 } disk_module;
 
 
-static void disk_module_add_fs(const filesystem_vtable *fs_vtable);
+static void disk_module_add_fs(uint64_t index, const filesystem_vtable *fs_vtable);
 static open_file *disk_module_find_open_file(file_handle handle);
 
 static void disk_module_on_create() {
-    fs_list_create(&disk_module.fss);
+    for (uint64_t i = 0; i < DISK_MODULE_FS_COUNT; i++) {
+        disk_module.fss[i] = NULL;
+    }
     open_files_create(&disk_module.files);
-    disk_module_add_fs(&initramfs_vtable);
-    disk_module_add_fs(&pipefs_vtable);
-    disk_module_add_fs(&ramfs_vtable);
+    disk_module_add_fs(0, &initramfs_vtable);
+    disk_module_add_fs(1, &pipefs_vtable);
+    disk_module_add_fs(2, &ramfs_vtable);
 }
 static void disk_module_on_destroy() {
     open_files_iterator iterator = open_files_begin(&disk_module.files);
@@ -49,22 +67,24 @@ static void disk_module_on_destroy() {
     }
     open_files_destroy(&disk_module.files);
 
-    for (int64_t i = (int64_t)fs_list_count(&disk_module.fss) - 1; i >= 0; i--) {
-        filesystem *fs = *fs_list_get(&disk_module.fss, i);
-        filesystem_destroy(fs);
+    for (uint64_t i = 0; i < DISK_MODULE_FS_COUNT; i++) {
+        filesystem_destroy(disk_module.fss[i]);
+        disk_module.fss[i] = NULL;
     }
-    fs_list_destroy(&disk_module.fss);
 }
 
 file_handle disk_module_file_open(const char *path, const file_mode mode) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     file_handle result = FILE_HANDLE_INVALID;
     disk_path parsed;
-    if (!file_mode_valid(mode) || !disk_path_parse(path, &parsed) || parsed.disk >= fs_list_count(&disk_module.fss) || disk_module.files_counter == UINT64_MAX) {
+    if (!disk_path_parse(path, &parsed) || parsed.disk >= DISK_MODULE_FS_COUNT || disk_module.files_counter == UINT64_MAX) {
         goto done;
     }
 
-    filesystem* fs = *fs_list_get(&disk_module.fss, parsed.disk);
+    filesystem* fs = disk_module.fss[parsed.disk];
+    if (fs == NULL) {
+        goto done;
+    }
     file *file = filesystem_file_open(fs, parsed.path, mode);
     if (file == NULL) {
         goto done;
@@ -106,12 +126,14 @@ bool disk_module_file_close(const file_handle handle) {
         return true;
     }
 
-    const bool result = filesystem_file_close(open->fs, open->file);
-    if (result && !open_files_remove(&disk_module.files, &handle)) {
+    filesystem *fs = open->fs;
+    file *file = open->file;
+    if (!open_files_remove(&disk_module.files, &handle)) {
         PANIC(disk_module_vtable.base.name, "Failed to remove open file handle");
     }
+    filesystem_file_close(fs, file);
     cpu_interrupts_restore(interrupt_flags);
-    return result;
+    return true;
 }
 
 uint64_t disk_module_file_size(const file_handle handle) {
@@ -122,10 +144,10 @@ uint64_t disk_module_file_size(const file_handle handle) {
     return result;
 }
 
-uint64_t disk_module_file_read(const file_handle handle, const uint64_t size, void *buffer) {
+int64_t disk_module_file_read(const file_handle handle, const uint64_t size, void *buffer) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const open_file *open = disk_module_find_open_file(handle);
-    const uint64_t result = open == NULL ? 0 : filesystem_file_read(open->fs, open->file, size, buffer);
+    const int64_t result = open == NULL ? -1 : filesystem_file_read(open->fs, open->file, size, buffer);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
@@ -158,9 +180,9 @@ void* disk_module_file_direct_write(const file_handle handle) {
     return result;
 }
 
-static void disk_module_add_fs(const filesystem_vtable *fs_vtable) {
-    if (fs_vtable == NULL) {
-        LOG(WARN, "Disk module failed to add fs: fs_vtable is NULL");
+static void disk_module_add_fs(const uint64_t index, const filesystem_vtable *fs_vtable) {
+    if (index >= DISK_MODULE_FS_COUNT || fs_vtable == NULL) {
+        LOG(WARN, "Disk module failed to add fs: invalid registration");
         return;
     }
     const char* name = fs_vtable->name ? fs_vtable->name : "NULL";
@@ -168,17 +190,12 @@ static void disk_module_add_fs(const filesystem_vtable *fs_vtable) {
         .initramfs = &engine_get_boot_context()->info->initramfs,
     };
 
-    if (!fs_list_add(&disk_module.fss, NULL)) {
-        LOG(WARN, "Disk module failed to reserve space for %s", name);
-        return;
-    }
     filesystem *filesystem = filesystem_create(fs_vtable, &context);
     if (filesystem == NULL) {
         LOG(WARN, "Disk module failed to create %s", name);
-        fs_list_pop_back(&disk_module.fss);
         return;
     }
-    fs_list_set(&disk_module.fss, fs_list_count(&disk_module.fss) - 1, filesystem);
+    disk_module.fss[index] = filesystem;
 }
 
 static open_file *disk_module_find_open_file(const file_handle handle) {
@@ -189,9 +206,8 @@ static open_file *disk_module_find_open_file(const file_handle handle) {
 }
 
 
-
-open_files* disk_module_get_open_files() {
-    return &disk_module.files;
+uint64_t disk_module_open_files_count() {
+    return open_files_count(&disk_module.files);
 }
 uint64_t disk_module_files_lifetime_count() {
     return disk_module.files_counter;

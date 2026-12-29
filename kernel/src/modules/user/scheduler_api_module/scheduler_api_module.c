@@ -315,8 +315,7 @@ static API bool scheduler_api_module_file_share_reject(const uint64_t source_pid
 static API void scheduler_api_module_files_count(uint64_t *files_opened_count, uint64_t *files_lifetime_count) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     if (files_opened_count) {
-        const open_files *open_files = disk_module_get_open_files();
-        *files_opened_count = open_files_count(open_files);
+        *files_opened_count = disk_module_open_files_count();
     }
     if (files_lifetime_count) {
         *files_lifetime_count = disk_module_files_lifetime_count();

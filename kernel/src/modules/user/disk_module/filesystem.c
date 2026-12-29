@@ -2,21 +2,24 @@
 
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/user/heap_module/heap_module.h"
-#include "modules/core/panic_module/panic_module.h"
 #include <shared/limits.h>
 
 
 filesystem* filesystem_create(const filesystem_vtable *vtable, filesystem_init_context *context) {
-    const char* name = vtable->name ? vtable->name : "(null)";
     if (vtable == NULL) {
-        LOG(WARN, "Filesystem %s was not created: vtable is null", name);
+        LOG(WARN, "Filesystem was not created: vtable is null");
         return NULL;
     }
-    if (vtable->size < sizeof(filesystem)) {
+    const char* name = vtable->name ? vtable->name : "(null)";
+    if (vtable->instance_size < sizeof(filesystem)) {
         LOG(WARN, "Filesystem %s was not created: invalid child class size", name);
         return NULL;
     }
-    filesystem *this = heap_module_allocate0(vtable->size);
+    if (vtable->file_open == NULL || vtable->file_close == NULL) {
+        LOG(WARN, "Filesystem %s was not created: invalid file lifecycle", name);
+        return NULL;
+    }
+    filesystem *this = heap_module_allocate0(vtable->instance_size);
     if (this == NULL) {
         LOG(WARN, "Filesystem %s was not created: out of memory", name);
         return NULL;
@@ -33,31 +36,29 @@ filesystem* filesystem_create(const filesystem_vtable *vtable, filesystem_init_c
 }
 
 void filesystem_destroy(filesystem *this) {
+    if (this == NULL) {
+        return;
+    }
     if (this->vtable->on_destroy) {
         this->vtable->on_destroy(this);
     }
     heap_module_free(this);
 }
 
-const char* filesystem_get_name(const filesystem *this) {
-    if (this == NULL) {
-        return "(null)";
-    }
-    return this->vtable->name ? this->vtable->name : "(null)";
-}
-
 file* filesystem_file_open(filesystem *this, const char *path, const file_mode mode) {
-    if (this == NULL || path == NULL) {
+    if (this == NULL || path == NULL || !file_mode_valid(mode)) {
         return NULL;
     }
     return this->vtable->file_open ? this->vtable->file_open(this, path, mode) : NULL;
 }
 
-bool filesystem_file_close(filesystem *this, file *file) {
+void filesystem_file_close(filesystem *this, file *file) {
     if (this == NULL || file == NULL) {
-        return false;
+        return;
     }
-    return this->vtable->file_close ? this->vtable->file_close(this, file) : false;
+    if (this->vtable->file_close) {
+        this->vtable->file_close(this, file);
+    }
 }
 
 uint64_t filesystem_file_size(filesystem *this, file *file) {
@@ -67,15 +68,21 @@ uint64_t filesystem_file_size(filesystem *this, file *file) {
     return this->vtable->file_size ? this->vtable->file_size(this, file) : 0;
 }
 
-uint64_t filesystem_file_read(filesystem *this, file *file, const uint64_t size, void *buffer) {
-    if (this == NULL || file == NULL || size == 0 || buffer == NULL) {
+int64_t filesystem_file_read(filesystem *this, file *file, const uint64_t size, void *buffer) {
+    if (this == NULL || file == NULL || size > INT64_MAX || (buffer == NULL && size)) {
+        return -1;
+    }
+    if (size == 0) {
         return 0;
     }
-    return this->vtable->file_read ? this->vtable->file_read(this, file, size, buffer) : 0;
+    return this->vtable->file_read ? this->vtable->file_read(this, file, size, buffer) : -1;
 }
 int64_t filesystem_file_write(filesystem *this, file *file, const uint64_t size, const void *buffer) {
-    if (this == NULL || file == NULL || size > INT64_MAX || (buffer == NULL && size != 0)) {
+    if (this == NULL || file == NULL || size > INT64_MAX || (buffer == NULL && size)) {
         return -1;
+    }
+    if (size == 0) {
+        return 0;
     }
     return this->vtable->file_write ? this->vtable->file_write(this, file, size, buffer) : -1;
 }

@@ -4,19 +4,25 @@
 #include <shared/limits.h>
 
 
-typedef struct {
+typedef struct ramfs_file {
     uint8_t *data;
     uint64_t size;
     uint64_t cursor;
 } ramfs_file;
 
-typedef struct {
+typedef struct ramfs {
     filesystem base;
 } ramfs;
 
 
 static file* ramfs_file_open(filesystem *base, const char *path, const file_mode mode) {
-    if (mode.access != file_access_read_write || mode.existence == file_must_exist || !mode.handle.has_max_size || mode.handle.max_size == 0 || mode.handle.max_size > INT64_MAX || mode.handle.append || mode.handle.rewrite_on_overflow || mode.handle.clear_on_overflow || mode.handle.has_record_size) {
+    if (mode.access != file_access_read_write || mode.existence == file_must_exist) {
+        return NULL;
+    }
+    if (!mode.handle.has_max_size || mode.handle.max_size == 0 || mode.handle.max_size > INT64_MAX) {
+        return NULL;
+    }
+    if (mode.handle.append || mode.handle.rewrite_on_overflow || mode.handle.clear_on_overflow || mode.handle.has_record_size) {
         return NULL;
     }
 
@@ -32,18 +38,17 @@ static file* ramfs_file_open(filesystem *base, const char *path, const file_mode
     f->size = mode.handle.max_size;
     return (file*)f;
 }
-static bool ramfs_file_close(filesystem *base, file *bf) {
+static void ramfs_file_close(filesystem *base, file *bf) {
     ramfs_file *f = (ramfs_file*)bf;
     heap_module_free(f->data);
     heap_module_free(f);
-    return true;
 }
 
 static uint64_t ramfs_file_size(filesystem *base, file *bf) {
     const ramfs_file *f = (const ramfs_file*)bf;
     return f->size;
 }
-static uint64_t ramfs_file_read(filesystem *base, file *bf, const uint64_t size, void *buffer) {
+static int64_t ramfs_file_read(filesystem *base, file *bf, const uint64_t size, void *buffer) {
     ramfs_file *f = (ramfs_file*)bf;
     if (f->cursor >= f->size) {
         return 0;
@@ -52,7 +57,7 @@ static uint64_t ramfs_file_read(filesystem *base, file *bf, const uint64_t size,
     const uint64_t to_read = size < remaining ? size : remaining;
     memcpy(buffer, f->data + f->cursor, to_read);
     f->cursor += to_read;
-    return to_read;
+    return (int64_t)to_read;
 }
 static int64_t ramfs_file_write(filesystem *base, file *bf, const uint64_t size, const void *buffer) {
     ramfs_file *f = (ramfs_file*)bf;
@@ -81,7 +86,7 @@ static void* ramfs_file_direct_write(filesystem *base, file *bf) {
 
 const filesystem_vtable ramfs_vtable = {
     .name = "ramfs",
-    .size = sizeof(ramfs),
+    .instance_size = sizeof(ramfs),
     .file_open = ramfs_file_open,
     .file_close = ramfs_file_close,
     .file_size = ramfs_file_size,
