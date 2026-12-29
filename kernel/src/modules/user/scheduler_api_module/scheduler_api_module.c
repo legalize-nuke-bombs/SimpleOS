@@ -71,7 +71,7 @@ static API task_execute_result scheduler_api_module_execute(const char* name, co
 
     file_handle stdout = FILE_HANDLE_INVALID;
     if (stdout_fd != FD_INVALID) {
-        stdout = task_files_get_handle(&parent->files, stdout_fd);
+        stdout = task_files_get_file(&parent->files, stdout_fd);
         if (stdout == FILE_HANDLE_INVALID) {
             return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stdout};
         }
@@ -79,7 +79,7 @@ static API task_execute_result scheduler_api_module_execute(const char* name, co
 
     file_handle stderr = FILE_HANDLE_INVALID;
     if (stderr_fd != FD_INVALID) {
-        stderr = task_files_get_handle(&parent->files, stderr_fd);
+        stderr = task_files_get_file(&parent->files, stderr_fd);
         if (stderr == FILE_HANDLE_INVALID) {
             return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stderr};
         }

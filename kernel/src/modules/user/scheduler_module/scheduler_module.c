@@ -266,12 +266,12 @@ bool scheduler_module_push_unreliable_event(const uint64_t pid, const event_unre
     if (task == NULL || task->state == task_state_done || e == NULL) {
         return false;
     }
-    const file_handle handle = task_files_get_handle(&task->files, FD_EVENT_UNRELIABLE);
-    if (handle == FILE_HANDLE_INVALID) {
+    const file_handle file = task_files_get_file(&task->files, FD_EVENT_UNRELIABLE);
+    if (file == FILE_HANDLE_INVALID) {
         return false;
     }
 
-    const int64_t written = disk_module_file_write(handle, sizeof(*e), e);
+    const int64_t written = disk_module_file_write(file, sizeof(*e), e);
     if (written == sizeof(*e)) {
         return true;
     }
@@ -280,18 +280,18 @@ bool scheduler_module_push_unreliable_event(const uint64_t pid, const event_unre
     }
 
     const event_unreliable overflow = {.type = event_unreliable_type_overflow};
-    if (disk_module_file_write(handle, sizeof(overflow), &overflow) != sizeof(overflow)) {
+    if (disk_module_file_write(file, sizeof(overflow), &overflow) != sizeof(overflow)) {
         return false;
     }
-    return disk_module_file_write(handle, sizeof(*e), e) == sizeof(*e);
+    return disk_module_file_write(file, sizeof(*e), e) == sizeof(*e);
 }
 bool scheduler_module_push_reliable_event(const uint64_t pid, const event_reliable *e) {
     struct task *task = scheduler_module_get_task(pid);
     if (task == NULL || task->state == task_state_done || e == NULL) {
         return false;
     }
-    const file_handle handle = task_files_get_handle(&task->files, FD_EVENT_RELIABLE);
-    return handle != FILE_HANDLE_INVALID && disk_module_file_write(handle, sizeof(*e), e) == sizeof(*e);
+    const file_handle file = task_files_get_file(&task->files, FD_EVENT_RELIABLE);
+    return file != FILE_HANDLE_INVALID && disk_module_file_write(file, sizeof(*e), e) == sizeof(*e);
 }
 
 
@@ -318,14 +318,14 @@ bool scheduler_module_file_share_accept(const uint64_t source_pid, const uint64_
     if (source == NULL || source->state == task_state_done || target == NULL || fds == NULL) {
         return false;
     }
-    share_offer *offer = task_files_get_offer(&source->files, offer_id);
+    const file_offer *offer = task_files_get_offer(&source->files, offer_id);
     if (offer == NULL || offer->target_pid != target->pid || offer->count != count) {
         return false;
     }
 
     uint64_t installed_fds[FILE_SHARE_MAX_FILES];
     for (uint64_t i = 0; i < count; i++) {
-        installed_fds[i] = task_files_install_first_free(&target->files, offer->handles[i]);
+        installed_fds[i] = task_files_install_first_free(&target->files, offer->files[i]);
         if (installed_fds[i] == FD_INVALID) {
             for (uint64_t j = 0; j < i; j++) {
                 task_files_close(&target->files, installed_fds[j]);
@@ -348,11 +348,11 @@ bool scheduler_module_file_share_reject(const uint64_t source_pid, const uint64_
     if (source == NULL || target == NULL) {
         return false;
     }
-    const share_offer *offer = task_files_get_offer(&source->files, offer_id);
+    const file_offer *offer = task_files_get_offer(&source->files, offer_id);
     return offer != NULL && offer->target_pid == target->pid && task_files_remove_offer(&source->files, offer_id);
 }
 
-// TODO: General task resource limits should bound outgoing offers and clean stale offers to dead targets.
+// TODO: General task resource limits should bound file offers and clean stale offers to dead targets.
 bool scheduler_module_get_task_representation(const uint64_t pid, task_representation *representation) {
     const struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
     if (task != NULL) {

@@ -210,11 +210,11 @@ static bool task_create_event_file(task_files *files, const uint64_t fd, const u
             .record_size = record_size,
         },
     };
-    const file_handle event_handle = disk_module_file_open("B:/tmp", event_mode);
-    if (event_handle == FILE_HANDLE_INVALID) {
+    const file_handle event_file = disk_module_file_open("B:/tmp", event_mode);
+    if (event_file == FILE_HANDLE_INVALID) {
         return false;
     }
-    const bool installed = task_files_install(files, fd, event_handle);
-    disk_module_file_close(event_handle);
+    const bool installed = task_files_install(files, fd, event_file);
+    disk_module_file_close(event_file);
     return installed;
 }
