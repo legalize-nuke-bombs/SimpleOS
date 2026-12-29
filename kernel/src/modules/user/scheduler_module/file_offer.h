@@ -1,7 +1,7 @@
 #pragma once
 
 #include <shared/types.h>
-#include <kernel/events/event_reliable_files_shared.h>
+#include <kernel/file_offer_inbox.h>
 #include "modules/user/disk_module/file.h"
 
 

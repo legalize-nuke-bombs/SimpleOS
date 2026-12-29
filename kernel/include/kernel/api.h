@@ -4,7 +4,7 @@
 #include "file_seek.h"
 #include "file_mode.h"
 #include "task_execute_result.h"
-#include "task_representation.h"
+#include "child_exit.h"
 #include "clock_time.h"
 
 #define API __attribute__((sysv_abi))
@@ -13,9 +13,9 @@
 #define FD_STDIN 1
 #define FD_STDOUT 2
 #define FD_STDERR 3
-#define FD_EVENT_UNRELIABLE 4
-#define FD_EVENT_RELIABLE 5
-#define FD_FIRST_FREE (FD_EVENT_RELIABLE + 1)
+#define FD_INPUT 4
+#define FD_FILE_OFFER_INBOX 5
+#define FD_FIRST_FREE (FD_FILE_OFFER_INBOX + 1)
 
 typedef struct {
     void (*os_name)(const char **name, const char **version) API;
@@ -23,9 +23,10 @@ typedef struct {
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
     task_execute_result (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t stderr_fd, uint64_t user_args_num, const char** user_args) API;
-    bool (*task_get_representation)(uint64_t pid, task_representation *representation) API;
-    void (*tasks_count)(uint64_t *tasks_active_count, uint64_t *tasks_tombstones_count, uint64_t *tasks_lifetime_count) API;
-    uint64_t (*tasks_list)(task_representation *representations, uint64_t len, bool include_tombstones) API;
+    child_exit_result (*take_any_child_exit)(child_exit *exit) API;
+    child_exit_result (*take_specific_child_exit)(uint64_t pid, child_exit *exit) API;
+    bool (*task_is_alive)(uint64_t pid) API;
+    // TODO: Add a process manager API.
 
     bool (*service_reserve)(const char *name) API;
     bool (*service_release)() API;

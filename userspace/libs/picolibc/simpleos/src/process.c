@@ -10,7 +10,7 @@
 #include <simple_runtime/state.h>
 
 
-// TODO: Implement fork, execve and waitpid(-1); waitpid currently handles one PID and WNOHANG.
+// TODO: Implement fork and execve.
 pid_t fork() {
     errno = ENOSYS;
     return -1;
@@ -20,25 +20,19 @@ int execve(const char *pathname, char *const argv[], char *const envp[]) {
     return -1;
 }
 pid_t waitpid(const pid_t pid, int *status, int options) {
-    if (pid == -1) {
-        errno = ENOSYS;
-        return -1;
-    }
     while (true) {
-        task_representation representation;
-        if (!state.api->task_get_representation(pid, &representation)) {
-            errno = ECHILD;
-            return -1;
-        }
-        if (representation.state == task_state_finished_zombie) {
-            if (status) *status = representation.exit_code;
-            return pid;
-        }
-        if (representation.state == task_state_finished_destroyed) {
-            if (status == NULL) {
-                return pid;
+        child_exit exit;
+        const child_exit_result result = pid == -1
+            ? state.api->take_any_child_exit(&exit)
+            : state.api->take_specific_child_exit((uint64_t)pid, &exit);
+        if (result == child_exit_taken) {
+            if (status) {
+                *status = ((int)exit.exit_code & 0xff) << 8;
             }
-            errno = ENODATA;
+            return pid == -1 ? (pid_t)exit.pid : pid;
+        }
+        if (result == child_exit_no_child) {
+            errno = ECHILD;
             return -1;
         }
         if (options & WNOHANG) {

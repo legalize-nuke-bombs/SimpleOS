@@ -2,6 +2,6 @@
 
 #include <shared/types.h>
 
-typedef struct {
+typedef struct input_visibility {
     bool visible;
-} event_unreliable_tab_switched;
+} input_visibility;

@@ -32,7 +32,6 @@ const struct user_module_vtable scheduler_module_vtable = {
 struct scheduler_module {
     struct user_module base;
     tasks tasks;
-    tasks_tombstones tasks_tombstones;
     struct task_shared_resources shared_resources;
     uint64_t tasks_counter;
     uint64_t current_pid;
@@ -46,6 +45,7 @@ static void* scheduler_module_elf_allocate(uint64_t size);
 static void scheduler_module_elf_free(void *memory, uint64_t size);
 static void scheduler_module_handle_tick(void *listener, void *context);
 static void scheduler_module_save_current(void *interrupted_frame);
+static void scheduler_module_detach_children(struct task *task);
 static void scheduler_module_reap_done();
 static struct task *scheduler_module_find_next();
 static void scheduler_module_resume_next(struct task *next, const struct timer_callback_args *args);
@@ -55,7 +55,6 @@ static void scheduler_module_on_create() {
     scheduler_module_api_reset(&scheduler_module.api);
     task_shared_resources_create(&scheduler_module.shared_resources);
     tasks_create(&scheduler_module.tasks);
-    tasks_tombstones_create(&scheduler_module.tasks_tombstones);
     if (config_module_get_bool("block_untrusted", false, &scheduler_module.block_untrusted) != setting_status_ok) {
         LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
     }
@@ -70,16 +69,15 @@ static void scheduler_module_on_destroy() {
     struct task *task;
     while (tasks_next(&scheduler_module.tasks, &iterator, NULL, &task)) {
         task_shared_resources_release_all(&scheduler_module.shared_resources, task->pid);
+        scheduler_module_detach_children(task);
         task_destroy_full(task);
     }
     tasks_destroy(&scheduler_module.tasks);
-
-    tasks_tombstones_destroy(&scheduler_module.tasks_tombstones);
     task_shared_resources_destroy(&scheduler_module.shared_resources);
 }
 
 
-task_execute_result scheduler_module_register_task(const char *name, const void *data, const uint64_t size, const file_handle stdout, const file_handle stderr, const bool block_untrusted, const uint64_t user_args_num, const char **user_args) {
+task_execute_result scheduler_module_register_task(const uint64_t parent_pid, const char *name, const void *data, const uint64_t size, const file_handle stdout, const file_handle stderr, const bool block_untrusted, const uint64_t user_args_num, const char **user_args) {
     task_execute_result result = {.ok = false, .error = task_execute_error_memory_error};
     struct elf_image image = {0};
     struct task task;
@@ -119,13 +117,27 @@ task_execute_result scheduler_module_register_task(const char *name, const void 
     task_ready = true;
 
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    if (scheduler_module.tasks_counter == UINT64_MAX) {
+    struct task *parent = parent_pid ? tasks_get_ptr(&scheduler_module.tasks, &parent_pid) : NULL;
+    if (parent_pid && (parent == NULL || task_state_is_finished(parent->state))) {
+        result.error = task_execute_error_invalid_parent;
+    }
+    else if (scheduler_module.tasks_counter == UINT64_MAX) {
         result.error = task_execute_error_pid_exhausted;
     }
     else {
         const uint64_t pid = scheduler_module.tasks_counter + 1;
         task.pid = pid;
-        if (!tasks_try_add(&scheduler_module.tasks, &pid, task)) {
+        task.parent_pid = parent_pid;
+        if (parent && !child_records_try_add(&parent->children, &pid, (child_record){0})) {
+            result.error = task_execute_error_memory_error;
+        }
+        else if (!tasks_try_add(&scheduler_module.tasks, &pid, task)) {
+            if (parent_pid) {
+                parent = tasks_get_ptr(&scheduler_module.tasks, &parent_pid);
+                if (parent) {
+                    child_records_remove(&parent->children, &pid);
+                }
+            }
             result.error = task_execute_error_memory_error;
         }
         else {
@@ -177,22 +189,47 @@ static void scheduler_module_save_current(void *interrupted_frame) {
         current->state = task_state_interrupted;
     }
 }
+static void scheduler_module_detach_children(struct task *task) {
+    child_records_iterator iterator = child_records_begin(&task->children);
+    const uint64_t *child_pid;
+    child_record *record;
+    while (child_records_next(&task->children, &iterator, &child_pid, &record)) {
+        if (record->finished) {
+            continue;
+        }
+        struct task *child = tasks_get_ptr(&scheduler_module.tasks, child_pid);
+        if (child && child->parent_pid == task->pid) {
+            child->parent_pid = 0;
+        }
+    }
+}
 // TODO: Move task destruction out of timer IRQ.
 static void scheduler_module_reap_done() {
     tasks_iterator iterator = tasks_begin(&scheduler_module.tasks);
     struct task *task;
     while (tasks_next(&scheduler_module.tasks, &iterator, NULL, &task)) {
-        if (task->state != task_state_finished_zombie || task->pid == scheduler_module.current_pid) {
+        if (task->state != task_state_finished || task->pid == scheduler_module.current_pid) {
             continue;
         }
 
         const uint64_t task_pid = task->pid;
         const int64_t task_exit_code = task->exit_code;
+        if (task->parent_pid) {
+            struct task *parent = tasks_get_ptr(&scheduler_module.tasks, &task->parent_pid);
+            if (parent) {
+                child_record *record = child_records_get_ptr(&parent->children, &task_pid);
+                if (record == NULL) {
+                    PANIC(scheduler_module_vtable.base.name, "Child exit record not found");
+                }
+                record->exit_code = task_exit_code;
+                record->finished = true;
+            }
+        }
+
         // TODO: Remove file offers targeting task_pid from other tasks.
         task_shared_resources_release_all(&scheduler_module.shared_resources, task_pid);
-        struct task_tombstone tombstone;
-        task_destroy_tombstone(task, &tombstone);
-        tasks_tombstones_add(&scheduler_module.tasks_tombstones, &tombstone);
+        scheduler_module_detach_children(task);
+        task_destroy_full(task);
         tasks_remove(&scheduler_module.tasks, &task_pid);
         LOG(INFO, "Scheduler module finished task pid=%llu with exit code %lld", (unsigned long long)task_pid, (long long)task_exit_code);
     }
@@ -258,12 +295,12 @@ struct task* scheduler_module_current_task() {
 struct task *scheduler_module_get_task(const uint64_t pid) {
     return tasks_get_ptr(&scheduler_module.tasks, &pid);
 }
-bool scheduler_module_push_unreliable_event(const uint64_t pid, const event_unreliable *e) {
+bool scheduler_module_push_input(const uint64_t pid, const input_event *e) {
     struct task *task = scheduler_module_get_task(pid);
     if (task == NULL || task_state_is_finished(task->state) || e == NULL) {
         return false;
     }
-    const file_handle file = task_files_get_file(&task->files, FD_EVENT_UNRELIABLE);
+    const file_handle file = task_files_get_file(&task->files, FD_INPUT);
     if (file == FILE_HANDLE_INVALID) {
         return false;
     }
@@ -276,19 +313,19 @@ bool scheduler_module_push_unreliable_event(const uint64_t pid, const event_unre
         return false;
     }
 
-    const event_unreliable overflow = {.type = event_unreliable_type_overflow};
+    const input_event overflow = {.type = input_event_type_overflow};
     if (disk_module_file_write(file, sizeof(overflow), &overflow) != sizeof(overflow)) {
         return false;
     }
     return disk_module_file_write(file, sizeof(*e), e) == sizeof(*e);
 }
-bool scheduler_module_push_reliable_event(const uint64_t pid, const event_reliable *e) {
+bool scheduler_module_push_file_offer(const uint64_t pid, const file_offer_inbox_entry *entry) {
     struct task *task = scheduler_module_get_task(pid);
-    if (task == NULL || task_state_is_finished(task->state) || e == NULL) {
+    if (task == NULL || task_state_is_finished(task->state) || entry == NULL) {
         return false;
     }
-    const file_handle file = task_files_get_file(&task->files, FD_EVENT_RELIABLE);
-    return file != FILE_HANDLE_INVALID && disk_module_file_write(file, sizeof(*e), e) == sizeof(*e);
+    const file_handle file = task_files_get_file(&task->files, FD_FILE_OFFER_INBOX);
+    return file != FILE_HANDLE_INVALID && disk_module_file_write(file, sizeof(*entry), entry) == sizeof(*entry);
 }
 
 
@@ -299,12 +336,12 @@ bool scheduler_module_file_share(const uint64_t target_pid, const uint64_t count
         return false;
     }
 
-    event_reliable e = {.type = event_reliable_type_files_shared};
-    if (!task_files_create_offer(&source->files, source->pid, target_pid, count, fds, &e.files_shared)) {
+    file_offer_inbox_entry entry;
+    if (!task_files_create_offer(&source->files, source->pid, target_pid, count, fds, &entry)) {
         return false;
     }
-    if (!scheduler_module_push_reliable_event(target_pid, &e)) {
-        task_files_remove_offer(&source->files, e.files_shared.offer_id);
+    if (!scheduler_module_push_file_offer(target_pid, &entry)) {
+        task_files_remove_offer(&source->files, entry.offer_id);
         return false;
     }
     return true;
@@ -349,43 +386,58 @@ bool scheduler_module_file_share_reject(const uint64_t source_pid, const uint64_
     return offer != NULL && offer->target_pid == target->pid && task_files_remove_offer(&source->files, offer_id);
 }
 
-bool scheduler_module_get_task_representation(const uint64_t pid, task_representation *representation) {
-    if (representation == NULL) {
-        return false;
+child_exit_result scheduler_module_take_any_child_exit(child_exit *exit) {
+    if (exit == NULL) {
+        return child_exit_no_child;
+    }
+    struct task *parent = scheduler_module_current_task();
+    if (parent == NULL) {
+        return child_exit_no_child;
     }
 
-    const struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
-    if (task) {
-        *representation = task_get_representation(task);
-        return true;
+    child_records_iterator iterator = child_records_begin(&parent->children);
+    const uint64_t *pid;
+    child_record *record;
+    while (child_records_next(&parent->children, &iterator, &pid, &record)) {
+        if (!record->finished) {
+            continue;
+        }
+        *exit = (child_exit){.pid = *pid, .exit_code = record->exit_code};
+        const uint64_t finished_pid = *pid;
+        child_records_remove(&parent->children, &finished_pid);
+        return child_exit_taken;
     }
-
-    const struct task_tombstone *tombstone = tasks_tombstones_get(&scheduler_module.tasks_tombstones, pid);
-    if (tombstone) {
-        *representation = task_tombstone_get_representation(tombstone);
-        return true;
-    }
-    if (pid == 0 || pid > scheduler_module.tasks_counter) {
-        return false;
-    }
-
-    *representation = (task_representation){
-        .pid = pid,
-        .state = task_state_finished_destroyed,
-    };
-    return true;
+    return child_records_count(&parent->children) ? child_exit_not_ready : child_exit_no_child;
 }
+child_exit_result scheduler_module_take_specific_child_exit(const uint64_t pid, child_exit *exit) {
+    if (pid == 0 || exit == NULL) {
+        return child_exit_no_child;
+    }
+    struct task *parent = scheduler_module_current_task();
+    if (parent == NULL) {
+        return child_exit_no_child;
+    }
+
+    child_record *record = child_records_get_ptr(&parent->children, &pid);
+    if (record == NULL) {
+        return child_exit_no_child;
+    }
+    if (!record->finished) {
+        return child_exit_not_ready;
+    }
+
+    *exit = (child_exit){.pid = pid, .exit_code = record->exit_code};
+    child_records_remove(&parent->children, &pid);
+    return child_exit_taken;
+}
+bool scheduler_module_task_is_alive(const uint64_t pid) {
+    const struct task *task = tasks_get_ptr(&scheduler_module.tasks, &pid);
+    return task && !task_state_is_finished(task->state);
+}
+
+
 struct task_shared_resources *scheduler_module_get_shared_resources() {
     return &scheduler_module.shared_resources;
-}
-tasks *scheduler_module_get_tasks() {
-    return &scheduler_module.tasks;
-}
-tasks_tombstones *scheduler_module_get_tasks_tombstones() {
-    return &scheduler_module.tasks_tombstones;
-}
-uint64_t scheduler_module_get_tasks_lifetime_count() {
-    return scheduler_module.tasks_counter;
 }
 
 

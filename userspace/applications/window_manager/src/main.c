@@ -171,22 +171,22 @@ int main(const int argc, char **argv) {
 
     while (running) {
         while (true) {
-            event_reliable e;
-            const int64_t size = state.api->file_read(FD_EVENT_RELIABLE, sizeof(e), &e);
-            if (size < 0 || (size > 0 && size != sizeof(e))) {
+            file_offer_inbox_entry entry;
+            const int64_t size = state.api->file_read(FD_FILE_OFFER_INBOX, sizeof(entry), &entry);
+            if (size < 0 || (size > 0 && size != sizeof(entry))) {
                 goto done;
             }
             if (size == 0) {
                 break;
             }
-            if (e.type == event_reliable_type_files_shared && !client_take_files(&connection, &e.files_shared)) {
-                client_reject_files(&e.files_shared);
+            if (!client_take_files(&connection, &entry)) {
+                client_reject_files(&entry);
             }
         }
 
         while (true) {
-            event_unreliable e;
-            const int64_t size = state.api->file_read(FD_EVENT_UNRELIABLE, sizeof(e), &e);
+            input_event e;
+            const int64_t size = state.api->file_read(FD_INPUT, sizeof(e), &e);
             if (size < 0 || (size > 0 && size != sizeof(e))) {
                 goto done;
             }
@@ -195,7 +195,7 @@ int main(const int argc, char **argv) {
             }
 
             switch (e.type) {
-                case event_unreliable_type_key:
+                case input_event_type_key:
                     if (e.key.code == PIC_KEY_Q && !connection.connected) {
                         running = false;
                     }
@@ -203,14 +203,14 @@ int main(const int argc, char **argv) {
                         drop_client(&connection, tab, active, image, surface, surface_data);
                     }
                     break;
-                case event_unreliable_type_tab_switched:
-                    active = e.tab_switched.visible;
+                case input_event_type_visibility:
+                    active = e.visibility.visible;
                     present_surface(tab, active, surface_data);
                     if (connection.connected && !client_send_visibility(&connection, active)) {
                         drop_client(&connection, tab, active, image, surface, surface_data);
                     }
                     break;
-                case event_unreliable_type_overflow:
+                case input_event_type_overflow:
                     state.api->display_get_current_tab(&active, NULL);
                     present_surface(tab, active, surface_data);
                     if (connection.connected && !client_send_input_reset(&connection, active)) {

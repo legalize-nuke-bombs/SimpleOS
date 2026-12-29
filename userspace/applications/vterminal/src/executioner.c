@@ -94,11 +94,11 @@ bool executioner_start(executioner *this, const char *command) {
 bool executioner_active(const executioner *this) {
     return this != NULL && this->stdout_fd != FD_INVALID;
 }
-bool executioner_finished(const executioner *this, task_representation *representation) {
-    if (!executioner_active(this) || representation == NULL) {
+bool executioner_finished(const executioner *this, child_exit *exit) {
+    if (!executioner_active(this) || exit == NULL) {
         return false;
     }
-    return state.api->task_get_representation(this->pid, representation) && task_state_is_finished(representation->state);
+    return state.api->take_specific_child_exit(this->pid, exit) == child_exit_taken;
 }
 void executioner_finish(executioner *this) {
     executioner_close_fd(&this->stderr_fd);
@@ -195,6 +195,9 @@ static void executioner_print_task_execute_error(const executioner *this, const 
             break;
         case task_execute_error_pid_exhausted:
             printer_println(this->printer, "Task identifiers exhausted");
+            break;
+        case task_execute_error_invalid_parent:
+            printer_println(this->printer, "Invalid parent task");
             break;
     }
 }

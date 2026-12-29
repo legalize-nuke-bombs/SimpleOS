@@ -22,7 +22,7 @@ struct terminal {
 static bool terminal_pump_output(terminal *this);
 static int64_t terminal_pump_stream(terminal *this, executioner_stream stream, uint32_t color);
 static bool terminal_update_execution(terminal *this);
-static void terminal_handle_key(terminal *this, event_unreliable_key key);
+static void terminal_handle_key(terminal *this, input_key key);
 
 
 terminal *terminal_create(const uint64_t tab) {
@@ -56,15 +56,15 @@ bool terminal_run(terminal *this) {
             return false;
         }
 
-        event_unreliable e;
-        const int64_t size = state.api->file_read(FD_EVENT_UNRELIABLE, sizeof(e), &e);
+        input_event e;
+        const int64_t size = state.api->file_read(FD_INPUT, sizeof(e), &e);
         if (size == 0) {
             continue;
         }
         if (size != sizeof(e)) {
             return false;
         }
-        if (e.type == event_unreliable_type_key && e.key.down) {
+        if (e.type == input_event_type_key && e.key.down) {
             terminal_handle_key(this, e.key);
         }
     }
@@ -98,8 +98,8 @@ static int64_t terminal_pump_stream(terminal *this, const executioner_stream str
 }
 
 static bool terminal_update_execution(terminal *this) {
-    task_representation representation;
-    if (!executioner_finished(&this->executioner, &representation)) {
+    child_exit exit;
+    if (!executioner_finished(&this->executioner, &exit)) {
         return true;
     }
 
@@ -119,18 +119,13 @@ static bool terminal_update_execution(terminal *this) {
 
     executioner_finish(&this->executioner);
     char line[64];
-    if (representation.state == task_state_finished_zombie) {
-        snprintf(line, sizeof(line), "\nProcess exited with code %lld\n", (long long)representation.exit_code);
-    }
-    else {
-        snprintf(line, sizeof(line), "\nProcess exited; exit code unavailable\n");
-    }
+    snprintf(line, sizeof(line), "\nProcess exited with code %lld\n", (long long)exit.exit_code);
     printer_print(&this->printer, line);
     console_prompt(&this->console);
     return true;
 }
 
-static void terminal_handle_key(terminal *this, const event_unreliable_key key) {
+static void terminal_handle_key(terminal *this, const input_key key) {
     if (executioner_active(&this->executioner)) {
         return;
     }

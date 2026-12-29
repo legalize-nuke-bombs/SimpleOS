@@ -193,8 +193,7 @@ static void SIMPLEOS_CloseFiles(SDL_WindowData *data) {
 
 
 bool SIMPLEOS_ServerAlive(const SDL_WindowData *data) {
-    task_representation representation;
-    return data != NULL && state.api->task_get_representation(data->wm_pid, &representation) && !task_state_is_finished(representation.state);
+    return data != NULL && state.api->task_is_alive(data->wm_pid);
 }
 static bool SIMPLEOS_WriteMessage(const SDL_WindowData *data, const client_message *message) {
     while (true) {

@@ -20,7 +20,7 @@
 #include "modules/user/display_tab_switcher_module/display_tab_switcher_module.h"
 #include "modules/user/scheduler_module/scheduler_module.h"
 #include "modules/user/scheduler_api_module/scheduler_api_module.h"
-#include "modules/user/scheduler_events_module/scheduler_events_module.h"
+#include "modules/user/scheduler_input_module/scheduler_input_module.h"
 #include "modules/user/memory_module/memory_module.h"
 #include "modules/user/heap_module/heap_module.h"
 #include "modules/user/integrity_module/integrity_module.h"
@@ -131,7 +131,7 @@ static void module_manager_register_user() {
     module_manager_reg_user(&integrity_module, &integrity_module_vtable);
     module_manager_reg_user(&scheduler_module, &scheduler_module_vtable);
     module_manager_reg_user(&scheduler_api_module, &scheduler_api_module_vtable);
-    module_manager_reg_user(&scheduler_events_module, &scheduler_events_module_vtable);
+    module_manager_reg_user(&scheduler_input_module, &scheduler_input_module_vtable);
     module_manager_reg_user(&usermode_helper_module, &usermode_helper_module_vtable);
     module_manager_reg_user(&config_module, &config_module_vtable);
 }

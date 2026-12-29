@@ -30,6 +30,6 @@ uint64_t task_files_size(const task_files *this, uint64_t fd);
 const void* task_files_direct_read(const task_files *this, uint64_t fd);
 void* task_files_direct_write(const task_files *this, uint64_t fd);
 
-bool task_files_create_offer(task_files *this, uint64_t source_pid, uint64_t target_pid, uint64_t count, const uint64_t *source_fds, event_reliable_files_shared *event);
+bool task_files_create_offer(task_files *this, uint64_t source_pid, uint64_t target_pid, uint64_t count, const uint64_t *source_fds, file_offer_inbox_entry *entry);
 const file_offer* task_files_get_offer(const task_files *this, uint64_t offer_id);
 bool task_files_remove_offer(task_files *this, uint64_t offer_id);

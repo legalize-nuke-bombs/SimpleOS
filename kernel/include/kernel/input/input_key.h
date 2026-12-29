@@ -3,9 +3,9 @@
 #include <kernel/pic_key_code.h>
 #include <shared/types.h>
 
-typedef struct {
+typedef struct input_key {
     enum pic_key_code code;
     char key;
     bool down;
     bool repeat;
-} event_unreliable_key;
+} input_key;

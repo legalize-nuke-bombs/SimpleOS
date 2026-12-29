@@ -128,12 +128,12 @@ void* task_files_direct_write(const task_files *this, const uint64_t fd) {
 }
 
 
-bool task_files_create_offer(task_files *this, const uint64_t source_pid, const uint64_t target_pid, const uint64_t count, const uint64_t *source_fds, event_reliable_files_shared *event) {
-    if (source_pid == 0 || target_pid == 0 || source_fds == NULL || event == NULL || count == 0 || count > FILE_SHARE_MAX_FILES) {
+bool task_files_create_offer(task_files *this, const uint64_t source_pid, const uint64_t target_pid, const uint64_t count, const uint64_t *source_fds, file_offer_inbox_entry *entry) {
+    if (source_pid == 0 || target_pid == 0 || source_fds == NULL || entry == NULL || count == 0 || count > FILE_SHARE_MAX_FILES) {
         return false;
     }
 
-    *event = (event_reliable_files_shared){
+    *entry = (file_offer_inbox_entry){
         .source_pid = source_pid,
         .count = count,
     };
@@ -148,14 +148,14 @@ bool task_files_create_offer(task_files *this, const uint64_t source_pid, const 
         }
         offer.files[offer.count] = file;
         offer.count++;
-        event->source_fds[i] = source_fds[i];
+        entry->source_fds[i] = source_fds[i];
     }
     if (!file_offers_add(&this->offers, &offer)) {
         file_offer_destroy(&offer);
         return false;
     }
 
-    event->offer_id = offer.id;
+    entry->offer_id = offer.id;
     return true;
 }
 const file_offer* task_files_get_offer(const task_files *this, const uint64_t offer_id) {

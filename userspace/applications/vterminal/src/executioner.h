@@ -1,7 +1,7 @@
 #pragma once
 
 #include "printer.h"
-#include <kernel/task_representation.h>
+#include <kernel/child_exit.h>
 
 typedef enum {
     executioner_stream_stdout,
@@ -20,6 +20,6 @@ void executioner_destroy(executioner *this);
 
 bool executioner_start(executioner *this, const char *command);
 bool executioner_active(const executioner *this);
-bool executioner_finished(const executioner *this, task_representation *representation);
+bool executioner_finished(const executioner *this, child_exit *exit);
 void executioner_finish(executioner *this);
 int64_t executioner_read(const executioner *this, executioner_stream stream, uint64_t size, char *buffer);

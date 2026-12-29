@@ -7,13 +7,13 @@
 #include <shared/memory.h>
 #include <shared/cpu.h>
 #include <shared/limits.h>
-#include <kernel/events/event_unreliable.h>
-#include <kernel/events/event_reliable.h>
+#include <kernel/input/input_event.h>
+#include <kernel/file_offer_inbox.h>
 
 
 #define TASK_STACK_SIZE (64 * 1024)
-#define TASK_UNRELIABLE_EVENTS_NUM 128
-#define TASK_RELIABLE_EVENTS_NUM 16
+#define TASK_INPUT_RECORDS_NUM 128
+#define TASK_FILE_OFFER_INBOX_RECORDS_NUM 16
 
 
 static bool task_copy_args(struct task *this, const char *name, uint64_t user_args_num, const char **user_args, task_execute_error *error);
@@ -21,7 +21,7 @@ static void task_set_name(struct task *this, const char *name);
 static bool task_copy_arg(const char *source, uint64_t *total_size, char **output, task_execute_error *error);
 static bool task_arg_size(const char *arg, uint64_t *size);
 static bool task_create_files(task_files *files, file_handle stdout, file_handle stderr);
-static bool task_create_event_file(task_files *files, uint64_t fd, uint64_t records_num, uint64_t record_size, bool clear_on_overflow);
+static bool task_create_record_pipe(task_files *files, uint64_t fd, uint64_t records_num, uint64_t record_size, bool clear_on_overflow);
 
 
 bool task_create(struct task *this, const char *name, struct elf_image *image, const char *trusted_name, const file_handle stdout, const file_handle stderr, const api *api, const uint64_t user_args_num, const char **user_args, task_execute_error *error) {
@@ -31,6 +31,7 @@ bool task_create(struct task *this, const char *name, struct elf_image *image, c
     };
     task_files_create(&this->files);
     task_memory_create(&this->memory);
+    child_records_create(&this->children);
     elf_image_move(&this->image, image);
 
     task_execute_error failure;
@@ -77,20 +78,10 @@ fail:
     return false;
 }
 
-task_representation task_get_representation(const struct task *this) {
-    task_representation representation = {
-        .pid = this->pid,
-        .trusted_name = this->trusted_name,
-        .state = this->state,
-        .exit_code = this->exit_code,
-    };
-    memcpy(representation.name, this->name, TASK_NAME_SIZE);
-    return representation;
-}
-
 void task_destroy_full(struct task *this) {
     task_files_destroy(&this->files);
     task_memory_destroy(&this->memory);
+    child_records_destroy(&this->children);
 
     if (this->args) {
         for (uint64_t i = 0; i < this->args_num; i++) {
@@ -113,14 +104,6 @@ void task_destroy_full(struct task *this) {
     this->trusted_name = NULL;
 
     elf_image_destroy(&this->image);
-}
-
-void task_destroy_tombstone(struct task *this, struct task_tombstone *tombstone) {
-    *tombstone = (struct task_tombstone){
-        .pid = this->pid,
-        .exit_code = this->exit_code,
-    };
-    task_destroy_full(this);
 }
 
 void task_save_state(struct task *this, void *interrupted_frame) {
@@ -210,14 +193,14 @@ static bool task_arg_size(const char *arg, uint64_t *size) {
 static bool task_create_files(task_files *files, const file_handle stdout, const file_handle stderr) {
     if ((stdout != FILE_HANDLE_INVALID && !task_files_install(files, FD_STDOUT, stdout)) ||
         (stderr != FILE_HANDLE_INVALID && !task_files_install(files, FD_STDERR, stderr)) ||
-        !task_create_event_file(files, FD_EVENT_UNRELIABLE, TASK_UNRELIABLE_EVENTS_NUM, sizeof(event_unreliable), true) ||
-        !task_create_event_file(files, FD_EVENT_RELIABLE, TASK_RELIABLE_EVENTS_NUM, sizeof(event_reliable), false)) {
+        !task_create_record_pipe(files, FD_INPUT, TASK_INPUT_RECORDS_NUM, sizeof(input_event), true) ||
+        !task_create_record_pipe(files, FD_FILE_OFFER_INBOX, TASK_FILE_OFFER_INBOX_RECORDS_NUM, sizeof(file_offer_inbox_entry), false)) {
         return false;
     }
     return true;
 }
-static bool task_create_event_file(task_files *files, const uint64_t fd, const uint64_t records_num, const uint64_t record_size, const bool clear_on_overflow) {
-    const file_mode event_mode = {
+static bool task_create_record_pipe(task_files *files, const uint64_t fd, const uint64_t records_num, const uint64_t record_size, const bool clear_on_overflow) {
+    const file_mode pipe_mode = {
         .access = file_access_read_write,
         .existence = file_must_be_new,
         .handle = {
@@ -228,11 +211,11 @@ static bool task_create_event_file(task_files *files, const uint64_t fd, const u
             .record_size = record_size,
         },
     };
-    const file_handle event_file = disk_module_file_open("B:/tmp", event_mode);
-    if (event_file == FILE_HANDLE_INVALID) {
+    const file_handle pipe_file = disk_module_file_open("B:/tmp", pipe_mode);
+    if (pipe_file == FILE_HANDLE_INVALID) {
         return false;
     }
-    const bool installed = task_files_install(files, fd, event_file);
-    disk_module_file_close(event_file);
+    const bool installed = task_files_install(files, fd, pipe_file);
+    disk_module_file_close(pipe_file);
     return installed;
 }

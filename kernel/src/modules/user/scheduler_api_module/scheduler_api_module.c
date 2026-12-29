@@ -56,7 +56,7 @@ static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_
     struct task *task = scheduler_module_current_task();
     if (task != NULL) {
         task->exit_code = code;
-        task->state = task_state_finished_zombie;
+        task->state = task_state_finished;
     }
     cpu_interrupts_restore(interrupt_flags);
     while (true) {
@@ -84,54 +84,26 @@ static API task_execute_result scheduler_api_module_execute(const char* name, co
             return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stderr};
         }
     }
-    return scheduler_module_register_task(name, script, script_size, stdout, stderr, block_untrusted, user_args_num, user_args);
+    return scheduler_module_register_task(parent->pid, name, script, script_size, stdout, stderr, block_untrusted, user_args_num, user_args);
 }
-static API bool scheduler_api_module_task_get_representation(const uint64_t pid, task_representation *representation) {
+static API child_exit_result scheduler_api_module_take_any_child_exit(child_exit *exit) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const bool result = representation != NULL && scheduler_module_get_task_representation(pid, representation);
+    const child_exit_result result = scheduler_module_take_any_child_exit(exit);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API void scheduler_api_module_tasks_count(uint64_t *tasks_alive_count, uint64_t *tasks_tombstones_counter, uint64_t *tasks_lifetime_count) {
+static API child_exit_result scheduler_api_module_take_specific_child_exit(const uint64_t pid, child_exit *exit) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    if (tasks_alive_count) {
-        const tasks *tasks = scheduler_module_get_tasks();
-        *tasks_alive_count = tasks_count(tasks);
-    }
-    if (tasks_tombstones_counter) {
-        const tasks_tombstones *tasks_tombstones = scheduler_module_get_tasks_tombstones();
-        *tasks_tombstones_counter = tasks_tombstones_count(tasks_tombstones);
-    }
-    if (tasks_lifetime_count) {
-        *tasks_lifetime_count = scheduler_module_get_tasks_lifetime_count();
-    }
+    const child_exit_result result = scheduler_module_take_specific_child_exit(pid, exit);
     cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
-static API uint64_t scheduler_api_module_tasks_list(task_representation *representations, const uint64_t len, const bool include_tombstones) {
-    if (representations == NULL || len == 0) {
-        return 0;
-    }
+static API bool scheduler_api_module_task_is_alive(const uint64_t pid) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const tasks *tasks = scheduler_module_get_tasks();
-    uint64_t index = 0;
-    tasks_iterator iterator = tasks_begin(tasks);
-    struct task *task;
-    while (tasks_next(tasks, &iterator, NULL, &task) && index < len) {
-        representations[index++] = task_get_representation(task);
-    }
-    if (include_tombstones) {
-        const tasks_tombstones *tasks_tombstones = scheduler_module_get_tasks_tombstones();
-        tasks_tombstones_iterator tombstones_iterator = tasks_tombstones_begin(tasks_tombstones);
-        const struct task_tombstone *task_tombstone;
-        while (index < len && tasks_tombstones_next(tasks_tombstones, &tombstones_iterator, &task_tombstone)) {
-            representations[index++] = task_tombstone_get_representation(task_tombstone);
-        }
-    }
+    const bool result = scheduler_module_task_is_alive(pid);
     cpu_interrupts_restore(interrupt_flags);
-    return index;
+    return result;
 }
-
-
 static API bool scheduler_api_module_service_reserve(const char *name) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
@@ -400,9 +372,9 @@ static void scheduler_api_module_set_functions() {
     table->reset = scheduler_api_module_reset;
     table->exit = scheduler_api_module_exit;
     table->execute = scheduler_api_module_execute;
-    table->task_get_representation = scheduler_api_module_task_get_representation;
-    table->tasks_count = scheduler_api_module_tasks_count;
-    table->tasks_list = scheduler_api_module_tasks_list;
+    table->take_any_child_exit = scheduler_api_module_take_any_child_exit;
+    table->take_specific_child_exit = scheduler_api_module_take_specific_child_exit;
+    table->task_is_alive = scheduler_api_module_task_is_alive;
     table->service_reserve = scheduler_api_module_service_reserve;
     table->service_release = scheduler_api_module_service_release;
     table->service_find = scheduler_api_module_service_find;
