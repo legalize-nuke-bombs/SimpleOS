@@ -15,10 +15,6 @@ filesystem* filesystem_create(const filesystem_vtable *vtable, filesystem_init_c
         LOG(WARN, "Filesystem %s was not created: invalid child class size", name);
         return NULL;
     }
-    if (vtable->file_open == NULL || vtable->file_close == NULL) {
-        LOG(WARN, "Filesystem %s was not created: invalid file lifecycle", name);
-        return NULL;
-    }
     filesystem *this = heap_module_allocate0(vtable->instance_size);
     if (this == NULL) {
         LOG(WARN, "Filesystem %s was not created: out of memory", name);
