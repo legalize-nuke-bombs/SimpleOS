@@ -95,8 +95,8 @@ static void random_module_on_destroy() {
 
 static void random_module_handle_timer(void *listener, void *context) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const struct timer_callback_args *cnt = context;
-    random_module.reseed_prepare_timer += cnt->nanoseconds;
+    const struct timer_callback_args *args = context;
+    random_module.reseed_prepare_timer += args->period_ns;
     if (random_module.reseed_prepare_timer < RESEED_PREPARE_INTERVAL) {
         goto done;
     }

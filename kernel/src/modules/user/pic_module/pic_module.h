@@ -13,7 +13,7 @@ extern const struct user_module_vtable pic_module_vtable;
 extern struct pic_module pic_module;
 
 struct pic_timer_callback_args {
-    uint64_t nanoseconds;
+    uint64_t period_ns; // Nominal PIT period; IRQ coalescing may skip periods.
     void *interrupted_frame;
     void **next_frame;
     bool *next_frame_is_initial;
@@ -23,8 +23,8 @@ struct pic_keyboard_input_callback_args {
     bool down;
 };
 
-bool pic_module_timer_subscribe(void *listener, void (*f)(void *listener, void *context));
+bool pic_module_timer_subscribe(void *listener, void (*handler)(void *listener, void *context));
 bool pic_module_timer_unsubscribe(void *listener);
 
-bool pic_module_keyboard_input_subscribe(void *listener, void (*f)(void *listener, void *context));
+bool pic_module_keyboard_input_subscribe(void *listener, void (*handler)(void *listener, void *context));
 bool pic_module_keyboard_input_unsubscribe(void *listener);

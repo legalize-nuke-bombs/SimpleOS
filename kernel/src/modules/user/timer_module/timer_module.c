@@ -10,6 +10,9 @@
 
 static void timer_module_on_create();
 static void timer_module_on_destroy();
+static void timer_module_handle_pit(void *listener, void *context);
+
+
 const struct user_module_vtable timer_module_vtable = {
     .base.name = "timer",
     .base.on_create = timer_module_on_create,
@@ -21,9 +24,6 @@ struct timer_module {
     struct saction on_tick;
 } timer_module;
 
-
-
-static void timer_module_handle_pit(void *listener, void *context);
 
 static void timer_module_on_create() {
     saction_create(&timer_module.on_tick);
@@ -37,23 +37,21 @@ static void timer_module_on_destroy() {
 }
 
 
-
-
-static void timer_module_handle_pit(void *listener, void *context) {
-    const struct pic_timer_callback_args *cnt = context;
-    struct timer_callback_args args = {
-        .nanoseconds = cnt->nanoseconds,
-        .interrupted_frame = cnt->interrupted_frame,
-        .next_frame = cnt->next_frame,
-        .next_frame_is_initial = cnt->next_frame_is_initial,
-    };
-    saction_invoke(&timer_module.on_tick, &args);
-}
-
-
-bool timer_module_subscribe(void *listener, void (*f)(void *listener, void *context)) {
-    return saction_try_subscribe(&timer_module.on_tick, listener, f);
+bool timer_module_subscribe(void *listener, void (*handler)(void *listener, void *context)) {
+    return saction_try_subscribe(&timer_module.on_tick, listener, handler);
 }
 bool timer_module_unsubscribe(void *listener) {
     return saction_unsubscribe(&timer_module.on_tick, listener);
+}
+
+
+static void timer_module_handle_pit(void *listener, void *context) {
+    const struct pic_timer_callback_args *source_args = context;
+    struct timer_callback_args args = {
+        .period_ns = source_args->period_ns,
+        .interrupted_frame = source_args->interrupted_frame,
+        .next_frame = source_args->next_frame,
+        .next_frame_is_initial = source_args->next_frame_is_initial,
+    };
+    saction_invoke(&timer_module.on_tick, &args);
 }
