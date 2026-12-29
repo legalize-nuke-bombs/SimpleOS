@@ -5,7 +5,7 @@
 #include "interruption_code.h"
 
 
-const char* interruption_code_names[INTERRUPTION_CODES_NUM] = {
+const char *const interruption_code_names[INTERRUPTION_CODES_NUM] = {
     "Divide Error (#DE)",
     "Debug Exception (#DB)",
     "Non-Maskable Interrupt (NMI)",

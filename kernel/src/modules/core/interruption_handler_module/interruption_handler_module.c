@@ -4,9 +4,16 @@
 
 #include "interruption_handler_module.h"
 #include <shared/types.h>
+#include <shared/limits.h>
 #include <shared/cpu.h>
+#include <shared/memory.h>
 #include <shared/string.h>
 #include "modules/core/panic_module/panic_module.h"
+
+
+#define IDT_GATE_64_INTERRUPT_DPL0 0x8E
+#define IDT_OFFSET_MIDDLE_SHIFT 16
+#define IDT_OFFSET_HIGH_SHIFT 32
 
 
 // CPU-defined 16-byte AMD64 IDT gate. packed prevents compiler padding between fields.
@@ -25,6 +32,9 @@ struct idt_descriptor {
     uint16_t limit;           // IDT size in bytes minus one.
     uint64_t base;            // Virtual address of the first IDT entry.
 } __attribute__((packed));
+
+_Static_assert(sizeof(struct idt_entry) == 16, "Invalid IDT entry size");
+_Static_assert(sizeof(struct idt_descriptor) == 10, "Invalid IDT descriptor size");
 
 
 // Each vector needs a distinct raw entry so its number can be passed to the common dispatcher.
@@ -60,7 +70,7 @@ struct idt_descriptor {
     NO_ERROR_CODE(26) \
     NO_ERROR_CODE(27) \
     NO_ERROR_CODE(28) \
-    NO_ERROR_CODE(29) \
+    ERROR_CODE(29) \
     ERROR_CODE(30) \
     NO_ERROR_CODE(31) \
     NO_ERROR_CODE(32) \
@@ -291,11 +301,8 @@ struct idt_descriptor {
 
 static void interruption_handler_module_on_create();
 static void interruption_handler_module_on_destroy();
-typedef void *interruption_handler_handle_fn(enum interruption_code code, bool has_error_code, uint64_t error_code, const void *frame, void *interrupted_frame);
-static interruption_handler_handle_fn interruption_handler_handle;
-// An indirect asm call keeps C-only optimization from discarding the fifth argument and return value.
-static interruption_handler_handle_fn *volatile interruption_handler_handle_asm __attribute__((used)) = interruption_handler_handle;
-static volatile bool interruption_handler_initial_frame __attribute__((used));
+static const uint64_t interruption_handler_addresses[INTERRUPTION_CODES_NUM];
+
 
 const struct core_module_vtable interruption_handler_module_vtable = {
     .base.name = "interruption_handler",
@@ -305,18 +312,83 @@ const struct core_module_vtable interruption_handler_module_vtable = {
 };
 struct interruption_handler_module {
     struct core_module base;
-    struct idt_entry idt[INTERRUPTION_CODES_NUM];
+    _Alignas(16) struct idt_entry idt[INTERRUPTION_CODES_NUM];
     uint64_t calls_count[INTERRUPTION_CODES_NUM];
     void (*custom_handlers[INTERRUPTION_CODES_NUM])(const struct interruption_handler_args *args);
 } interruption_handler_module;
+
+_Static_assert(_Alignof(struct interruption_handler_module) >= 16, "Invalid IDT alignment");
+
+
+static void interruption_handler_module_on_create() {
+    memset(interruption_handler_module.calls_count, 0, sizeof(interruption_handler_module.calls_count));
+    memset(interruption_handler_module.custom_handlers, 0, sizeof(interruption_handler_module.custom_handlers));
+
+    const uint16_t selector = cpu_code_selector();
+    for (uint16_t code = 0; code < INTERRUPTION_CODES_NUM; ++code) {
+        const uint64_t address = interruption_handler_addresses[code];
+        // The handler address is split across three non-contiguous fields of the hardware gate.
+        interruption_handler_module.idt[code] = (struct idt_entry){
+            .offset_low = address & UINT16_MAX,
+            .selector = selector,
+            .ist = 0,
+            .attributes = IDT_GATE_64_INTERRUPT_DPL0,
+            .offset_middle = (address >> IDT_OFFSET_MIDDLE_SHIFT) & UINT16_MAX,
+            .offset_high = (address >> IDT_OFFSET_HIGH_SHIFT) & UINT32_MAX,
+            .reserved = 0
+        };
+    }
+
+    const struct idt_descriptor descriptor = {
+        .limit = sizeof(interruption_handler_module.idt) - 1,
+        .base = (uint64_t)interruption_handler_module.idt
+    };
+    __asm__ volatile("lidt %0" : : "m"(descriptor) : "memory");
+}
+static void interruption_handler_module_on_destroy() {
+}
+
+
+bool interruption_handler_module_set_custom_handler(const enum interruption_code code, void (*handler)(const struct interruption_handler_args *args)) {
+    const uint32_t index = (uint32_t)code;
+    if (index >= INTERRUPTION_CODES_NUM || handler == NULL || interruption_handler_module.custom_handlers[index]) {
+        return false;
+    }
+    interruption_handler_module.custom_handlers[index] = handler;
+    return true;
+}
+bool interruption_handler_module_drop_custom_handler(const enum interruption_code code, void (*handler)(const struct interruption_handler_args *args)) {
+    const uint32_t index = (uint32_t)code;
+    if (index >= INTERRUPTION_CODES_NUM || handler == NULL || interruption_handler_module.custom_handlers[index] != handler) {
+        return false;
+    }
+    interruption_handler_module.custom_handlers[index] = NULL;
+    return true;
+}
+
+
+uint64_t interruption_handler_module_calls_count(const enum interruption_code code) {
+    const uint32_t index = (uint32_t)code;
+    if (index >= INTERRUPTION_CODES_NUM) {
+        return 0;
+    }
+    return interruption_handler_module.calls_count[index];
+}
+
+
+typedef void *interruption_handler_handle_fn(enum interruption_code code, bool has_error_code, uint64_t error_code, const void *frame, void *interrupted_frame);
+static interruption_handler_handle_fn interruption_handler_handle;
+// An indirect asm call keeps C-only optimization from discarding the fifth argument and return value.
+static interruption_handler_handle_fn *volatile interruption_handler_handle_asm __attribute__((used)) = interruption_handler_handle;
+static volatile bool interruption_handler_initial_frame __attribute__((used));
 
 
 // Common dispatch reached by every generated raw entry.
 static __attribute__((noinline)) void *interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code, const void *frame, void *interrupted_frame) {
     interruption_handler_module.calls_count[code]++;
-    void (*custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
+    void (*const custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
     if (custom_handler == NULL) {
-        const uint64_t *values = frame;
+        const uint64_t *const values = frame;
         // Ring0 exceptions leave RSP immediately after RFLAGS. A privilege change also saves RSP and SS there.
         const uint64_t rsp = (values[1] & 3) == 0 ? (uint64_t)(values + 3) : values[3];
 
@@ -338,7 +410,6 @@ static __attribute__((noinline)) void *interruption_handler_handle(const enum in
             (void*)values[0], (void*)values[1], (void*)values[2], (void*)rsp,
             error_details, cr2_details
         );
-        return interrupted_frame;
     }
     void *next_frame = interrupted_frame;
     bool next_frame_is_initial = false;
@@ -468,53 +539,3 @@ static const uint64_t interruption_handler_addresses[INTERRUPTION_CODES_NUM] = {
 #undef INTERRUPTION_HANDLER_ASM_SAVE_REGISTERS
 #undef INTERRUPTION_HANDLER_ADDRESS_NO_ERROR_CODE
 #undef INTERRUPTION_HANDLER_ADDRESS_ERROR_CODE
-
-
-static void interruption_handler_module_on_create() {
-    const uint16_t selector = cpu_code_selector();
-    for (uint16_t code = 0; code < INTERRUPTION_CODES_NUM; ++code) {
-        const uint64_t address = interruption_handler_addresses[code];
-        // The handler address is split across three non-contiguous fields of the hardware gate.
-        interruption_handler_module.idt[code] = (struct idt_entry){
-            .offset_low = address & 0xFFFF,
-            .selector = selector,
-            .ist = 0,          // Use the current stack; dedicated IST stacks are not configured yet.
-            .attributes = 0x8E, // Present 64-bit interrupt gate with descriptor privilege level 0.
-            .offset_middle = (address >> 16) & 0xFFFF,
-            .offset_high = (address >> 32) & 0xFFFFFFFF,
-            .reserved = 0
-        };
-    }
-
-    const struct idt_descriptor descriptor = {
-        .limit = sizeof(interruption_handler_module.idt) - 1,
-        .base = (uint64_t)interruption_handler_module.idt
-    };
-    // Load the IDTR with our table. This does not change IF and does not enable hardware IRQs.
-    __asm__ volatile("lidt %0" : : "m"(descriptor) : "memory");
-}
-static void interruption_handler_module_on_destroy() {
-
-}
-
-
-bool interruption_handler_module_set_custom_handler(const enum interruption_code code, void (*f)(const struct interruption_handler_args *args)) {
-    if (interruption_handler_module.custom_handlers[code]) {
-        PANIC(interruption_handler_module_vtable.base.name, "Too many custom handlers");
-        return false;
-    }
-    interruption_handler_module.custom_handlers[code] = f;
-    return true;
-}
-bool interruption_handler_module_drop_custom_handler(const enum interruption_code code, void (*f)(const struct interruption_handler_args *args)) {
-    if (interruption_handler_module.custom_handlers[code] == f) {
-        interruption_handler_module.custom_handlers[code] = NULL;
-        return true;
-    }
-    return false;
-}
-
-
-uint64_t interruption_handler_module_calls_count(const enum interruption_code code) {
-    return interruption_handler_module.calls_count[code];
-}

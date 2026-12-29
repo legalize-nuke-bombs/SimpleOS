@@ -9,7 +9,7 @@
 enum interruption_code {
     interruption_code_divide_error = 0,
     interruption_code_debug_exception = 1,
-    interruption_code_interrupt = 2,
+    interruption_code_nmi = 2,
     interruption_code_breakpoint = 3,
     interruption_code_overflow = 4,
     interruption_code_bound_range_exceeded = 5,
@@ -264,4 +264,4 @@ enum interruption_code {
     interruption_code_vector_254 = 254,
     interruption_code_vector_255 = 255
 };
-extern const char* interruption_code_names[INTERRUPTION_CODES_NUM];
+extern const char *const interruption_code_names[INTERRUPTION_CODES_NUM];
