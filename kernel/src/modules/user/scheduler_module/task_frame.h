@@ -1,7 +1,7 @@
 #pragma once
 
 #include <shared/types.h>
-#include <kernel/task/task_start_args.h>
+#include <kernel/task_start_args.h>
 
 #define TASK_STACK_ALIGNMENT 16
 
