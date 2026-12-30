@@ -1,6 +1,6 @@
 #include "video.h"
 #include <simple_runtime.h>
-
+#include <kernel/file_descriptor.h>
 
 
 static uint64_t SIMPLEOS_OpenPipe(uint64_t record_size);

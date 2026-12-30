@@ -1,5 +1,6 @@
 #include <SDL3/SDL.h>
 #include <simple_runtime.h>
+#include <kernel/file_descriptor.h>
 #include <bearssl.h>
 #include <stdlib.h>
 #include <stdio.h>

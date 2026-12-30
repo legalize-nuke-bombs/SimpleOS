@@ -9,6 +9,7 @@
 #include <kernel/task_state.h>
 #include "task_files.h"
 #include "task_memory.h"
+#include "task_args.h"
 #include "child_records.h"
 #include <kernel/api.h>
 
@@ -30,10 +31,8 @@ struct task {
 
     task_files files;
     task_memory memory;
+    task_args args;
     child_records children;
-
-    uint64_t args_num;
-    char **args;
 
     int64_t exit_code;
 };

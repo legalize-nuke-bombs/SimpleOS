@@ -1,4 +1,6 @@
 #include <simple_runtime/state.h>
+#include <kernel/file_descriptor.h>
+#include <kernel/port.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
@@ -9,21 +11,9 @@
 #define STDIO_PORT_CHUNK_SIZE 1024
 
 
-static ssize_t write_port(uint64_t target_pid, uint16_t channel, const void *buffer, uint64_t size);
-
-
-static uint64_t file_from_posix_fd(const int fd) {
-    switch (fd) {
-        case 0:
-            return FD_STDIN;
-        case 1:
-            return FD_STDOUT;
-        case 2:
-            return FD_STDERR;
-        default:
-            return (uint64_t)fd;
-    }
-}
+static uint64_t file_from_posix_fd(int fd);
+static ssize_t write_file(int fd, const void *buffer, uint64_t size);
+static ssize_t write_standard_stream(int fd, const void *buffer, uint64_t size);
 
 
 int open(const char *path, const int flags, ...)
@@ -124,28 +114,9 @@ ssize_t write(const int __fd, const void *__buf, const size_t __nbyte)
         return 0;
     }
     if (__fd == 1 || __fd == 2) {
-        const uint64_t target_pid = __fd == 1 ? state.stdout_pid : state.stderr_pid;
-        if (target_pid == PORT_INVALID) {
-            return (ssize_t)__nbyte;
-        }
-        const uint16_t channel = __fd == 1 ? PORT_CHANNEL_STDOUT : PORT_CHANNEL_STDERR;
-        return write_port(target_pid, channel, __buf, __nbyte);
+        return write_standard_stream(__fd, __buf, __nbyte);
     }
-
-    for (;;) {
-        const int64_t result = state.api->file_write(file_from_posix_fd(__fd), __nbyte, __buf);
-        if (result < 0) {
-            errno = EBADF;
-            return -1;
-        }
-        if ((uint64_t)result > __nbyte) {
-            errno = EIO;
-            return -1;
-        }
-        if (result > 0) {
-            return result;
-        }
-    }
+    return write_file(__fd, __buf, __nbyte);
 }
 
 
@@ -211,14 +182,38 @@ int rename(const char *old_path, const char *new_path) {
 }
 
 
-
-int mkdir(const char* path, mode_t mode) {
+int mkdir(const char *path, mode_t mode) {
     errno = EROFS;
     return -1;
 }
 
 
-static ssize_t write_port(const uint64_t target_pid, const uint16_t channel, const void *buffer, const uint64_t size) {
+static uint64_t file_from_posix_fd(const int fd) {
+    return fd == 0 ? FD_STDIN : (uint64_t)fd;
+}
+static ssize_t write_file(const int fd, const void *buffer, const uint64_t size) {
+    while (true) {
+        const int64_t result = state.api->file_write(file_from_posix_fd(fd), size, buffer);
+        if (result < 0) {
+            errno = EBADF;
+            return -1;
+        }
+        if ((uint64_t)result > size) {
+            errno = EIO;
+            return -1;
+        }
+        if (result > 0) {
+            return (ssize_t)result;
+        }
+    }
+}
+static ssize_t write_standard_stream(const int fd, const void *buffer, const uint64_t size) {
+    const uint64_t target_pid = fd == 1 ? state.stdout_pid : state.stderr_pid;
+    if (target_pid == PORT_INVALID) {
+        return (ssize_t)size;
+    }
+
+    const uint16_t channel = fd == 1 ? PORT_CHANNEL_STDOUT : PORT_CHANNEL_STDERR;
     const uint64_t chunk = size < STDIO_PORT_CHUNK_SIZE ? size : STDIO_PORT_CHUNK_SIZE;
     while (true) {
         const port_send_result result = state.api->port_send(target_pid, channel, chunk, buffer);

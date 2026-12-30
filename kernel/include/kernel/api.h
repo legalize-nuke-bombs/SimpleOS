@@ -10,20 +10,12 @@
 
 #define API __attribute__((sysv_abi))
 
-#define FD_INVALID 0
-#define FD_STDIN 1
-#define FD_STDOUT 2
-#define FD_STDERR 3
-#define FD_INPUT 4
-#define FD_FILE_OFFER_INBOX 5
-#define FD_FIRST_FREE (FD_FILE_OFFER_INBOX + 1)
-
-typedef struct {
+typedef struct api {
     void (*os_name)(const char **name, const char **version) API;
     bool (*reset)(uint32_t reset_type) API;
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
-    task_execute_result (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_pid, uint64_t stderr_pid, uint64_t user_args_num, const char** user_args) API;
+    task_execute_result (*execute)(const char *name, const char *script, uint64_t script_size, bool block_untrusted, uint64_t stdout_pid, uint64_t stderr_pid, uint64_t user_args_num, const char **user_args) API;
     child_exit_result (*take_any_child_exit)(child_exit *exit) API;
     child_exit_result (*take_specific_child_exit)(uint64_t pid, child_exit *exit) API;
     bool (*task_is_alive)(uint64_t pid) API;

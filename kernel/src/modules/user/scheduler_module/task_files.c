@@ -1,5 +1,6 @@
 #include "task_files.h"
 #include <kernel/api.h>
+#include <kernel/file_descriptor.h>
 #include "modules/user/disk_module/disk_module.h"
 #include <shared/limits.h>
 
@@ -103,7 +104,7 @@ int64_t task_files_write(task_files *this, const uint64_t fd, const uint64_t siz
     }
     const file_handle file = task_files_get_file(this, fd);
     if (file == FILE_HANDLE_INVALID) {
-        return fd == FD_STDOUT || fd == FD_STDERR ? (int64_t)size : -1;
+        return -1;
     }
     return (int64_t)disk_module_file_write(file, size, buffer);
 }

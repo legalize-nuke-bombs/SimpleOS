@@ -6,10 +6,8 @@
 #include "modules/user/heap_module/heap_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include <kernel/api.h>
-#include <shared/string.h>
-#include <shared/memory.h>
+#include <kernel/file_descriptor.h>
 #include <shared/cpu.h>
-#include <shared/limits.h>
 #include <kernel/input/input_event.h>
 #include <kernel/file_offer_inbox.h>
 
@@ -19,10 +17,7 @@
 #define TASK_FILE_OFFER_INBOX_RECORDS_NUM 16
 
 
-static bool task_copy_args(struct task *this, const char *name, uint64_t user_args_num, const char **user_args, task_execute_error *error);
 static void task_set_name(struct task *this, const char *name);
-static bool task_copy_arg(const char *source, uint64_t *total_size, char **output, task_execute_error *error);
-static bool task_arg_size(const char *arg, uint64_t *size);
 static bool task_create_files(task_files *files);
 static bool task_create_record_pipe(task_files *files, uint64_t fd, uint64_t records_num, uint64_t record_size, bool clear_on_overflow);
 
@@ -38,9 +33,10 @@ bool task_create(struct task *this, const char *name, struct elf_image *image, c
     elf_image_move(&this->image, image);
 
     task_execute_error failure;
-    if (!task_copy_args(this, name, user_args_num, user_args, &failure)) {
+    if (!task_args_create(&this->args, name, user_args_num, user_args, &failure)) {
         goto fail;
     }
+    task_set_name(this, this->args.values[0]);
 
     this->stack = heap_module_allocate(TASK_STACK_SIZE);
     if (this->stack == NULL) {
@@ -57,8 +53,8 @@ bool task_create(struct task *this, const char *name, struct elf_image *image, c
         .magic = TASK_START_ARGS_MAGIC,
         .version = TASK_START_ARGS_VERSION,
         .api = api,
-        .args_num = this->args_num,
-        .args = this->args,
+        .args_num = this->args.count,
+        .args = this->args.values,
         .stdout_pid = stdout_pid,
         .stderr_pid = stderr_pid,
     };
@@ -90,17 +86,7 @@ void task_destroy(struct task *this) {
     task_files_destroy(&this->files);
     task_memory_destroy(&this->memory);
     child_records_destroy(&this->children);
-
-    if (this->args) {
-        for (uint64_t i = 0; i < this->args_num; i++) {
-            if (this->args[i]) {
-                heap_module_free(this->args[i]);
-            }
-        }
-        heap_module_free(this->args);
-        this->args = NULL;
-        this->args_num = 0;
-    }
+    task_args_destroy(&this->args);
 
     if (this->stack) {
         heap_module_free(this->stack);
@@ -124,42 +110,6 @@ void* task_prepare_restore(struct task *this) {
 }
 
 
-static bool task_copy_args(struct task *this, const char *name, const uint64_t user_args_num, const char **user_args, task_execute_error *error) {
-    if (user_args_num > INT32_MAX - 1 || (user_args_num && user_args == NULL)) {
-        *error = task_execute_error_invalid_argument;
-        return false;
-    }
-    if (name == NULL) {
-        name = "(null)";
-    }
-
-    const uint64_t args_num = user_args_num + 1;
-    const uint64_t pointers_size = (args_num + 1) * sizeof(char *);
-    if (pointers_size > TASK_ARGS_MAX_TOTAL_SIZE) {
-        *error = task_execute_error_invalid_argument;
-        return false;
-    }
-
-    uint64_t total_size = pointers_size;
-    task_set_name(this, name);
-
-    this->args = heap_module_allocate0(pointers_size);
-    if (this->args == NULL) {
-        *error = task_execute_error_memory_error;
-        return false;
-    }
-    this->args_num = args_num;
-
-    if (!task_copy_arg(name, &total_size, &this->args[0], error)) {
-        return false;
-    }
-    for (uint64_t i = 1; i < args_num; i++) {
-        if (!task_copy_arg(user_args[i - 1], &total_size, &this->args[i], error)) {
-            return false;
-        }
-    }
-    return true;
-}
 static void task_set_name(struct task *this, const char *name) {
     uint64_t i = 0;
     while (i + 1 < TASK_NAME_SIZE && name[i]) {
@@ -168,36 +118,6 @@ static void task_set_name(struct task *this, const char *name) {
     }
     this->name[i] = '\0';
 }
-static bool task_copy_arg(const char *source, uint64_t *total_size, char **output, task_execute_error *error) {
-    uint64_t size;
-    if (!task_arg_size(source, &size) || *total_size > TASK_ARGS_MAX_TOTAL_SIZE || size > TASK_ARGS_MAX_TOTAL_SIZE - *total_size) {
-        *error = task_execute_error_invalid_argument;
-        return false;
-    }
-
-    char *copy = heap_module_allocate(size);
-    if (copy == NULL) {
-        *error = task_execute_error_memory_error;
-        return false;
-    }
-    memcpy(copy, source, size);
-    *output = copy;
-    *total_size += size;
-    return true;
-}
-static bool task_arg_size(const char *arg, uint64_t *size) {
-    if (arg == NULL) {
-        return false;
-    }
-    for (uint64_t i = 0; i < TASK_ARG_MAX_SIZE; i++) {
-        if (arg[i] == '\0') {
-            *size = i + 1;
-            return true;
-        }
-    }
-    return false;
-}
-
 static bool task_create_files(task_files *files) {
     if (!task_create_record_pipe(files, FD_INPUT, TASK_INPUT_RECORDS_NUM, sizeof(input_event), true) ||
         !task_create_record_pipe(files, FD_FILE_OFFER_INBOX, TASK_FILE_OFFER_INBOX_RECORDS_NUM, sizeof(file_offer_inbox_entry), false)) {

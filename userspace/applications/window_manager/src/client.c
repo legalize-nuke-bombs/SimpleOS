@@ -1,4 +1,5 @@
 #include "client.h"
+#include <kernel/file_descriptor.h>
 
 
 static bool client_write(const client *this, const server_message *message) {

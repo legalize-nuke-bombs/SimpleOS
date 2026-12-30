@@ -1,5 +1,6 @@
 #include "terminal.h"
 #include <simple_runtime.h>
+#include <kernel/file_descriptor.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "console.h"

@@ -18,6 +18,7 @@
 #include "modules/user/memory_module/memory_module.h"
 #include <kernel/page_size.h>
 #include <kernel/api.h>
+#include <kernel/file_descriptor.h>
 #include "core/engine.h"
 #include <shared/cpu.h>
 #include <shared/memory.h>

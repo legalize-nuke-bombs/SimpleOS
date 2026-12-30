@@ -65,7 +65,7 @@ static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_
         cpu_hlt();
     }
 }
-static API task_execute_result scheduler_api_module_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_pid, const uint64_t stderr_pid, const uint64_t user_args_num, const char** user_args) {
+static API task_execute_result scheduler_api_module_execute(const char *name, const char *script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_pid, const uint64_t stderr_pid, const uint64_t user_args_num, const char **user_args) {
     struct task *parent = scheduler_module_current_task();
     if (parent == NULL) {
         return (task_execute_result){.ok = false, .error = task_execute_error_invalid_argument};
