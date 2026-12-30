@@ -14,7 +14,7 @@
 #include "modules/user/config_module/config_module.h"
 
 
-#define MAX_CPU_RD_ITERATIONS 1024
+#define MAX_CPU_RD_ITERATIONS 8
 #define MEMORY_NOISE_SIZE (64 * 1024)
 
 #define RESEED_INTERVAL_DEFAULT_SECONDS ((uint64_t)60)

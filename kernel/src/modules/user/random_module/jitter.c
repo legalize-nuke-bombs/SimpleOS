@@ -16,6 +16,10 @@ static uint64_t sm64(uint64_t x) {
 
 
 void jitter_create(struct jitter *this) {
+    this->current_sample = 0;
+    memset(this->d1, 0, sizeof(this->d1));
+    memset(this->d2, 0, sizeof(this->d2));
+    memset(this->d3, 0, sizeof(this->d3));
     for (uint32_t i = 0; i < JITTER_MEMORY_LEN; i++) {
         this->memory[i] = sm64(i);
     }
@@ -25,7 +29,8 @@ void jitter_destroy(struct jitter *this) {
 }
 
 void jitter_prepare(struct jitter *this, const uint64_t samples) {
-    const uint64_t end = minu64(this->current_sample + samples, JITTER_SAMPLES_NUM);
+    const uint64_t remaining = JITTER_SAMPLES_NUM - this->current_sample;
+    const uint64_t end = this->current_sample + minu64(samples, remaining);
     for (uint64_t i = this->current_sample; i < end; i++) {
         uint64_t l1;
         cpu_rdtscp(&l1, NULL);
@@ -67,7 +72,7 @@ bool jitter_take256(struct jitter *this, uint8_t *output) {
     }
 
     this->current_sample = 0;
-    crypto_blake2b(output, sizeof(uint256_t), (const uint8_t *)this->d3, sizeof(this->d3));
+    crypto_blake2b(output, sizeof(uint256_t), (const uint8_t*)(this->d3 + 2), (JITTER_SAMPLES_NUM - 2) * sizeof(this->d3[0]));
     memset(this->d1, 0, sizeof(this->d1));
     memset(this->d2, 0, sizeof(this->d2));
     memset(this->d3, 0, sizeof(this->d3));
