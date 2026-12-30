@@ -1,6 +1,5 @@
 #include "tab_registry.h"
 #include <kernel/display/display_tabs.h>
-#include "modules/core/display_module/display_module.h"
 
 
 typedef struct tab_registry {
@@ -32,9 +31,6 @@ bool tab_registry_book(const uint64_t pid, const uint64_t tab) {
 bool tab_registry_release(const uint64_t pid, const uint64_t tab) {
     if (!tab_registry_owns(pid, tab)) {
         return false;
-    }
-    if (display_module_get_tab() == tab) {
-        display_module_set_tab(DISPLAY_MODULE_KERNEL_TAB);
     }
     registry.owners[tab] = 0;
     return true;
