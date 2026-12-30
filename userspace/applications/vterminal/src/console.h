@@ -1,8 +1,9 @@
 #pragma once
 
+#include <stdint.h>
 #include "printer.h"
 
-#define CONSOLE_LINE_MAX_LEN (1024 - 1)
+#define CONSOLE_LINE_MAX_LEN 1023
 
 typedef struct {
     printer *printer;
@@ -10,8 +11,8 @@ typedef struct {
     uint64_t line_len;
 } console;
 
-void console_create(console *this, printer *printer, uint64_t tab);
+bool console_create(console *this, printer *printer, uint64_t tab);
 void console_destroy(console *this);
 
-const char *console_notify_key_pressed(console *this, char c);
-void console_prompt(console *this);
+bool console_notify_key_pressed(console *this, char c, const char **line);
+bool console_prompt(console *this);

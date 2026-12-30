@@ -2,22 +2,22 @@
 #include <simple_runtime.h>
 
 
+static bool SIMPLEOS_WindowIsCurrent(SDL_WindowData *data);
+
+
 bool SIMPLEOS_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, const SDL_PropertiesID create_props) {
     SDL_VideoData *video = _this->internal;
-    const uint32_t width = state.api->graphics_width();
-    const uint32_t height = state.api->graphics_height();
     if (video->window != NULL) {
         return SDL_SetError("SimpleOS currently supports one window per process");
     }
+
     const SDL_WindowFlags requested_flags = (SDL_WindowFlags)SDL_GetNumberProperty(create_props, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, 0);
-    if ((requested_flags & SDL_WINDOW_FULLSCREEN) == 0 || (window->pending_flags & SDL_WINDOW_FULLSCREEN) == 0) {
-        return SDL_SetError("SimpleOS currently supports fullscreen windows only");
+    const SDL_WindowFlags flags = window->flags | requested_flags;
+    if (requested_flags & SDL_WINDOW_HIDDEN) {
+        return SDL_SetError("SimpleOS does not support initially hidden windows");
     }
-    if ((window->flags & (SDL_WINDOW_OPENGL | SDL_WINDOW_VULKAN | SDL_WINDOW_TOOLTIP | SDL_WINDOW_POPUP_MENU)) != 0) {
+    if (flags & (SDL_WINDOW_OPENGL | SDL_WINDOW_VULKAN | SDL_WINDOW_METAL | SDL_WINDOW_TOOLTIP | SDL_WINDOW_POPUP_MENU)) {
         return SDL_SetError("Unsupported SimpleOS window type");
-    }
-    if (window->w != (int)width || window->h != (int)height) {
-        return SDL_SetError("SimpleOS window dimensions must match the display");
     }
 
     SDL_WindowData *data = SDL_calloc(1, sizeof(SDL_WindowData));
@@ -39,11 +39,14 @@ bool SIMPLEOS_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, const SDL
 
     video->window = window;
     window->internal = data;
-    window->x = 0;
-    window->y = 0;
-    state.api->display_get_current_tab(&data->visible, NULL);
-    SDL_SetKeyboardFocus(data->visible ? window : NULL);
+    data->visible = SIMPLEOS_WindowIsCurrent(data);
     return true;
+}
+void SIMPLEOS_ShowWindow(SDL_VideoDevice *_this, SDL_Window *window) {
+    SDL_WindowData *data = window->internal;
+    if (data != NULL && data->visible) {
+        SDL_SetKeyboardFocus(window);
+    }
 }
 
 void SIMPLEOS_DestroyWindow(SDL_VideoDevice *_this, SDL_Window *window) {
@@ -71,15 +74,41 @@ bool SIMPLEOS_CreateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window
     return true;
 }
 bool SIMPLEOS_UpdateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window, const SDL_Rect *rects, const int numrects) {
-    const SDL_WindowData *data = window->internal;
-    if (data == NULL || (rects == NULL && numrects != 0)) {
+    if (numrects < 0) {
+        return SDL_InvalidParamError("numrects");
+    }
+    if (rects == NULL && numrects > 0) {
+        return SDL_InvalidParamError("rects");
+    }
+    if (numrects == 0) {
+        return true;
+    }
+
+    SDL_WindowData *data = window->internal;
+    if (data == NULL) {
         return SDL_SetError("Invalid SimpleOS framebuffer update");
     }
-    if (numrects && data->visible && !state.api->graphics_put_pixels(data->tab, data->pixels, state.api->graphics_size())) {
-        return SDL_SetError("Failed to present SimpleOS window framebuffer");
+    if (!SIMPLEOS_WindowIsCurrent(data)) {
+        return true;
     }
-    return true;
+    if (state.api->graphics_put_pixels(data->tab, data->pixels, state.api->graphics_size())) {
+        return true;
+    }
+
+    // A tab switch may race the present; dropping that frame is not an error.
+    if (!SIMPLEOS_WindowIsCurrent(data)) {
+        return true;
+    }
+    return SDL_SetError("Failed to present SimpleOS window framebuffer");
 }
 void SIMPLEOS_DestroyWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window) {
 
+}
+
+
+static bool SIMPLEOS_WindowIsCurrent(SDL_WindowData *data) {
+    bool visible = false;
+    uint64_t current_tab = UINT64_MAX;
+    state.api->display_get_current_tab(&visible, &current_tab);
+    return visible && current_tab == data->tab;
 }

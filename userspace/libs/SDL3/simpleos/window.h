@@ -11,6 +11,7 @@ struct SDL_WindowData {
 };
 
 bool SIMPLEOS_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_PropertiesID create_props);
+void SIMPLEOS_ShowWindow(SDL_VideoDevice *_this, SDL_Window *window);
 void SIMPLEOS_DestroyWindow(SDL_VideoDevice *_this, SDL_Window *window);
 
 bool SIMPLEOS_CreateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window, SDL_PixelFormat *format, void **pixels, int *pitch);

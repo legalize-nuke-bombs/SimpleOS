@@ -8,6 +8,7 @@ file(GLOB SIMPLEOS_SDL_SOURCES CONFIGURE_DEPENDS
     ../SDL3/src/core/*.c
     ../SDL3/src/cpuinfo/*.c
     ../SDL3/src/dialog/*.c
+    ../SDL3/src/dialog/dummy/*.c
     ../SDL3/src/dynapi/*.c
     ../SDL3/src/events/*.c
     ../SDL3/src/filesystem/*.c
@@ -58,6 +59,7 @@ add_library(simpleos_sdl STATIC
     events.c
     joystick.c
     timer.c
+    time.c
 )
 
 target_compile_definitions(simpleos_sdl PRIVATE SDL_PLATFORM_PRIVATE=1)

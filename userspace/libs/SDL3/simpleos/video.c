@@ -3,6 +3,13 @@
 
 
 static bool SIMPLEOS_VideoInit(SDL_VideoDevice *_this) {
+    if (!SDL_SetHintWithPriority(SDL_HINT_FRAMEBUFFER_ACCELERATION, "0", SDL_HINT_DEFAULT)) {
+        if (SDL_GetHint(SDL_HINT_FRAMEBUFFER_ACCELERATION) == NULL) {
+            return false;
+        }
+        SDL_ClearError();
+    }
+
     const uint32_t width = state.api->graphics_width();
     const uint32_t height = state.api->graphics_height();
     if (width == 0 || height == 0 || width > INT32_MAX || height > INT32_MAX) {
@@ -42,6 +49,7 @@ static SDL_VideoDevice* SIMPLEOS_CreateDevice() {
     device->VideoQuit = SIMPLEOS_VideoQuit;
     device->SetDisplayMode = SIMPLEOS_SetDisplayMode;
     device->CreateSDLWindow = SIMPLEOS_CreateWindow;
+    device->ShowWindow = SIMPLEOS_ShowWindow;
     device->DestroyWindow = SIMPLEOS_DestroyWindow;
     device->CreateWindowFramebuffer = SIMPLEOS_CreateWindowFramebuffer;
     device->UpdateWindowFramebuffer = SIMPLEOS_UpdateWindowFramebuffer;
@@ -62,5 +70,5 @@ VideoBootStrap PRIVATE_bootstrap = {
     .name = "simpleos", .desc = "SDL SimpleOS video driver",
     .create = SIMPLEOS_CreateDevice,
     .ShowMessageBox = NULL,
-    .is_preferred = true
+    .is_preferred = false
 };

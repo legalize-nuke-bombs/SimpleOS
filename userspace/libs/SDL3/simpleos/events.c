@@ -2,6 +2,10 @@
 #include <simple_runtime.h>
 
 
+static SDL_Window *SIMPLEOS_CurrentWindow(SDL_WindowID id);
+static void SIMPLEOS_ApplyVisibility(SDL_WindowID id, bool visible);
+
+
 static SDL_Scancode SIMPLEOS_MapKey(const enum pic_key_code code) {
     static const SDL_Scancode keymap[PIC_KEY_MAX] = {
         [PIC_KEY_ESC] = SDL_SCANCODE_ESCAPE,
@@ -47,6 +51,7 @@ static SDL_Scancode SIMPLEOS_MapKey(const enum pic_key_code code) {
         [PIC_KEY_BACKTICK] = SDL_SCANCODE_GRAVE,
         [PIC_KEY_LSHIFT] = SDL_SCANCODE_LSHIFT,
         [PIC_KEY_BACKSLASH] = SDL_SCANCODE_BACKSLASH,
+        [PIC_KEY_ISO_BACKSLASH] = SDL_SCANCODE_NONUSBACKSLASH,
         [PIC_KEY_Z] = SDL_SCANCODE_Z,
         [PIC_KEY_X] = SDL_SCANCODE_X,
         [PIC_KEY_C] = SDL_SCANCODE_C,
@@ -107,8 +112,17 @@ static SDL_Scancode SIMPLEOS_MapKey(const enum pic_key_code code) {
         [PIC_KEY_LWIN] = SDL_SCANCODE_LGUI,
         [PIC_KEY_RWIN] = SDL_SCANCODE_RGUI,
         [PIC_KEY_MENU] = SDL_SCANCODE_APPLICATION,
+        [PIC_KEY_MEDIA_PREV] = SDL_SCANCODE_MEDIA_PREVIOUS_TRACK,
+        [PIC_KEY_MEDIA_NEXT] = SDL_SCANCODE_MEDIA_NEXT_TRACK,
+        [PIC_KEY_MEDIA_MUTE] = SDL_SCANCODE_MUTE,
+        [PIC_KEY_MEDIA_PLAY] = SDL_SCANCODE_MEDIA_PLAY,
+        [PIC_KEY_MEDIA_STOP] = SDL_SCANCODE_MEDIA_STOP,
+        [PIC_KEY_VOLUME_DOWN] = SDL_SCANCODE_VOLUMEDOWN,
+        [PIC_KEY_VOLUME_UP] = SDL_SCANCODE_VOLUMEUP,
+        [PIC_KEY_WWW_HOME] = SDL_SCANCODE_AC_HOME,
     };
-    return code < PIC_KEY_MAX ? keymap[code] : SDL_SCANCODE_UNKNOWN;
+    _Static_assert(PIC_KEY_MAX == PIC_KEY_CODES_NUM, "Invalid SimpleOS keymap size");
+    return (uint32_t)code < PIC_KEY_CODES_NUM ? keymap[(uint32_t)code] : SDL_SCANCODE_UNKNOWN;
 }
 
 
@@ -117,33 +131,78 @@ void SIMPLEOS_PumpEvents(SDL_VideoDevice *_this) {
         return;
     }
     const SDL_VideoData *video = _this->internal;
-    SDL_Window *window = video->window;
+    const SDL_Window *window = video->window;
     if (window == NULL || window->internal == NULL) {
         return;
     }
+    const SDL_WindowID window_id = window->id;
 
-    SDL_WindowData *data = window->internal;
     input_event event;
     while (state.api->input_read(&event)) {
+        SDL_Window *current = SIMPLEOS_CurrentWindow(window_id);
+        if (current == NULL) {
+            return;
+        }
+
         switch (event.type) {
             case input_event_type_key: {
                 const SDL_Scancode scancode = SIMPLEOS_MapKey(event.key.code);
                 if (scancode != SDL_SCANCODE_UNKNOWN) {
                     SDL_SendKeyboardKey(0, SDL_DEFAULT_KEYBOARD_ID, (int)event.key.code, scancode, event.key.down);
+                    current = SIMPLEOS_CurrentWindow(window_id);
+                    if (current == NULL) {
+                        return;
+                    }
+                }
+                if (event.key.down && event.key.key != '\0') {
+                    const char text[] = {event.key.key, '\0'};
+                    SDL_SendKeyboardText(text);
                 }
                 break;
             }
             case input_event_type_visibility:
-                data->visible = event.visibility.visible;
-                SDL_SetKeyboardFocus(data->visible ? window : NULL);
+                SIMPLEOS_ApplyVisibility(window_id, event.visibility.visible);
                 break;
-            case input_event_type_overflow:
+            case input_event_type_overflow: {
+                const SDL_WindowData *data = current->internal;
+                const uint64_t tab = data->tab;
+                bool visible = false;
+                uint64_t current_tab = UINT64_MAX;
+                state.api->display_get_current_tab(&visible, &current_tab);
+                visible = visible && current_tab == tab;
+
                 SDL_ResetKeyboard();
-                state.api->display_get_current_tab(&data->visible, NULL);
-                SDL_SetKeyboardFocus(data->visible ? window : NULL);
+                if (SIMPLEOS_CurrentWindow(window_id) == NULL) {
+                    return;
+                }
+                SIMPLEOS_ApplyVisibility(window_id, visible);
                 break;
+            }
             default:
                 break;
         }
+    }
+}
+
+
+static SDL_Window *SIMPLEOS_CurrentWindow(const SDL_WindowID id) {
+    SDL_Window *window = SDL_GetWindowFromID(id);
+    return window != NULL && window->internal != NULL ? window : NULL;
+}
+static void SIMPLEOS_ApplyVisibility(const SDL_WindowID id, const bool visible) {
+    SDL_Window *window = SIMPLEOS_CurrentWindow(id);
+    if (window == NULL) {
+        return;
+    }
+    SDL_WindowData *data = window->internal;
+    if (data->visible == visible) {
+        return;
+    }
+
+    data->visible = visible;
+    SDL_SendWindowEvent(window, visible ? SDL_EVENT_WINDOW_EXPOSED : SDL_EVENT_WINDOW_OCCLUDED, 0, 0);
+    window = SIMPLEOS_CurrentWindow(id);
+    if (window != NULL) {
+        SDL_SetKeyboardFocus(visible ? window : NULL);
     }
 }

@@ -174,8 +174,11 @@ void console_tab_put_char(struct console_tab *this, const char c, const uint32_t
         while (line_start > 0 && console_chars_get(&this->chars, line_start - 1)->c != '\n') {
             line_start--;
         }
+        if (console_chars_count(&this->chars) > line_start) {
+            console_chars_pop_back(&this->chars);
+        }
         this->line_start = line_start;
-        this->cursor_x = (uint32_t)(count - 1 - line_start);
+        this->cursor_x = (uint32_t)(console_chars_count(&this->chars) - line_start);
         return;
     }
 
