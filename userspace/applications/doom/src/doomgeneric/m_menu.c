@@ -584,6 +584,10 @@ void M_LoadSelect(int choice)
 //
 void M_LoadGame (int choice)
 {
+#ifdef SIMPLEOS
+    M_StartMessage("Loading is not supported on SimpleOS.",NULL,false);
+    return;
+#endif
     if (netgame)
     {
 	M_StartMessage(DEH_String(LOADNET),NULL,false);
@@ -649,6 +653,10 @@ void M_SaveSelect(int choice)
 //
 void M_SaveGame (int choice)
 {
+#ifdef SIMPLEOS
+    M_StartMessage("Saving is not supported on SimpleOS.",NULL,false);
+    return;
+#endif
     if (!usergame)
     {
 	M_StartMessage(DEH_String(SAVEDEAD),NULL,false);
@@ -680,6 +688,10 @@ void M_QuickSaveResponse(int key)
 
 void M_QuickSave(void)
 {
+#ifdef SIMPLEOS
+    M_StartMessage("Saving is not supported on SimpleOS.",NULL,false);
+    return;
+#endif
     if (!usergame)
     {
 	S_StartSound(NULL,sfx_oof);
@@ -718,6 +730,10 @@ void M_QuickLoadResponse(int key)
 
 void M_QuickLoad(void)
 {
+#ifdef SIMPLEOS
+    M_StartMessage("Loading is not supported on SimpleOS.",NULL,false);
+    return;
+#endif
     if (netgame)
     {
 	M_StartMessage(DEH_String(QLOADNET),NULL,false);

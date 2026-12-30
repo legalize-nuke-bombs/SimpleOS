@@ -1,4 +1,5 @@
 #include <SDL3/SDL.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <simple_runtime.h>
@@ -8,10 +9,10 @@
 
 
 static SDL_Window *window;
-static SDL_Surface *window_surface;
 static SDL_Surface *doom_surface;
 static bool running;
-static uint64_t ns_start;
+
+extern int show_endoom;
 
 
 static void shutdown_sdl() {
@@ -19,7 +20,6 @@ static void shutdown_sdl() {
         SDL_DestroySurface(doom_surface);
         doom_surface = NULL;
     }
-    window_surface = NULL;
     if (window != NULL) {
         SDL_DestroyWindow(window);
         window = NULL;
@@ -59,11 +59,16 @@ static unsigned char map_key(const SDL_KeyboardEvent *event) {
         case SDL_SCANCODE_F11:        return KEY_F11;
         case SDL_SCANCODE_F12:        return KEY_F12;
         default:
-            if (event->key >= 'A' && event->key <= 'Z') return (unsigned char)(event->key + 32);
-            if (event->key >= 32 && event->key <= 126) return (unsigned char)event->key;
+            if (event->key >= 'A' && event->key <= 'Z') {
+                return (unsigned char)(event->key + 32);
+            }
+            if (event->key >= 32 && event->key <= 126) {
+                return (unsigned char)event->key;
+            }
             return 0;
     }
 }
+static bool parse_tab(const char *text, uint64_t *output);
 
 
 void DG_Init() {
@@ -80,32 +85,28 @@ void DG_Init() {
     }
 }
 void DG_DrawFrame() {
-    if (!SDL_BlitSurfaceScaled(doom_surface, NULL, window_surface, NULL, SDL_SCALEMODE_NEAREST)) {
-        fprintf(stderr, "SDL_BlitSurfaceScaled failed: %s\n", SDL_GetError());
-        running = false;
+    if (SDL_GetWindowFlags(window) & SDL_WINDOW_OCCLUDED) {
         return;
     }
+
+    SDL_Surface *window_surface = SDL_GetWindowSurface(window);
+    if (window_surface == NULL) {
+        I_Error("SDL_GetWindowSurface failed: %s", SDL_GetError());
+    }
+    if (!SDL_BlitSurfaceScaled(doom_surface, NULL, window_surface, NULL, SDL_SCALEMODE_NEAREST)) {
+        I_Error("SDL_BlitSurfaceScaled failed: %s", SDL_GetError());
+    }
     if (!SDL_UpdateWindowSurface(window)) {
-        fprintf(stderr, "SDL_UpdateWindowSurface failed: %s\n", SDL_GetError());
-        running = false;
+        I_Error("SDL_UpdateWindowSurface failed: %s", SDL_GetError());
     }
 }
 void DG_SleepMs(const uint32_t ms) {
-    const uint64_t ns = 1000000ULL * ms;
-    uint64_t start;
-    state.api->clock_get_ns(&start);
-    while (true) {
-        uint64_t current;
-        state.api->clock_get_ns(&current);
-        if (current - start >= ns) {
-            break;
-        }
+    if (!state.api->sleep_ns(1000000ULL * ms)) {
+        I_Error("SimpleOS scheduler sleep failed");
     }
 }
 uint32_t DG_GetTicksMs() {
-    uint64_t current;
-    state.api->clock_get_ns(&current);
-    return (current - ns_start) / 1000000;
+    return (uint32_t)(SDL_GetTicksNS() / 1000000ULL);
 }
 int DG_GetKey(int *pressed, unsigned char *key) {
     SDL_Event event;
@@ -133,13 +134,13 @@ void DG_SetWindowTitle(const char *title) {
 
 
 int main(const int argc, char **argv) {
-    if (argc < 3) {
+    if (argc != 3) {
         fprintf(stderr, "usage: %s <wad_filename> <tab>\n", argv[0]);
         return 1;
     }
-    char *end = NULL;
-    const uint64_t tab = strtoull(argv[2], &end, 10);
-    if (end == argv[2] || *end != '\0') {
+
+    uint64_t tab;
+    if (!parse_tab(argv[2], &tab)) {
         fprintf(stderr, "invalid tab: %s\n", argv[2]);
         return 1;
     }
@@ -155,21 +156,42 @@ int main(const int argc, char **argv) {
         shutdown_sdl();
         return 1;
     }
-    window_surface = SDL_GetWindowSurface(window);
-    if (window_surface == NULL) {
-        fprintf(stderr, "SDL_GetWindowSurface failed: %s\n", SDL_GetError());
-        shutdown_sdl();
-        return 1;
-    }
+
+    show_endoom = 0;
+    static char *doom_argv[5];
+    doom_argv[0] = argv[0];
+    doom_argv[1] = "-iwad";
+    doom_argv[2] = argv[1];
+    doom_argv[3] = "-nogui";
+    doom_argv[4] = NULL;
 
     running = true;
-    state.api->clock_get_ns(&ns_start);
-    char *doom_argv[] = {argv[0], "-iwad", argv[1], NULL};
-    doomgeneric_Create(3, doom_argv);
+    doomgeneric_Create(4, doom_argv);
     while (running) {
         doomgeneric_Tick();
     }
 
     shutdown_sdl();
     return 0;
+}
+
+
+static bool parse_tab(const char *text, uint64_t *output) {
+    if (text == NULL || *text == '\0') {
+        return false;
+    }
+    for (const char *cursor = text; *cursor; cursor++) {
+        if (*cursor < '0' || *cursor > '9') {
+            return false;
+        }
+    }
+
+    errno = 0;
+    char *end = NULL;
+    const uint64_t tab = strtoull(text, &end, 10);
+    if (errno == ERANGE || end == text || *end != '\0' || tab >= DISPLAY_MODULE_TABS_NUM || tab == DISPLAY_MODULE_KERNEL_TAB) {
+        return false;
+    }
+    *output = tab;
+    return true;
 }
