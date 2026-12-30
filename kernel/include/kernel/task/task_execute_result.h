@@ -9,7 +9,8 @@ typedef enum task_execute_error {
     task_execute_error_memory_error,
     task_execute_error_invalid_argument,
     task_execute_error_pid_exhausted,
-    task_execute_error_invalid_parent
+    task_execute_error_invalid_parent,
+    task_execute_error_invalid_stdio
 } task_execute_error;
 
 typedef struct task_execute_result {

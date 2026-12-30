@@ -31,4 +31,4 @@ child_exit_result scheduler_module_take_specific_child_exit(uint64_t pid, child_
 void scheduler_module_set_api(const api *api);
 bool scheduler_module_sleep(uint64_t ns);
 
-task_execute_result scheduler_module_register_task(uint64_t parent_pid, const char *name, const void *data, uint64_t size, bool block_untrusted, uint64_t user_args_num, const char **user_args);
+task_execute_result scheduler_module_register_task(uint64_t parent_pid, const char *name, const void *data, uint64_t size, bool block_untrusted, const uint64_t *stdio, uint64_t user_args_num, const char **user_args);

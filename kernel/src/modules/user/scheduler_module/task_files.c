@@ -71,6 +71,34 @@ int64_t task_files_open(task_files *this, const char *path, const file_mode mode
     }
     return (int64_t)fd;
 }
+file_error task_files_clone_stdio(task_files *this, const task_files *source, const uint64_t stdio[3]) {
+    if (stdio == NULL) {
+        return file_error_ok;
+    }
+    for (uint64_t i = 0; i < 3; i++) {
+        const uint64_t source_fd = stdio[i];
+        if (source_fd == FD_INVALID) {
+            continue;
+        }
+        file *source_file = task_files_get_file(source, source_fd);
+        if (source_file == NULL) {
+            return file_error_bad_descriptor;
+        }
+        if (source_file->vtable->clone == NULL) {
+            return file_error_unsupported;
+        }
+
+        file *cloned = file_clone(source_file);
+        if (cloned == NULL) {
+            return file_error_memory;
+        }
+        if (!task_files_install(this, i, cloned)) {
+            file_close(cloned);
+            return file_error_memory;
+        }
+    }
+    return file_error_ok;
+}
 bool task_files_close(task_files *this, const uint64_t fd) {
     file *file = task_files_get_file(this, fd);
     if (file == NULL || !file_close(file)) {

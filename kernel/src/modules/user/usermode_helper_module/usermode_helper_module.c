@@ -89,7 +89,7 @@ static void usermode_helper_module_on_create() {
         return;
     }
 
-    const task_execute_result result = scheduler_module_register_task(0, path, data, size, false, words_num - 1, words + 1);
+    const task_execute_result result = scheduler_module_register_task(0, path, data, size, false, NULL, words_num - 1, words + 1);
     if (!result.ok) {
         LOG(WARN, "Usermode helper module failed to register init %s: error=%d", path, result.error);
     }

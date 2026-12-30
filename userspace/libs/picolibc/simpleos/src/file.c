@@ -107,10 +107,6 @@ ssize_t write(const int fd, const void *buffer, const size_t size)
         errno = EFAULT;
         return -1;
     }
-    if (fd == FD_STDOUT || fd == FD_STDERR) {
-        errno = ENOSYS;
-        return -1;
-    }
     return write_file(fd, buffer, size);
 }
 

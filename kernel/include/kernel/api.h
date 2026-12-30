@@ -15,7 +15,7 @@ typedef struct api {
     bool (*reset)(uint32_t reset_type) SIMPLEOS_KAPI_ABI;
 
     void (*exit)(int64_t code) SIMPLEOS_KAPI_ABI __attribute__((noreturn));
-    task_execute_result (*execute)(const char *name, const void *image, uint64_t image_size, bool block_untrusted, uint64_t user_args_num, const char **user_args) SIMPLEOS_KAPI_ABI;
+    task_execute_result (*execute)(const char *name, const void *image, uint64_t image_size, bool block_untrusted, const uint64_t *stdio, uint64_t user_args_num, const char **user_args) SIMPLEOS_KAPI_ABI;
     child_exit_result (*take_any_child_exit)(child_exit *exit) SIMPLEOS_KAPI_ABI;
     child_exit_result (*take_specific_child_exit)(uint64_t pid, child_exit *exit) SIMPLEOS_KAPI_ABI;
     // TODO: Add a process manager API.

@@ -4,6 +4,7 @@
 #include "printer.h"
 
 #define CONSOLE_LINE_MAX_LEN 1023
+#define EXECUTIONER_INPUT_CAPACITY (CONSOLE_LINE_MAX_LEN + 1)
 
 typedef struct {
     printer *printer;

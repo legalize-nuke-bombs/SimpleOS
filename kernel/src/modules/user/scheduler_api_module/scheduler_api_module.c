@@ -67,12 +67,12 @@ static SIMPLEOS_KAPI_ABI __attribute__((noreturn)) void scheduler_api_module_exi
         cpu_hlt();
     }
 }
-static SIMPLEOS_KAPI_ABI task_execute_result scheduler_api_module_execute(const char *name, const void *image, const uint64_t image_size, const bool block_untrusted, const uint64_t user_args_num, const char **user_args) {
+static SIMPLEOS_KAPI_ABI task_execute_result scheduler_api_module_execute(const char *name, const void *image, const uint64_t image_size, const bool block_untrusted, const uint64_t *stdio, const uint64_t user_args_num, const char **user_args) {
     const struct task *parent = scheduler_module_current_task();
     if (parent == NULL || image == NULL || image_size == 0) {
         return (task_execute_result){.ok = false, .error = task_execute_error_invalid_argument};
     }
-    return scheduler_module_register_task(parent->pid, name, image, image_size, block_untrusted, user_args_num, user_args);
+    return scheduler_module_register_task(parent->pid, name, image, image_size, block_untrusted, stdio, user_args_num, user_args);
 }
 static SIMPLEOS_KAPI_ABI child_exit_result scheduler_api_module_take_any_child_exit(child_exit *exit) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();

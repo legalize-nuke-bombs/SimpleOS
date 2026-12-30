@@ -80,7 +80,7 @@ static void scheduler_module_on_destroy() {
 }
 
 
-task_execute_result scheduler_module_register_task(const uint64_t parent_pid, const char *name, const void *data, const uint64_t size, const bool block_untrusted, const uint64_t user_args_num, const char **user_args) {
+task_execute_result scheduler_module_register_task(const uint64_t parent_pid, const char *name, const void *data, const uint64_t size, const bool block_untrusted, const uint64_t *stdio, const uint64_t user_args_num, const char **user_args) {
     task_execute_result result = {.ok = false, .error = task_execute_error_memory_error};
     struct elf_image image = {0};
     struct task task;
@@ -132,26 +132,35 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
         result.error = task_execute_error_pid_exhausted;
     }
     else {
-        const uint64_t pid = scheduler_module.tasks_counter + 1;
-        task.pid = pid;
-        task.parent_pid = parent_pid;
-        task_frame_start_args(task.frame)->pid = pid;
-        if (parent && !child_records_try_add(&parent->children, &pid, (child_record){0})) {
-            result.error = task_execute_error_memory_error;
+        file_error stdio_error = file_error_ok;
+        if (stdio) {
+            stdio_error = parent ? task_files_clone_stdio(&task.files, &parent->files, stdio) : file_error_bad_descriptor;
         }
-        else if (!tasks_try_add(&scheduler_module.tasks, &pid, task)) {
-            if (parent_pid) {
-                parent = tasks_get_ptr(&scheduler_module.tasks, &parent_pid);
-                if (parent) {
-                    child_records_remove(&parent->children, &pid);
-                }
-            }
-            result.error = task_execute_error_memory_error;
+        if (stdio_error != file_error_ok) {
+            result.error = stdio_error == file_error_memory ? task_execute_error_memory_error : task_execute_error_invalid_stdio;
         }
         else {
-            scheduler_module.tasks_counter = pid;
-            result = (task_execute_result){.ok = true, .pid = pid};
-            published = true;
+            const uint64_t pid = scheduler_module.tasks_counter + 1;
+            task.pid = pid;
+            task.parent_pid = parent_pid;
+            task_frame_start_args(task.frame)->pid = pid;
+            if (parent && !child_records_try_add(&parent->children, &pid, (child_record){0})) {
+                result.error = task_execute_error_memory_error;
+            }
+            else if (!tasks_try_add(&scheduler_module.tasks, &pid, task)) {
+                if (parent_pid) {
+                    parent = tasks_get_ptr(&scheduler_module.tasks, &parent_pid);
+                    if (parent) {
+                        child_records_remove(&parent->children, &pid);
+                    }
+                }
+                result.error = task_execute_error_memory_error;
+            }
+            else {
+                scheduler_module.tasks_counter = pid;
+                result = (task_execute_result){.ok = true, .pid = pid};
+                published = true;
+            }
         }
     }
     cpu_interrupts_restore(interrupt_flags);
