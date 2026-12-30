@@ -4,7 +4,7 @@ A simple amd64 operating system created for educational purposes.
 
 ![Doom running on SimpleOS](docs/1.png)
 
-![SimpleOS system information](docs/2.png)
+![SimpleOS virtual terminal](docs/2.png)
 
 # Build
 
