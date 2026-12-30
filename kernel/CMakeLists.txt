@@ -10,6 +10,11 @@ target_include_directories(kernel PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(kernel PRIVATE simpleos_loader_api simpleos_kernel_api simpleos_shared_sources simpleos_dlmalloc_sources)
 simpleos_configure_elf_target(kernel)
 target_compile_options(kernel PRIVATE -mgeneral-regs-only)
+target_compile_definitions(kernel PRIVATE
+    SIMPLEOS_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
+    SIMPLEOS_VERSION_MINOR=${PROJECT_VERSION_MINOR}
+    SIMPLEOS_VERSION_PATCH=${PROJECT_VERSION_PATCH}
+)
 
 set_target_properties(kernel PROPERTIES
     OUTPUT_NAME "kernel"

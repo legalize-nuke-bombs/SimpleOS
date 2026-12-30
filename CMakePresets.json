@@ -1,5 +1,10 @@
 {
   "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 4,
+    "minor": 0,
+    "patch": 0
+  },
   "configurePresets": [
     {
       "name": "debug",
@@ -8,7 +13,8 @@
       "binaryDir": "${sourceDir}/cmake-build-debug",
       "toolchainFile": "${sourceDir}/cmake/toolchains/llvm-uefi.cmake",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     },
     {
@@ -18,8 +24,19 @@
       "binaryDir": "${sourceDir}/cmake-build-release",
       "toolchainFile": "${sourceDir}/cmake/toolchains/llvm-uefi.cmake",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release"
     }
   ]
 }

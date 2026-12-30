@@ -1,6 +1,7 @@
-file(GLOB_RECURSE BEARSSL_SOURCES CONFIGURE_DEPENDS "src/*.c")
-
-add_library(bearssl STATIC ${BEARSSL_SOURCES})
+add_library(bearssl STATIC EXCLUDE_FROM_ALL
+        src/symcipher/chacha20_ct.c
+        src/symcipher/poly1305_ctmul.c
+)
 
 target_include_directories(bearssl
         PUBLIC
@@ -10,16 +11,19 @@ target_include_directories(bearssl
 )
 
 target_link_libraries(bearssl PRIVATE simpleos_libc)
+simpleos_set_freestanding_options(bearssl)
+
+target_compile_definitions(bearssl PRIVATE
+        BR_USE_URANDOM=0
+        BR_USE_WIN32_RAND=0
+        BR_USE_WIN32_TIME=0
+        BR_USE_UNIX_TIME=0
+        BR_RDRAND=0
+)
 
 target_compile_options(bearssl PRIVATE
         --target=x86_64-unknown-elf
-        -ffreestanding
         -fPIE
-        -O2
         -ffunction-sections
         -fdata-sections
-        -fno-stack-protector
-        -fno-stack-check
-        -mno-stack-arg-probe
-        -mno-red-zone
 )

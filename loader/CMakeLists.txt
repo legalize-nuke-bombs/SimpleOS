@@ -1,14 +1,16 @@
 include(FetchContent)
 
-set(GNU_EFI_SOURCE_DIR "${CMAKE_BINARY_DIR}/_deps/gnu_efi-src")
 FetchContent_Declare(
     gnu_efi
-    GIT_REPOSITORY https://github.com/ncroxon/gnu-efi.git
-    GIT_TAG 37cd8f069bde6715eebdc5e38a8f15ee6de5edcf
-    SOURCE_DIR "${GNU_EFI_SOURCE_DIR}"
+    URL https://github.com/ncroxon/gnu-efi/archive/37cd8f069bde6715eebdc5e38a8f15ee6de5edcf.tar.gz
+    URL_HASH SHA256=271e33fd15b49f388c221c8796f60ef75b6761268f8b2f7b6e4254c8f29c25f2
+    DOWNLOAD_EXTRACT_TIMESTAMP FALSE
     SOURCE_SUBDIR inc
 )
 FetchContent_MakeAvailable(gnu_efi)
+if(NOT EXISTS "${gnu_efi_SOURCE_DIR}/inc/efi.h")
+    message(FATAL_ERROR "gnu-efi archive does not contain inc/efi.h")
+endif()
 
 add_library(simpleos_loader_api INTERFACE)
 target_include_directories(simpleos_loader_api INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
@@ -24,10 +26,11 @@ target_compile_options(loader PRIVATE -mgeneral-regs-only)
 target_compile_definitions(loader PRIVATE
     GNU_EFI_USE_MS_ABI
 )
-target_include_directories(loader SYSTEM PRIVATE "${GNU_EFI_SOURCE_DIR}/inc")
+target_include_directories(loader SYSTEM PRIVATE "${gnu_efi_SOURCE_DIR}/inc")
 target_link_options(loader PRIVATE
     -Wl,--entry,efi_main
     -Wl,--subsystem,efi_application
+    -Wl,--no-insert-timestamp
 )
 
 set_target_properties(loader PROPERTIES
