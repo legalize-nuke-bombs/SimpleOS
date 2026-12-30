@@ -12,6 +12,8 @@
 #include "modules/core/panic_module/panic_module.h"
 #include "modules/user/heap_module/heap_module.h"
 #include "modules/user/config_module/config_module.h"
+#include "modules/core/clock_dumb_module/clock_dumb_module.h"
+#include "modules/user/clock_smart_module/clock_smart_module.h"
 
 
 #define MAX_CPU_RD_ITERATIONS 8
@@ -20,7 +22,8 @@
 #define RESEED_INTERVAL_DEFAULT_SECONDS ((uint64_t)60)
 #define RESEED_INTERVAL_MIN_SECONDS ((uint64_t)1)
 #define RESEED_INTERVAL_MAX_SECONDS ((uint64_t)86400)
-#define RESEED_PREPARE_INTERVAL 1000000000ULL
+#define NANOSECONDS_PER_SECOND 1000000000ULL
+#define JITTER_MAX_SAMPLES_PER_TICK 8
 
 
 static void random_module_on_create();
@@ -29,7 +32,7 @@ const struct user_module_vtable random_module_vtable = {
     .base.name = "random",
     .base.on_create = random_module_on_create,
     .base.on_destroy = random_module_on_destroy,
-    MODULE_DEPS(&timer_module, &heap_module, &config_module)
+    MODULE_DEPS(&timer_module, &heap_module, &config_module, &clock_smart_module)
 };
 struct random_module {
     struct user_module base;
@@ -43,8 +46,8 @@ struct random_module {
     bool rdseed_supported;
     bool rdrand_supported;
 
-    uint64_t reseed_prepare_timer;
-    uint64_t reseed_elapsed_seconds;
+    uint64_t reseed_started_ns;
+    uint64_t reseed_deadline_ns;
     uint64_t reseed_interval_seconds;
 } random_module;
 
@@ -55,6 +58,9 @@ static void random_module_reseed();
 static void random_module_handle_timer(void *listener, void *context);
 
 static void random_module_on_create() {
+    random_module.ready = false;
+    random_module.reseed_started_ns = 0;
+    random_module.reseed_deadline_ns = 0;
     random_module.rdseed_supported = cpu_supports_rdseed();
     random_module.rdrand_supported = cpu_supports_rdrand();
     if (!random_module.rdseed_supported) {
@@ -69,9 +75,12 @@ static void random_module_on_create() {
         RESEED_INTERVAL_DEFAULT_SECONDS,
         &random_module.reseed_interval_seconds
     );
-    if (status != setting_status_ok ||
-        random_module.reseed_interval_seconds < RESEED_INTERVAL_MIN_SECONDS ||
-        random_module.reseed_interval_seconds > RESEED_INTERVAL_MAX_SECONDS) {
+    if (status == setting_status_not_found) {
+        random_module.reseed_interval_seconds = RESEED_INTERVAL_DEFAULT_SECONDS;
+    }
+    else if (status != setting_status_ok ||
+             random_module.reseed_interval_seconds < RESEED_INTERVAL_MIN_SECONDS ||
+             random_module.reseed_interval_seconds > RESEED_INTERVAL_MAX_SECONDS) {
         random_module.reseed_interval_seconds = RESEED_INTERVAL_DEFAULT_SECONDS;
         LOG(WARN, "Random module invalid random_reseed_interval, fallback to %llu", (unsigned long long)random_module.reseed_interval_seconds);
     }
@@ -84,6 +93,9 @@ static void random_module_on_create() {
     }
 }
 static void random_module_on_destroy() {
+    random_module.ready = false;
+    random_module.reseed_started_ns = 0;
+    random_module.reseed_deadline_ns = 0;
     timer_module_unsubscribe(&random_module);
     memset(&random_module.key, 0, sizeof(random_module.key));
     memset(&random_module.counter, 0, sizeof(random_module.counter));
@@ -94,27 +106,25 @@ static void random_module_on_destroy() {
 
 
 static void random_module_handle_timer(void *listener, void *context) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const struct timer_callback_args *args = context;
-    random_module.reseed_prepare_timer += args->period_ns;
-    if (random_module.reseed_prepare_timer < RESEED_PREPARE_INTERVAL) {
-        goto done;
+    uint64_t now;
+    if (!clock_dumb_get_ns(&now)) {
+        return;
     }
-    random_module.reseed_prepare_timer -= RESEED_PREPARE_INTERVAL;
-    random_module.reseed_elapsed_seconds++;
 
-    const uint64_t target_samples = (uint64_t)JITTER_SAMPLES_NUM * random_module.reseed_elapsed_seconds /
-                                    random_module.reseed_interval_seconds;
-    if (target_samples > random_module.jitter.current_sample) {
-        jitter_prepare(&random_module.jitter, target_samples - random_module.jitter.current_sample);
+    uint64_t target_samples = JITTER_SAMPLES_NUM;
+    if (now < random_module.reseed_deadline_ns && now >= random_module.reseed_started_ns) {
+        const uint64_t interval_ns = random_module.reseed_deadline_ns - random_module.reseed_started_ns;
+        if (interval_ns) {
+            target_samples = (uint64_t)JITTER_SAMPLES_NUM * (now - random_module.reseed_started_ns) / interval_ns;
+        }
     }
-    if (random_module.reseed_elapsed_seconds >= random_module.reseed_interval_seconds &&
-        jitter_is_ready(&random_module.jitter)) {
+    if (target_samples > random_module.jitter.current_sample) {
+        const uint64_t remaining = target_samples - random_module.jitter.current_sample;
+        jitter_prepare(&random_module.jitter, remaining < JITTER_MAX_SAMPLES_PER_TICK ? remaining : JITTER_MAX_SAMPLES_PER_TICK);
+    }
+    if (now >= random_module.reseed_deadline_ns && jitter_is_ready(&random_module.jitter)) {
         random_module_reseed();
     }
-
-done:
-    cpu_interrupts_restore(interrupt_flags);
 }
 
 
@@ -231,6 +241,15 @@ static void random_module_seed(uint8_t *output, const uint64_t len) {
 static void random_module_reseed() {
     LOG(INFO, "Random module reseed");
     random_module_seed((uint8_t*)&random_module.key, sizeof(random_module.key));
-    random_module.reseed_elapsed_seconds = 0;
     random_module.ready = true;
+
+    uint64_t now;
+    if (!clock_dumb_get_ns(&now)) {
+        random_module.reseed_started_ns = 0;
+        random_module.reseed_deadline_ns = 0;
+        return;
+    }
+    random_module.reseed_started_ns = now;
+    const uint64_t interval_ns = random_module.reseed_interval_seconds * NANOSECONDS_PER_SECOND;
+    random_module.reseed_deadline_ns = now > UINT64_MAX - interval_ns ? UINT64_MAX : now + interval_ns;
 }
