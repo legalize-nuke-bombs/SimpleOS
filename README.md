@@ -30,7 +30,7 @@ Use `debug` for the Debug configuration. The clean image appears in `cmake-build
 * Protected virtual terminals
 * Multitasking
 * Secure random module (memory noise, jitter, rdrand, rdseed, fast key erasure, periodic reseed, etc.)
-* Integrity module (BLAKE2b-512 hash allowlist for corruption/version-skew checks, not digital signatures)
+* Integrity module
 * Config support
 * Clock module (UEFI-calibrated TSC)
 # Userspace
@@ -40,7 +40,7 @@ Ported with picolibc. Located [here](userspace/libs/picolibc).
 ### SDL3
 Located [here](userspace/libs/SDL3).
 ### BearSSL
-Updated to official commit `7bea48e5e850ab4cafbe68d3765cdaba13a86d6f`. Located [here](userspace/libs/BearSSL).
+Located [here](userspace/libs/BearSSL).
 ## Applications
 ### Initd
 A startup application that reads A:/initd.conf and launches one executable per line with the specified arguments. Located [here](userspace/applications/initd).
@@ -53,7 +53,7 @@ Simple test application. Located [here](userspace/applications/hello_world).
 ### Sysinfo
 Simple cli application for getting system info. Located [here](userspace/applications/sysinfo).
 ### Lua
-A batch-only lua interpreter using official commit `750892d825210d0b311ead7b6a87956070af3116`. It runs explicit `A:/` scripts and flat `A:/?.lua` modules, without REPL or dynamic libraries. Upstream issues #12/#13 remain unresolved, so only trusted scripts are supported. Located [here](userspace/applications/lua).
+A ported batch-only lua interpreter with explicit `A:/` scripts and flat `A:/?.lua` modules. Located [here](userspace/applications/lua).
 ### Cat
 Simple application for printing files. Located [here](userspace/applications/cat).
 ### Power

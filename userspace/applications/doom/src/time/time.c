@@ -1,7 +1,7 @@
 #include <SDL3/SDL.h>
 #include <simple_runtime.h>
-#include "../doomgeneric/doomgeneric.h"
-#include "../doomgeneric/i_system.h"
+#include "../../upstream/doomgeneric/doomgeneric.h"
+#include "../../upstream/doomgeneric/i_system.h"
 
 
 void DG_SleepMs(const uint32_t ms) {

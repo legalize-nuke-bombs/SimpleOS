@@ -6,11 +6,11 @@ To try it you will need a WAD file (game data). If you don't own the game, share
 
 # SimpleOS port
 
-The port lives in `src/main.c` and the `application`, `video`, `input` and `time` subdirectories. It uses direct SDL rendering, a 320×200 XRGB8888 buffer and native keyboard input. The default `initd.conf` entry is `A:/doom.elf A:/doom1.wad 2`; use Ctrl+Alt+F3 to select tab 2. F10 followed by Y quits normally.
+The port lives in `src/main.c` and the `application`, `video`, `input` and `time` subdirectories. The bundled upstream sources live in `upstream/doomgeneric` and build as a separate static library. The port uses direct SDL rendering, a 320×200 XRGB8888 buffer and native keyboard input. The default `initd.conf` entry is `A:/doom.elf A:/doom1.wad 2`; use Ctrl+Alt+F3 to select tab 2. F10 followed by Y quits normally.
 
-Only the supplied WAD is supported. Save/load and configuration persistence are disabled because `A:` is read-only. Sound, mouse and ENDOOM are disabled. The `SIMPLEOS` guards in `m_menu.c` contain the local storage patch.
+Only the supplied WAD is supported. Save/load and configuration persistence are disabled because `A:` is read-only. Sound, mouse and ENDOOM are disabled. The `SIMPLEOS` guards in `upstream/doomgeneric/m_menu.c` contain the local storage patch.
 
-The bundled shareware `doom1.wad` has MD5 `f0cefca49926d00903cf57551d901abe` and SHA-256 `1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771`. It is game data, not GPL-licensed source code.
+The bundled `doom1.wad` is shareware game data, not GPL-licensed source code.
 
 # porting
 Create a file named doomgeneric_yourplatform.c and just implement these functions to suit your platform.

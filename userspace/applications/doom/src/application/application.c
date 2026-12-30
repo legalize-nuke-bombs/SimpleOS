@@ -1,7 +1,7 @@
 #include "application.h"
 #include "../input/input.h"
-#include "../doomgeneric/doomgeneric.h"
-#include "../doomgeneric/i_system.h"
+#include "../../upstream/doomgeneric/doomgeneric.h"
+#include "../../upstream/doomgeneric/i_system.h"
 
 
 static application *active;

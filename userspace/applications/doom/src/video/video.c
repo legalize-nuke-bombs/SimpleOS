@@ -1,6 +1,6 @@
 #include "video.h"
 #include <simple_runtime.h>
-#include "../doomgeneric/doomgeneric.h"
+#include "../../upstream/doomgeneric/doomgeneric.h"
 
 
 bool video_create(video *this, const uint64_t tab) {

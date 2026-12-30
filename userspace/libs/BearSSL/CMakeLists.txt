@@ -1,12 +1,12 @@
-file(GLOB_RECURSE BEARSSL_SOURCES CONFIGURE_DEPENDS "src/*.c")
+file(GLOB_RECURSE BEARSSL_SOURCES CONFIGURE_DEPENDS "upstream/src/*.c")
 
 add_library(bearssl STATIC EXCLUDE_FROM_ALL ${BEARSSL_SOURCES})
 
 target_include_directories(bearssl
         PUBLIC
-        "${CMAKE_CURRENT_SOURCE_DIR}/inc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/upstream/inc"
         PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${CMAKE_CURRENT_SOURCE_DIR}/upstream/src"
 )
 
 target_link_libraries(bearssl PRIVATE simpleos_libc)

@@ -14,7 +14,7 @@ set(TESTS OFF)
 set(ENABLE_MALLOC OFF)
 set(__STDIO_EXIT_FLUSH ON)
 
-add_subdirectory(../picolibc upstream EXCLUDE_FROM_ALL)
+add_subdirectory(../upstream upstream EXCLUDE_FROM_ALL)
 
 add_library(simpleos_libc ALIAS c)
 

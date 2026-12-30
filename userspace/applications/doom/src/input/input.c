@@ -1,6 +1,6 @@
 #include "input.h"
 #include <SDL3/SDL.h>
-#include "../doomgeneric/doomkeys.h"
+#include "../../upstream/doomgeneric/doomkeys.h"
 
 
 static unsigned char map_key(const SDL_KeyboardEvent *event);
