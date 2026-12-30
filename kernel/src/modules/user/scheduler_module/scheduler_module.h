@@ -6,7 +6,7 @@
 
 #include "modules/user_module.h"
 #include "task.h"
-#include <kernel/child_exit.h>
+#include <kernel/task/child_exit.h>
 #include <kernel/input/input_event.h>
 #include <shared/tdict.h>
 #include <shared/hash.h>

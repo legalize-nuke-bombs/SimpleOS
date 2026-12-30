@@ -1,5 +1,5 @@
 #include "tab_registry.h"
-#include <kernel/display_tabs.h>
+#include <kernel/display/display_tabs.h>
 #include "modules/core/display_module/display_module.h"
 
 

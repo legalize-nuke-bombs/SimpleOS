@@ -1,10 +1,10 @@
 #pragma once
 
 #include <shared/types.h>
-#include <kernel/file_seek.h>
+#include <kernel/fs/file_seek.h>
 #include "filesystem_init_context.h"
-#include <kernel/file_mode.h>
-#include <kernel/file_error.h>
+#include <kernel/fs/file_mode.h>
+#include <kernel/fs/file_error.h>
 #include "file.h"
 
 typedef struct filesystem filesystem;

@@ -1,4 +1,4 @@
-#include <kernel/file_mode.h>
+#include <kernel/fs/file_mode.h>
 
 
 bool file_mode_valid(const file_mode mode) {

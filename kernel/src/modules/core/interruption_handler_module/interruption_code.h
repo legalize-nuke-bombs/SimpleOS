@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <kernel/interruptions.h>
+#include <kernel/interrupt/interruptions.h>
 
 enum interruption_code {
     interruption_code_divide_error = 0,

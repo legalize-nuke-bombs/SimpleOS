@@ -47,9 +47,11 @@ fi
 # Exit on first error.
 set -e
 
+# Settings source file; also used as guard for object directory creation.
+settingssrc="src/settings.c"
+
 # Source files. Please keep in alphabetical order.
 coresrc=" \
-	src/settings.c \
 	src/aead/ccm.c \
 	src/aead/eax.c \
 	src/aead/gcm.c \
@@ -74,11 +76,15 @@ coresrc=" \
 	src/ec/ec_c25519_i31.c \
 	src/ec/ec_c25519_m15.c \
 	src/ec/ec_c25519_m31.c \
+	src/ec/ec_c25519_m62.c \
+	src/ec/ec_c25519_m64.c \
 	src/ec/ec_curve25519.c \
 	src/ec/ec_default.c \
 	src/ec/ec_keygen.c \
 	src/ec/ec_p256_m15.c \
 	src/ec/ec_p256_m31.c \
+	src/ec/ec_p256_m62.c \
+	src/ec/ec_p256_m64.c \
 	src/ec/ec_prime_i15.c \
 	src/ec/ec_prime_i31.c \
 	src/ec/ec_pubkey.c \
@@ -172,6 +178,7 @@ coresrc=" \
 	src/int/i32_tmont.c \
 	src/int/i62_modpow2.c \
 	src/kdf/hkdf.c \
+	src/kdf/shake.c \
 	src/mac/hmac.c \
 	src/mac/hmac_ct.c \
 	src/rand/aesctr_drbg.c \
@@ -185,6 +192,8 @@ coresrc=" \
 	src/rsa/rsa_default_pkcs1_vrfy.c \
 	src/rsa/rsa_default_priv.c \
 	src/rsa/rsa_default_privexp.c \
+	src/rsa/rsa_default_pss_sign.c \
+	src/rsa/rsa_default_pss_vrfy.c \
 	src/rsa/rsa_default_pub.c \
 	src/rsa/rsa_default_pubexp.c \
 	src/rsa/rsa_i15_keygen.c \
@@ -195,6 +204,8 @@ coresrc=" \
 	src/rsa/rsa_i15_pkcs1_vrfy.c \
 	src/rsa/rsa_i15_priv.c \
 	src/rsa/rsa_i15_privexp.c \
+	src/rsa/rsa_i15_pss_sign.c \
+	src/rsa/rsa_i15_pss_vrfy.c \
 	src/rsa/rsa_i15_pub.c \
 	src/rsa/rsa_i15_pubexp.c \
 	src/rsa/rsa_i31_keygen.c \
@@ -206,6 +217,8 @@ coresrc=" \
 	src/rsa/rsa_i31_pkcs1_vrfy.c \
 	src/rsa/rsa_i31_priv.c \
 	src/rsa/rsa_i31_privexp.c \
+	src/rsa/rsa_i31_pss_sign.c \
+	src/rsa/rsa_i31_pss_vrfy.c \
 	src/rsa/rsa_i31_pub.c \
 	src/rsa/rsa_i31_pubexp.c \
 	src/rsa/rsa_i32_oaep_decrypt.c \
@@ -213,6 +226,8 @@ coresrc=" \
 	src/rsa/rsa_i32_pkcs1_sign.c \
 	src/rsa/rsa_i32_pkcs1_vrfy.c \
 	src/rsa/rsa_i32_priv.c \
+	src/rsa/rsa_i32_pss_sign.c \
+	src/rsa/rsa_i32_pss_vrfy.c \
 	src/rsa/rsa_i32_pub.c \
 	src/rsa/rsa_i62_keygen.c \
 	src/rsa/rsa_i62_oaep_decrypt.c \
@@ -220,11 +235,15 @@ coresrc=" \
 	src/rsa/rsa_i62_pkcs1_sign.c \
 	src/rsa/rsa_i62_pkcs1_vrfy.c \
 	src/rsa/rsa_i62_priv.c \
+	src/rsa/rsa_i62_pss_sign.c \
+	src/rsa/rsa_i62_pss_vrfy.c \
 	src/rsa/rsa_i62_pub.c \
 	src/rsa/rsa_oaep_pad.c \
 	src/rsa/rsa_oaep_unpad.c \
 	src/rsa/rsa_pkcs1_sig_pad.c \
 	src/rsa/rsa_pkcs1_sig_unpad.c \
+	src/rsa/rsa_pss_sig_pad.c \
+	src/rsa/rsa_pss_sig_unpad.c \
 	src/rsa/rsa_ssl_decrypt.c \
 	src/ssl/prf.c \
 	src/ssl/prf_md5sha1.c \
@@ -433,7 +452,8 @@ cat > Rules.mk <<EOF
 # Automatically generated rules. Use 'mkrules.sh' to modify/regenerate.
 EOF
 
-(printf "\nOBJ ="
+(printf "\nOBJSETTINGS = \$(OBJDIR)\$Psettings\$O\n"
+printf "\nOBJ = \$(OBJSETTINGS)"
 for f in $coresrc ; do
 	printf ' \\\n $(OBJDIR)$P%s' "$(basename "$f" .c)\$O"
 done
@@ -506,13 +526,14 @@ clean:
 	-\$(RM) \$(OBJDIR)\$P*\$O
 	-\$(RM) \$(BEARSSLLIB) \$(BEARSSLDLL) \$(BRSSL) \$(TESTCRYPTO) \$(TESTSPEED) \$(TESTX509)
 
-\$(OBJDIR):
+\$(OBJSETTINGS): src\$Psettings.c \$(HEADERSPRIV)
 	-\$(MKDIR) \$(OBJDIR)
+	\$(CC) \$(CFLAGS) \$(INCFLAGS) \$(CCOUT)\$(OBJDIR)\$Psettings\$O src\$Psettings.c
 
-\$(BEARSSLLIB): \$(OBJDIR) \$(OBJ)
+\$(BEARSSLLIB): \$(OBJ)
 	\$(AR) \$(ARFLAGS) \$(AROUT)\$(BEARSSLLIB) \$(OBJ)
 
-\$(BEARSSLDLL): \$(OBJDIR) \$(OBJ)
+\$(BEARSSLDLL): \$(OBJ)
 	\$(LDDLL) \$(LDDLLFLAGS) \$(LDDLLOUT)\$(BEARSSLDLL) \$(OBJ)
 
 \$(BRSSL): \$(BEARSSLLIB) \$(OBJBRSSL)
@@ -531,23 +552,23 @@ EOF
 (for f in $coresrc ; do
 	b="$(basename "$f" .c)\$O"
 	g="$(escsep "$f")"
-	printf '\n$(OBJDIR)$P%s: %s $(HEADERSPRIV)\n\t$(CC) $(CFLAGS) $(INCFLAGS) $(CCOUT)$(OBJDIR)$P%s %s\n' "$b" "$g" "$b" "$g"
+	printf '\n$(OBJDIR)$P%s: %s $(HEADERSPRIV) $(OBJSETTINGS)\n\t$(CC) $(CFLAGS) $(INCFLAGS) $(CCOUT)$(OBJDIR)$P%s %s\n' "$b" "$g" "$b" "$g"
 done
 
 for f in $toolssrc ; do
 	b="$(basename "$f" .c)\$O"
 	g="$(escsep "$f")"
-	printf '\n$(OBJDIR)$P%s: %s $(HEADERSTOOLS)\n\t$(CC) $(CFLAGS) $(INCFLAGS) $(CCOUT)$(OBJDIR)$P%s %s\n' "$b" "$g" "$b" "$g"
+	printf '\n$(OBJDIR)$P%s: %s $(HEADERSTOOLS) $(OBJSETTINGS)\n\t$(CC) $(CFLAGS) $(INCFLAGS) $(CCOUT)$(OBJDIR)$P%s %s\n' "$b" "$g" "$b" "$g"
 done
 
 for f in $testcryptosrc $testspeedsrc ; do
 	b="$(basename "$f" .c)\$O"
 	g="$(escsep "$f")"
-	printf '\n$(OBJDIR)$P%s: %s $(HEADERSPRIV)\n\t$(CC) $(CFLAGS) $(INCFLAGS) $(CCOUT)$(OBJDIR)$P%s %s\n' "$b" "$g" "$b" "$g"
+	printf '\n$(OBJDIR)$P%s: %s $(HEADERSPRIV) $(OBJSETTINGS)\n\t$(CC) $(CFLAGS) $(INCFLAGS) $(CCOUT)$(OBJDIR)$P%s %s\n' "$b" "$g" "$b" "$g"
 done
 
 for f in $testx509src ; do
 	b="$(basename "$f" .c)\$O"
 	g="$(escsep "$f")"
-	printf '\n$(OBJDIR)$P%s: %s $(HEADERSPRIV)\n\t$(CC) $(CFLAGS) $(INCFLAGS) -DSRCDIRNAME=".." $(CCOUT)$(OBJDIR)$P%s %s\n' "$b" "$g" "$b" "$g"
+	printf '\n$(OBJDIR)$P%s: %s $(HEADERSPRIV) $(OBJSETTINGS)\n\t$(CC) $(CFLAGS) $(INCFLAGS) -DSRCDIRNAME=".." $(CCOUT)$(OBJDIR)$P%s %s\n' "$b" "$g" "$b" "$g"
 done) >> Rules.mk

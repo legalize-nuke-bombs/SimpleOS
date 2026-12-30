@@ -2,9 +2,9 @@
 
 #include "modules/user_module.h"
 #include <shared/types.h>
-#include <kernel/file_mode.h>
+#include <kernel/fs/file_mode.h>
 #include "file.h"
-#include <kernel/file_seek.h>
+#include <kernel/fs/file_seek.h>
 
 extern const struct user_module_vtable disk_module_vtable;
 extern struct disk_module disk_module;

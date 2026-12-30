@@ -1,6 +1,6 @@
 #include <simple_runtime/state.h>
-#include <kernel/file_descriptor.h>
-#include <kernel/file_error.h>
+#include <kernel/fs/file_descriptor.h>
+#include <kernel/fs/file_error.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>

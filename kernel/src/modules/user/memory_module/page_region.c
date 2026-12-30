@@ -5,7 +5,7 @@
 #include "page_region.h"
 #include "buddy_alloc/buddy.h"
 #include <shared/limits.h>
-#include <kernel/page_size.h>
+#include <kernel/memory/page_size.h>
 
 
 static bool page_region_request_size(const uint64_t pages_num, uint64_t *size);

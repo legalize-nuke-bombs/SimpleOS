@@ -2,8 +2,8 @@
 
 #include <shared/tlist.h>
 #include "modules/user/disk_module/file.h"
-#include <kernel/file_seek.h>
-#include <kernel/file_mode.h>
+#include <kernel/fs/file_seek.h>
+#include <kernel/fs/file_mode.h>
 #include "modules/user/heap_module/heap_module.h"
 
 TLIST_DEFINE(task_file_list, file_handle, heap_module_allocate, heap_module_free);

@@ -8,7 +8,7 @@
 #include "modules/core/logger_module/logger_module.h"
 #include "name.h"
 #include <shared/cpu.h>
-#include <kernel/reset.h>
+#include <kernel/power/reset.h>
 #include "modules/core/panic_module/panic_module.h"
 
 

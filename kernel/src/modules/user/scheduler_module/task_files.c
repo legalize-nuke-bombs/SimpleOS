@@ -1,6 +1,6 @@
 #include "task_files.h"
-#include <kernel/file_descriptor.h>
-#include <kernel/file_error.h>
+#include <kernel/fs/file_descriptor.h>
+#include <kernel/fs/file_error.h>
 #include "modules/user/disk_module/disk_module.h"
 #include <shared/limits.h>
 

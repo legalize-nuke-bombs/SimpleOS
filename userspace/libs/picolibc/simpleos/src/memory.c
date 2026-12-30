@@ -1,5 +1,5 @@
 #include <simple_runtime/state.h>
-#include <kernel/page_size.h>
+#include <kernel/memory/page_size.h>
 #include <shared/dlmalloc.h>
 #include <shared/dlmalloc/backend.h>
 #include <errno.h>

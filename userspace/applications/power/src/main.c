@@ -1,5 +1,5 @@
 #include <simple_runtime.h>
-#include <kernel/reset.h>
+#include <kernel/power/reset.h>
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>

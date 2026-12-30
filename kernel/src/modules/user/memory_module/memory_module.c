@@ -9,7 +9,7 @@
 #include <shared/algorithms.h>
 #include <shared/limits.h>
 #include "page_region.h"
-#include <kernel/page_size.h>
+#include <kernel/memory/page_size.h>
 #include <shared/string.h>
 #include "core/engine_boot_context.h"
 #include <shared/memory.h>

@@ -6,7 +6,7 @@
 
 #include <shared/types.h>
 #include <shared/elf/elf.h>
-#include <kernel/task_state.h>
+#include <kernel/task/task_state.h>
 #include "task_files.h"
 #include "task_memory.h"
 #include "task_args.h"

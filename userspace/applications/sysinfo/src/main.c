@@ -4,7 +4,7 @@
 
 #include <stdio.h>
 #include <simple_runtime.h>
-#include <kernel/interruptions.h>
+#include <kernel/interrupt/interruptions.h>
 
 
 int main() {

@@ -43,6 +43,9 @@ void
 br_skey_decoder_push(br_skey_decoder_context *ctx,
 	const void *data, size_t len)
 {
+	if (ctx->err != 0) {
+		return;
+	}
 	ctx->hbuf = data;
 	ctx->hlen = len;
 	br_skey_decoder_run(&ctx->cpu);
@@ -80,7 +83,7 @@ cc: read-blob-inner ( addr len -- addr len ) {
 
 \ Get the length of the key_data buffer.
 : len-key_data
-	CX 0 8191 { 3 * BR_X509_BUFSIZE_KEY } ;
+	CX 0 8191 { 3 * BR_X509_BUFSIZE_SIG } ;
 
 \ Get the address and length for the key_data buffer.
 : addr-len-key_data ( -- addr len )

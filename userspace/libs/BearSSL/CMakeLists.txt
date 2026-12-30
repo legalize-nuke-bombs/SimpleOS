@@ -1,7 +1,6 @@
-add_library(bearssl STATIC EXCLUDE_FROM_ALL
-        src/symcipher/chacha20_ct.c
-        src/symcipher/poly1305_ctmul.c
-)
+file(GLOB_RECURSE BEARSSL_SOURCES CONFIGURE_DEPENDS "src/*.c")
+
+add_library(bearssl STATIC EXCLUDE_FROM_ALL ${BEARSSL_SOURCES})
 
 target_include_directories(bearssl
         PUBLIC

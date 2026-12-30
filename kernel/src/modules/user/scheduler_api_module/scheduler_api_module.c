@@ -8,7 +8,7 @@
 #include "modules/core/graphics_module/graphics_module.h"
 #include "modules/user/random_module/random_module.h"
 #include <shared/cpu.h>
-#include <kernel/file_error.h>
+#include <kernel/fs/file_error.h>
 #include "core/engine.h"
 #include "modules/core/clock_dumb_module/clock_dumb_module.h"
 #include "modules/core/interruption_handler_module/interruption_code.h"

@@ -17,7 +17,7 @@
 #include "modules/user/memory_module/memory_module.h"
 #include "modules/user/clock_smart_module/clock_smart_module.h"
 #include "modules/core/clock_dumb_module/clock_dumb_module.h"
-#include <kernel/page_size.h>
+#include <kernel/memory/page_size.h>
 #include <kernel/api.h>
 #include "core/engine.h"
 #include <shared/cpu.h>

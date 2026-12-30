@@ -1,6 +1,6 @@
 #pragma once
 
-#include <kernel/pic_key_code.h>
+#include <kernel/input/pic_key_code.h>
 #include <shared/types.h>
 
 typedef struct input_key {

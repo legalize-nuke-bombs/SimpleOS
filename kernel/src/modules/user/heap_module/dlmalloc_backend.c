@@ -3,7 +3,7 @@
 #include "heap_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include "modules/user/memory_module/memory_module.h"
-#include <kernel/page_size.h>
+#include <kernel/memory/page_size.h>
 
 
 void* dlmalloc_backend_mmap(size_t *size) {

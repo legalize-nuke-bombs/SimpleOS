@@ -1,11 +1,11 @@
 #pragma once
 
 #include <shared/types.h>
-#include "file_seek.h"
-#include "file_mode.h"
-#include "task_execute_result.h"
-#include "child_exit.h"
-#include "clock_time.h"
+#include <kernel/fs/file_seek.h>
+#include <kernel/fs/file_mode.h>
+#include <kernel/task/task_execute_result.h>
+#include <kernel/task/child_exit.h>
+#include <kernel/clock/clock_time.h>
 #include "input/input_event.h"
 
 #define SIMPLEOS_KAPI_ABI __attribute__((sysv_abi))
@@ -32,10 +32,8 @@ typedef struct api {
     bool (*console_set_bg_color)(uint64_t tab, uint32_t color) SIMPLEOS_KAPI_ABI;
     uint32_t (*graphics_width)() SIMPLEOS_KAPI_ABI;
     uint32_t (*graphics_height)() SIMPLEOS_KAPI_ABI;
-    // Pitch is measured in XRGB8888 pixels.
     uint32_t (*graphics_pitch)() SIMPLEOS_KAPI_ABI;
     uint64_t (*graphics_size)() SIMPLEOS_KAPI_ABI;
-    // A false result means that the frame was not presented.
     bool (*graphics_put_pixels)(uint64_t tab, const uint32_t *pixels, uint64_t size_bytes) SIMPLEOS_KAPI_ABI;
     bool (*input_read)(input_event *event) SIMPLEOS_KAPI_ABI;
 
@@ -45,7 +43,6 @@ typedef struct api {
     int64_t (*file_write)(uint64_t fd, uint64_t size, const void *buffer) SIMPLEOS_KAPI_ABI;
     int64_t (*file_seek)(uint64_t fd, int64_t offset, file_seek_origin origin) SIMPLEOS_KAPI_ABI;
     int64_t (*file_size)(uint64_t fd) SIMPLEOS_KAPI_ABI;
-    // Global open-file descriptions and lifetime handle count, not per-task descriptors.
     void (*files_count)(uint64_t *files_opened_count, uint64_t *files_lifetime_count) SIMPLEOS_KAPI_ABI;
 
     void* (*memory_allocate_pages)(uint64_t pages_num) SIMPLEOS_KAPI_ABI;

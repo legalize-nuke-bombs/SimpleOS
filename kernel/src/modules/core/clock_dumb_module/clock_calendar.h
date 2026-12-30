@@ -1,6 +1,6 @@
 #pragma once
 
-#include <kernel/clock_time.h>
+#include <kernel/clock/clock_time.h>
 
 
 bool clock_time_is_valid(const clock_time *time);

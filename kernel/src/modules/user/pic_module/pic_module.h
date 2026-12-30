@@ -6,7 +6,7 @@
 
 #include "modules/user_module.h"
 #include <shared/types.h>
-#include <kernel/pic_key_code.h>
+#include <kernel/input/pic_key_code.h>
 
 
 extern const struct user_module_vtable pic_module_vtable;
