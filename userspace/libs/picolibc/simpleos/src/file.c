@@ -38,8 +38,8 @@ int open(const char *path, const int flags, ...)
             mode.access = file_access_write_only;
             break;
         case O_RDWR:
-            mode.access = file_access_read_write;
-            break;
+            errno = ENOTSUP;
+            return -1;
         default:
             errno = EINVAL;
             return -1;

@@ -45,6 +45,14 @@ static bool initramfs_on_create(filesystem *base, filesystem_init_context *conte
     return true;
 }
 
+static bool initramfs_open_file_on_create(file *base, void *context) {
+    if (context == NULL) {
+        return false;
+    }
+    ((initramfs_file*)base)->record = context;
+    return true;
+}
+
 static file* initramfs_file_open(filesystem *base, const char *path, const file_mode mode, file_error *error) {
     const boot_initramfs_file *record = initramfs_try_find_file((const initramfs*)base, path);
     if (mode.existence == file_must_be_new && record != NULL) {
@@ -66,14 +74,13 @@ static file* initramfs_file_open(filesystem *base, const char *path, const file_
         return NULL;
     }
 
-    file *opened = file_create(&initramfs_open_file_vtable, mode.access);
+    file *opened = file_create(&initramfs_open_file_vtable, mode.access, (void*)record);
     if (opened == NULL) {
         if (error) {
             *error = file_error_memory;
         }
         return NULL;
     }
-    ((initramfs_file*)opened)->record = record;
     if (error) {
         *error = file_error_ok;
     }
@@ -106,8 +113,9 @@ static const void* initramfs_file_direct_read(file *base) {
 
 
 static const file_vtable initramfs_open_file_vtable = {
-    .instance_size = sizeof(initramfs_file),
-    .size = initramfs_file_size,
+    .size = sizeof(initramfs_file),
+    .on_create = initramfs_open_file_on_create,
+    .get_size = initramfs_file_size,
     .read = initramfs_file_read,
     .seek = initramfs_file_seek,
     .direct_read = initramfs_file_direct_read,
@@ -115,7 +123,7 @@ static const file_vtable initramfs_open_file_vtable = {
 
 const filesystem_vtable initramfs_vtable = {
     .name = "initramfs",
-    .instance_size = sizeof(initramfs),
+    .size = sizeof(initramfs),
     .on_create = initramfs_on_create,
     .file_open = initramfs_file_open,
 };

@@ -12,7 +12,7 @@ typedef struct filesystem filesystem;
 
 typedef struct filesystem_vtable {
     const char *name;
-    uint64_t instance_size;
+    uint64_t size;
 
     bool (*on_create)(filesystem *this, filesystem_init_context *context);
     void (*on_destroy)(filesystem *this);

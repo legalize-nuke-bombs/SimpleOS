@@ -5,7 +5,6 @@ bool file_mode_valid(const file_mode mode) {
     switch (mode.access) {
         case file_access_read_only:
         case file_access_write_only:
-        case file_access_read_write:
             break;
         default:
             return false;

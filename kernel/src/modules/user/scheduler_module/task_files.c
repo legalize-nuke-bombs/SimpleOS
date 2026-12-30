@@ -27,14 +27,10 @@ file* task_files_get_file(const task_files *this, const uint64_t fd) {
     return file == NULL ? NULL : *file;
 }
 bool task_files_install(task_files *this, const uint64_t fd, file *file) {
-    if (fd < FD_FIRST_FREE || fd == FD_INVALID || file == NULL || task_files_get_file(this, fd) != NULL) {
-        return false;
-    }
-    if (!file_retain(file)) {
+    if (fd == FD_INVALID || file == NULL || task_files_get_file(this, fd) != NULL) {
         return false;
     }
     if (fd >= task_file_list_count(&this->files) && !task_file_list_resize(&this->files, fd + 1)) {
-        file_close(file);
         return false;
     }
     task_file_list_set(&this->files, fd, file);
@@ -49,11 +45,10 @@ uint64_t task_files_install_first_free(task_files *this, file *file) {
     while (fd < task_file_list_count(&this->files) && *task_file_list_get(&this->files, fd) != NULL) {
         fd++;
     }
-    if (fd == FD_INVALID || !file_retain(file)) {
+    if (fd == FD_INVALID) {
         return FD_INVALID;
     }
     if (fd >= task_file_list_count(&this->files) && !task_file_list_resize(&this->files, fd + 1)) {
-        file_close(file);
         return FD_INVALID;
     }
     task_file_list_set(&this->files, fd, file);
@@ -70,8 +65,11 @@ int64_t task_files_open(task_files *this, const char *path, const file_mode mode
     }
 
     const uint64_t fd = task_files_install_first_free(this, file);
-    file_close(file);
-    return fd == FD_INVALID ? file_error_memory : (int64_t)fd;
+    if (fd == FD_INVALID) {
+        file_close(file);
+        return file_error_memory;
+    }
+    return (int64_t)fd;
 }
 bool task_files_close(task_files *this, const uint64_t fd) {
     file *file = task_files_get_file(this, fd);

@@ -4,8 +4,7 @@
 
 typedef enum {
     file_access_read_only,
-    file_access_write_only,
-    file_access_read_write
+    file_access_write_only
 } file_access;
 
 typedef enum {

@@ -10,11 +10,11 @@ filesystem* filesystem_create(const filesystem_vtable *vtable, filesystem_init_c
         return NULL;
     }
     const char* name = vtable->name ? vtable->name : "(null)";
-    if (vtable->instance_size < sizeof(filesystem)) {
+    if (vtable->size < sizeof(filesystem)) {
         LOG(WARN, "Filesystem %s was not created: invalid child class size", name);
         return NULL;
     }
-    filesystem *this = heap_module_allocate0(vtable->instance_size);
+    filesystem *this = heap_module_allocate0(vtable->size);
     if (this == NULL) {
         LOG(WARN, "Filesystem %s was not created: out of memory", name);
         return NULL;
