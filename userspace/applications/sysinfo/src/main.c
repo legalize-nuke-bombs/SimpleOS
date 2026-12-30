@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include <simple_runtime.h>
+#include <kernel/interruptions.h>
 
 
 int main() {
@@ -20,7 +21,9 @@ int main() {
     const float memory_total_all_mb = (float)memory_total_all_raw / 1024.f / 1024.f;
 
     clock_time time;
-    state.api->clock_get_time(&time);
+    if (!state.api->clock_get_time(&time)) {
+        return 1;
+    }
 
     uint64_t files_open_count;
     uint64_t files_lifetime_count;
@@ -30,12 +33,14 @@ int main() {
     printf("%04u-%02u-%02u %02u:%02u:%02u.%09u\n",
            time.year, time.month, time.day,
            time.hour, time.minute, time.second, time.nanosecond);
-    printf("Memory %.1fMB / %.1fMB (total %.1fMB)\n", memory_used_mb, memory_available_mb, memory_total_all_mb);
+    printf("Memory %.1fMiB / %.1fMiB (total %.1fMiB)\n", memory_used_mb, memory_available_mb, memory_total_all_mb);
     printf("Opened files: %llu. Lifetime count: %llu\n", (unsigned long long)files_open_count, (unsigned long long)files_lifetime_count);
 
     printf("Interruptions calls count\n");
-    uint64_t interruptions_calls_count[256];
-    state.api->interruptions_count(interruptions_calls_count);
+    uint64_t interruptions_calls_count[INTERRUPTION_CODES_NUM];
+    if (!state.api->interruptions_count(interruptions_calls_count, INTERRUPTION_CODES_NUM)) {
+        return 1;
+    }
     for (uint64_t i = 0; i + 8 <= sizeof(interruptions_calls_count) / sizeof(interruptions_calls_count[0]); i += 8) {
         for (uint64_t j = 0; j < 8; j++) {
             printf("%llu ", (unsigned long long)interruptions_calls_count[i + j]);

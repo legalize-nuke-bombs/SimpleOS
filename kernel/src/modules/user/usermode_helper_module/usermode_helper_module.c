@@ -7,6 +7,7 @@
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/user/config_module/config_module.h"
 #include "modules/user/scheduler_module/scheduler_module.h"
+#include "modules/user/scheduler_api_module/scheduler_api_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include "modules/user/heap_module/heap_module.h"
 
@@ -19,7 +20,7 @@ static void usermode_helper_module_on_create();
 const struct user_module_vtable usermode_helper_module_vtable = {
     .base.name = "usermode_helper",
     .base.on_create = usermode_helper_module_on_create,
-    MODULE_DEPS(&disk_module, &scheduler_module, &config_module, &heap_module)
+    MODULE_DEPS(&disk_module, &scheduler_module, &scheduler_api_module, &config_module, &heap_module)
 };
 struct usermode_helper_module {
     struct user_module base;
@@ -64,20 +65,22 @@ static void usermode_helper_module_on_create() {
     }
 
     const char *path = words[0];
-    file_handle file = disk_module_file_open(path, (file_mode){.access = file_access_read_only});
-    if (file == FILE_HANDLE_INVALID) {
+    const int64_t opened = disk_module_file_open(path, (file_mode){.access = file_access_read_only});
+    if (opened < 0) {
         LOG(WARN, "Usermode helper module failed to open %s", path);
         heap_module_free(copy);
         return;
     }
+    const file_handle file = (file_handle)opened;
 
-    const uint64_t size = disk_module_file_size(file);
-    if (size == 0) {
-        LOG(WARN, "Usermode helper module %s is empty", path);
+    const int64_t file_size = disk_module_file_size(file);
+    if (file_size <= 0) {
+        LOG(WARN, file_size == 0 ? "Usermode helper module %s is empty" : "Usermode helper module failed to get %s size", path);
         disk_module_file_close(file);
         heap_module_free(copy);
         return;
     }
+    const uint64_t size = (uint64_t)file_size;
 
     const void *data = disk_module_file_direct_read(file);
     if (data == NULL) {

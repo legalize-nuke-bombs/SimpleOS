@@ -4,6 +4,7 @@
 
 #include <errno.h>
 #include <signal.h>
+#include <stdint.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -19,7 +20,23 @@ int execve(const char *pathname, char *const argv[], char *const envp[]) {
     errno = ENOSYS;
     return -1;
 }
-pid_t waitpid(const pid_t pid, int *status, int options) {
+pid_t getpid() {
+    if (state.pid > INT32_MAX) {
+        errno = EOVERFLOW;
+        return -1;
+    }
+    return (pid_t)state.pid;
+}
+pid_t waitpid(const pid_t pid, int *status, const int options) {
+    if (options & ~WNOHANG) {
+        errno = EINVAL;
+        return -1;
+    }
+    if (pid == 0 || pid < -1) {
+        errno = ENOSYS;
+        return -1;
+    }
+
     while (true) {
         child_exit exit;
         const child_exit_result result = pid == -1
@@ -27,7 +44,7 @@ pid_t waitpid(const pid_t pid, int *status, int options) {
             : state.api->take_specific_child_exit((uint64_t)pid, &exit);
         if (result == child_exit_taken) {
             if (status) {
-                *status = ((int)exit.exit_code & 0xff) << 8;
+                *status = (int)(((uint64_t)exit.exit_code & 0xffU) << 8);
             }
             return pid == -1 ? (pid_t)exit.pid : pid;
         }
@@ -37,6 +54,10 @@ pid_t waitpid(const pid_t pid, int *status, int options) {
         }
         if (options & WNOHANG) {
             return 0;
+        }
+        if (!state.api->sleep_ns(1000000ULL)) {
+            errno = EIO;
+            return -1;
         }
     }
 }

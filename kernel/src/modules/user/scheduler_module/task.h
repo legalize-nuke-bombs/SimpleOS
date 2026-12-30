@@ -21,6 +21,7 @@ struct task {
     uint64_t parent_pid;
     char name[TASK_NAME_SIZE];
     enum task_state state;
+    uint64_t wake_ns;
 
     struct elf_image image;
     const char *trusted_name;

@@ -1,13 +1,15 @@
 #include <simple_runtime/state.h>
 #include <kernel/file_descriptor.h>
+#include <kernel/file_error.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
 #include <unistd.h>
 #include <sys/types.h>
+#include <sys/stat.h>
 
 
-static uint64_t file_from_posix_fd(int fd);
+static int file_errno(int64_t result);
 static ssize_t write_file(int fd, const void *buffer, uint64_t size);
 
 
@@ -19,8 +21,8 @@ int open(const char *path, const int flags, ...)
     }
 
     const int supported_flags = O_ACCMODE | O_CREAT | O_EXCL | O_TRUNC | O_APPEND | O_CLOEXEC;
-    if ((flags & ~supported_flags) != 0) {
-        errno = ENOTSUP;
+    if (flags & ~supported_flags) {
+        errno = EINVAL;
         return -1;
     }
 
@@ -43,31 +45,31 @@ int open(const char *path, const int flags, ...)
             return -1;
     }
 
-    if ((flags & O_EXCL) != 0 && (flags & O_CREAT) == 0) {
+    if ((flags & O_EXCL) && !(flags & O_CREAT)) {
         errno = EINVAL;
         return -1;
     }
-    if ((flags & O_CREAT) != 0) {
-        mode.existence = (flags & O_EXCL) != 0 ? file_must_be_new : file_may_be_created;
+    if (flags & O_CREAT) {
+        mode.existence = (flags & O_EXCL) ? file_must_be_new : file_may_be_created;
     }
-    if ((flags & (O_TRUNC | O_APPEND)) != 0 && mode.access == file_access_read_only) {
+    if ((flags & (O_TRUNC | O_APPEND)) && mode.access == file_access_read_only) {
         errno = EINVAL;
         return -1;
     }
-    if ((flags & O_TRUNC) != 0) {
+    if (flags & O_TRUNC) {
         mode.initial_content = file_content_clear;
     }
-    if ((flags & O_APPEND) != 0) {
+    if (flags & O_APPEND) {
         mode.append = true;
     }
 
-    const uint64_t fd = state.api->file_open(path, mode);
-    if (fd == FD_INVALID) {
-        errno = ENOENT;
+    const int64_t fd = state.api->file_open(path, mode);
+    if (fd < 0) {
+        errno = file_errno(fd);
         return -1;
     }
     if (fd > INT32_MAX) {
-        state.api->file_close(fd);
+        state.api->file_close((uint64_t)fd);
         errno = EMFILE;
         return -1;
     }
@@ -75,56 +77,53 @@ int open(const char *path, const int flags, ...)
 }
 
 
-ssize_t read(const int __fd, void *__buf, const size_t __nbyte)
+ssize_t read(const int fd, void *buffer, const size_t size)
 {
-    if (__fd < 0) {
+    if (fd < 0) {
         errno = EBADF;
         return -1;
     }
-    if ((__buf == NULL && __nbyte != 0) || __nbyte > INT64_MAX) {
-        errno = EINVAL;
+    if ((buffer == NULL && size) || size > INT64_MAX) {
+        errno = EFAULT;
         return -1;
     }
 
-    const int64_t result = state.api->file_read(file_from_posix_fd(__fd), __nbyte, __buf);
+    const int64_t result = state.api->file_read((uint64_t)fd, size, buffer);
     if (result < 0) {
-        errno = EBADF;
+        errno = file_errno(result);
         return -1;
     }
     return (ssize_t)result;
 }
 
 
-ssize_t write(const int __fd, const void *__buf, const size_t __nbyte)
+ssize_t write(const int fd, const void *buffer, const size_t size)
 {
-    if (__fd < 0) {
+    if (fd < 0) {
         errno = EBADF;
         return -1;
     }
-    if ((__buf == NULL && __nbyte != 0) || __nbyte > INT64_MAX) {
-        errno = EINVAL;
+    if ((buffer == NULL && size) || size > INT64_MAX) {
+        errno = EFAULT;
         return -1;
     }
-    if (__nbyte == 0) {
-        return 0;
-    }
-    if (__fd == 1 || __fd == 2) {
+    if (fd == FD_STDOUT || fd == FD_STDERR) {
         errno = ENOSYS;
         return -1;
     }
-    return write_file(__fd, __buf, __nbyte);
+    return write_file(fd, buffer, size);
 }
 
 
-off_t lseek(const int __fildes, const off_t __offset, const int __whence)
+off_t lseek(const int fd, const off_t offset, const int whence)
 {
-    if (__fildes < 0) {
+    if (fd < 0) {
         errno = EBADF;
         return -1;
     }
 
     file_seek_origin origin;
-    switch (__whence) {
+    switch (whence) {
         case SEEK_SET:
             origin = file_seek_set;
             break;
@@ -139,18 +138,18 @@ off_t lseek(const int __fildes, const off_t __offset, const int __whence)
             return -1;
     }
 
-    const int64_t result = state.api->file_seek(file_from_posix_fd(__fildes), __offset, origin);
+    const int64_t result = state.api->file_seek((uint64_t)fd, offset, origin);
     if (result < 0) {
-        errno = EINVAL;
+        errno = file_errno(result);
         return -1;
     }
     return result;
 }
 
 
-int close(const int __fildes)
+int close(const int fd)
 {
-    if (__fildes < 0 || !state.api->file_close(file_from_posix_fd(__fildes))) {
+    if (fd < 0 || !state.api->file_close((uint64_t)fd)) {
         errno = EBADF;
         return -1;
     }
@@ -159,7 +158,7 @@ int close(const int __fildes)
 
 
 // TODO: Implement unlink and rename when a writable filesystem supports them.
-int unlink(const char *__path) {
+int unlink(const char *path) {
     errno = ENOSYS;
     return -1;
 }
@@ -175,22 +174,43 @@ int mkdir(const char *path, mode_t mode) {
 }
 
 
-static uint64_t file_from_posix_fd(const int fd) {
-    return fd == 0 ? FD_STDIN : (uint64_t)fd;
+static int file_errno(const int64_t result) {
+    switch ((file_error)result) {
+        case file_error_invalid_argument:
+            return EINVAL;
+        case file_error_not_found:
+            return ENOENT;
+        case file_error_already_exists:
+            return EEXIST;
+        case file_error_read_only:
+            return EROFS;
+        case file_error_memory:
+            return ENOMEM;
+        case file_error_no_resources:
+            return EMFILE;
+        case file_error_unsupported:
+            return ENOSYS;
+        case file_error_bad_descriptor:
+            return EBADF;
+        case file_error_would_block:
+            return EAGAIN;
+        default:
+            return EIO;
+    }
 }
 static ssize_t write_file(const int fd, const void *buffer, const uint64_t size) {
-    while (true) {
-        const int64_t result = state.api->file_write(file_from_posix_fd(fd), size, buffer);
-        if (result < 0) {
-            errno = EBADF;
-            return -1;
-        }
-        if ((uint64_t)result > size) {
-            errno = EIO;
-            return -1;
-        }
-        if (result > 0) {
-            return (ssize_t)result;
-        }
+    const int64_t result = state.api->file_write((uint64_t)fd, size, buffer);
+    if (result < 0) {
+        errno = file_errno(result);
+        return -1;
     }
+    if ((uint64_t)result > size) {
+        errno = EIO;
+        return -1;
+    }
+    if (result == 0 && size) {
+        errno = EAGAIN;
+        return -1;
+    }
+    return (ssize_t)result;
 }

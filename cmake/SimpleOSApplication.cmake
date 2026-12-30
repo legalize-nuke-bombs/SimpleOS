@@ -7,6 +7,7 @@ function(simpleos_add_application name)
     add_executable(${name} ${APPLICATION_SOURCES} ${ARGN})
     target_link_libraries(${name} PRIVATE simple_runtime)
     simpleos_configure_elf_target(${name})
+    simpleos_configure_application_lifecycle(${name})
 
     add_dependencies(deploy ${name})
     install(TARGETS ${name} RUNTIME DESTINATION ".")

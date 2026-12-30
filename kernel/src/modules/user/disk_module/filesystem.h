@@ -4,6 +4,7 @@
 #include <kernel/file_seek.h>
 #include "filesystem_init_context.h"
 #include <kernel/file_mode.h>
+#include <kernel/file_error.h>
 #include "file.h"
 
 typedef struct filesystem filesystem;
@@ -15,7 +16,7 @@ typedef struct filesystem_vtable {
     bool (*on_create)(filesystem *this, filesystem_init_context *context);
     void (*on_destroy)(filesystem *this);
 
-    file* (*file_open)(filesystem *this, const char *path, file_mode mode);
+    file* (*file_open)(filesystem *this, const char *path, file_mode mode, file_error *error);
     void (*file_close)(filesystem *this, file *file);
 
     uint64_t (*file_size)(filesystem *this, file *file);
@@ -33,7 +34,7 @@ struct filesystem {
 filesystem* filesystem_create(const filesystem_vtable *vtable, filesystem_init_context *context);
 void filesystem_destroy(filesystem *this);
 
-file* filesystem_file_open(filesystem *this, const char *path, file_mode mode);
+file* filesystem_file_open(filesystem *this, const char *path, file_mode mode, file_error *error);
 void filesystem_file_close(filesystem *this, file *file);
 
 uint64_t filesystem_file_size(filesystem *this, file *file);

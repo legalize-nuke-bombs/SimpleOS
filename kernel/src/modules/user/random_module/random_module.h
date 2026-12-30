@@ -10,4 +10,4 @@
 extern const struct user_module_vtable random_module_vtable;
 extern struct random_module random_module;
 
-void random_module_next(uint8_t *output, uint64_t len);
+bool random_module_next(uint8_t *output, uint64_t len);

@@ -15,6 +15,8 @@
 #include "modules/user/config_module/config_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include "modules/user/memory_module/memory_module.h"
+#include "modules/user/clock_smart_module/clock_smart_module.h"
+#include "modules/core/clock_dumb_module/clock_dumb_module.h"
 #include <kernel/page_size.h>
 #include <kernel/api.h>
 #include "core/engine.h"
@@ -27,7 +29,7 @@ const struct user_module_vtable scheduler_module_vtable = {
     .base.name = "scheduler",
     .base.on_create = scheduler_module_on_create,
     .base.on_destroy = scheduler_module_on_destroy,
-    MODULE_DEPS(&timer_module, &heap_module, &integrity_module, &config_module, &disk_module, &memory_module)
+    MODULE_DEPS(&timer_module, &heap_module, &integrity_module, &config_module, &disk_module, &memory_module, &clock_smart_module)
 };
 // TODO: Add one general resource-limit subsystem covering live tasks, open files, pages and parent-owned child records.
 struct scheduler_module {
@@ -37,7 +39,7 @@ struct scheduler_module {
     uint64_t current_pid;
     void *idle_frame;
     bool block_untrusted;
-    api api;
+    const api *api;
 } scheduler_module;
 
 
@@ -52,7 +54,7 @@ static void scheduler_module_resume_next(struct task *next, const struct timer_c
 
 
 static void scheduler_module_on_create() {
-    scheduler_module_api_reset(&scheduler_module.api);
+    scheduler_module.api = NULL;
     service_registry_create();
     tab_registry_create();
     tasks_create(&scheduler_module.tasks);
@@ -84,6 +86,10 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
     struct task task;
     bool task_ready = false;
     bool published = false;
+    if (data == NULL || size == 0 || scheduler_module.api == NULL) {
+        result.error = task_execute_error_invalid_argument;
+        return result;
+    }
     LOG(INFO, "Scheduler module is loading task name=%s...", name ? name : "(null)");
 
     const char *trusted_name = integrity_module_check(data, size);
@@ -112,7 +118,7 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
         goto done;
     }
 
-    if (!task_create(&task, name, &image, trusted_name, &scheduler_module.api, user_args_num, user_args, &result.error)) {
+    if (!task_create(&task, name, &image, trusted_name, scheduler_module.api, user_args_num, user_args, &result.error)) {
         goto done;
     }
     task_ready = true;
@@ -187,7 +193,7 @@ static void scheduler_module_save_current(void *interrupted_frame) {
     }
 
     task_save_state(current, interrupted_frame);
-    if (!task_state_is_finished(current->state)) {
+    if (current->state != task_state_finished && current->state != task_state_sleeping) {
         current->state = task_state_interrupted;
     }
 }
@@ -242,9 +248,19 @@ static struct task *scheduler_module_find_next() {
 
     struct task *first = NULL;
     bool after_current = scheduler_module.current_pid == 0;
+    uint64_t now = 0;
+    bool now_valid = false;
     tasks_iterator iterator = tasks_begin(&scheduler_module.tasks);
     struct task *task;
     while (tasks_next(&scheduler_module.tasks, &iterator, NULL, &task)) {
+        if (task->state == task_state_sleeping) {
+            if (!now_valid) {
+                now_valid = clock_dumb_get_ns(&now);
+            }
+            if (now_valid && now >= task->wake_ns) {
+                task->state = task_state_interrupted;
+            }
+        }
         if (task->state == task_state_created || task->state == task_state_interrupted) {
             if (after_current) {
                 return task;
@@ -351,16 +367,27 @@ child_exit_result scheduler_module_take_specific_child_exit(const uint64_t pid, 
 }
 
 
-api *scheduler_module_get_api() {
-    return &scheduler_module.api;
+void scheduler_module_set_api(const api *api) {
+    scheduler_module.api = api;
 }
-static API void scheduler_module_api_undefined_function() {
-    PANIC(scheduler_module_vtable.base.name, "Function not defined");
-}
-void scheduler_module_api_reset(api *table) {
-    void **entries = (void**)table;
-    void *handler = (void*)scheduler_module_api_undefined_function;
-    for (uint64_t i = 0; i < sizeof(api) / sizeof(void*); i++) {
-        entries[i] = handler;
+bool scheduler_module_sleep(const uint64_t ns) {
+    uint64_t now;
+    if (!clock_dumb_get_ns(&now) || ns > UINT64_MAX - now) {
+        return false;
     }
+
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    if (task == NULL) {
+        cpu_interrupts_restore(interrupt_flags);
+        return false;
+    }
+    task->wake_ns = now + ns;
+    task->state = task_state_sleeping;
+    cpu_interrupts_restore(interrupt_flags);
+
+    while (task->state == task_state_sleeping) {
+        cpu_pause();
+    }
+    return true;
 }

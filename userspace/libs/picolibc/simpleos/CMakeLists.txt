@@ -12,6 +12,7 @@ set(__THREAD_LOCAL_STORAGE OFF)
 set(__THREAD_LOCAL_STORAGE_API OFF)
 set(TESTS OFF)
 set(ENABLE_MALLOC OFF)
+set(__STDIO_EXIT_FLUSH ON)
 
 add_subdirectory(../picolibc upstream EXCLUDE_FROM_ALL)
 

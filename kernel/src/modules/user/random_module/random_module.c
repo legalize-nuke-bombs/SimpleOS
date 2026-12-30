@@ -121,7 +121,14 @@ done:
 
 
 
-void random_module_next(uint8_t *output, const uint64_t len) {
+bool random_module_next(uint8_t *output, const uint64_t len) {
+    if (len == 0) {
+        return true;
+    }
+    if (output == NULL) {
+        return false;
+    }
+
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     if (!random_module.ready) {
         PANIC(random_module_vtable.base.name, "Random is not ready");
@@ -149,6 +156,7 @@ void random_module_next(uint8_t *output, const uint64_t len) {
     memcpy(&random_module.key, &next_key, sizeof(next_key));
     memset(&next_key, 0, sizeof(next_key));
     cpu_interrupts_restore(interrupt_flags);
+    return true;
 }
 
 

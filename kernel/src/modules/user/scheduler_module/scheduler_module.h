@@ -28,7 +28,7 @@ bool scheduler_module_push_input(uint64_t pid, const input_event *event);
 child_exit_result scheduler_module_take_any_child_exit(child_exit *exit);
 child_exit_result scheduler_module_take_specific_child_exit(uint64_t pid, child_exit *exit);
 
-api *scheduler_module_get_api();
-void scheduler_module_api_reset(api *table);
+void scheduler_module_set_api(const api *api);
+bool scheduler_module_sleep(uint64_t ns);
 
 task_execute_result scheduler_module_register_task(uint64_t parent_pid, const char *name, const void *data, uint64_t size, bool block_untrusted, uint64_t user_args_num, const char **user_args);

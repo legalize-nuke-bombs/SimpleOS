@@ -112,18 +112,20 @@ static int32_t integrity_module_handle_signature_entry(void* user, const char* s
     return 1;
 }
 static void integrity_module_parse_signatures() {
-    file_handle f = disk_module_file_open("A:/signatures.ini", (file_mode){.access = file_access_read_only});
-    if (f == FILE_HANDLE_INVALID) {
+    const int64_t opened = disk_module_file_open("A:/signatures.ini", (file_mode){.access = file_access_read_only});
+    if (opened < 0) {
         LOG(WARN, "Integrity module failed to open signatures file");
         return;
     }
+    const file_handle f = (file_handle)opened;
 
-    const uint64_t f_size = disk_module_file_size(f);
-    if (f_size == 0) {
-        LOG(WARN, "Integrity module detected empty signatures file");
+    const int64_t file_size = disk_module_file_size(f);
+    if (file_size <= 0) {
+        LOG(WARN, file_size == 0 ? "Integrity module detected empty signatures file" : "Integrity module failed to get signatures file size");
         disk_module_file_close(f);
         return;
     }
+    const uint64_t f_size = (uint64_t)file_size;
 
     const void* buf = disk_module_file_direct_read(f);
     if (buf == NULL) {

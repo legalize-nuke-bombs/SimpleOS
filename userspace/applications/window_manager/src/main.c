@@ -142,7 +142,7 @@ int main(const int argc, char **argv) {
     bool active;
     state.api->display_get_current_tab(&active, NULL);
     if (active) {
-        state.api->graphics_put_pixels(tab, surface_data);
+        state.api->graphics_put_pixels(tab, surface_data, state.api->graphics_size());
     }
 
     bool running = true;
@@ -158,13 +158,13 @@ int main(const int argc, char **argv) {
                 case input_event_type_visibility:
                     active = event.visibility.visible;
                     if (active) {
-                        state.api->graphics_put_pixels(tab, surface_data);
+                        state.api->graphics_put_pixels(tab, surface_data, state.api->graphics_size());
                     }
                     break;
                 case input_event_type_overflow:
                     state.api->display_get_current_tab(&active, NULL);
                     if (active) {
-                        state.api->graphics_put_pixels(tab, surface_data);
+                        state.api->graphics_put_pixels(tab, surface_data, state.api->graphics_size());
                     }
                     break;
                 default:

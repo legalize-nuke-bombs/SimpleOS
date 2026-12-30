@@ -8,6 +8,7 @@
 #include "modules/core/graphics_module/graphics_module.h"
 #include "modules/user/random_module/random_module.h"
 #include <shared/cpu.h>
+#include <kernel/file_error.h>
 #include "core/engine.h"
 #include "modules/core/clock_dumb_module/clock_dumb_module.h"
 #include "modules/core/interruption_handler_module/interruption_code.h"
@@ -29,18 +30,18 @@ struct scheduler_api_module {
 } scheduler_api_module;
 
 
-static void scheduler_api_module_set_functions();
+extern const api scheduler_api;
 
 
 static void scheduler_api_module_on_create() {
-    scheduler_api_module_set_functions();
+    scheduler_module_set_api(&scheduler_api);
 }
 static void scheduler_api_module_on_destroy() {
-    scheduler_module_api_reset(scheduler_module_get_api());
+    scheduler_module_set_api(NULL);
 }
 
 
-static API void scheduler_api_module_os_name(const char **name, const char **version) {
+static SIMPLEOS_KAPI_ABI void scheduler_api_module_os_name(const char **name, const char **version) {
     if (name) {
         *name = NAME;
     }
@@ -48,11 +49,11 @@ static API void scheduler_api_module_os_name(const char **name, const char **ver
         *version = VERSION_STR;
     }
 }
-static API bool scheduler_api_module_reset(const uint32_t reset_type) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_reset(const uint32_t reset_type) {
     return engine_mark_stop(reset_type);
 }
 
-static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_t code) {
+static SIMPLEOS_KAPI_ABI __attribute__((noreturn)) void scheduler_api_module_exit(const int64_t code) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
     if (task != NULL) {
@@ -64,40 +65,40 @@ static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_
         cpu_hlt();
     }
 }
-static API task_execute_result scheduler_api_module_execute(const char *name, const char *script, const uint64_t script_size, const bool block_untrusted, const uint64_t user_args_num, const char **user_args) {
-    struct task *parent = scheduler_module_current_task();
-    if (parent == NULL) {
+static SIMPLEOS_KAPI_ABI task_execute_result scheduler_api_module_execute(const char *name, const void *image, const uint64_t image_size, const bool block_untrusted, const uint64_t user_args_num, const char **user_args) {
+    const struct task *parent = scheduler_module_current_task();
+    if (parent == NULL || image == NULL || image_size == 0) {
         return (task_execute_result){.ok = false, .error = task_execute_error_invalid_argument};
     }
-    return scheduler_module_register_task(parent->pid, name, script, script_size, block_untrusted, user_args_num, user_args);
+    return scheduler_module_register_task(parent->pid, name, image, image_size, block_untrusted, user_args_num, user_args);
 }
-static API child_exit_result scheduler_api_module_take_any_child_exit(child_exit *exit) {
+static SIMPLEOS_KAPI_ABI child_exit_result scheduler_api_module_take_any_child_exit(child_exit *exit) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const child_exit_result result = scheduler_module_take_any_child_exit(exit);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API child_exit_result scheduler_api_module_take_specific_child_exit(const uint64_t pid, child_exit *exit) {
+static SIMPLEOS_KAPI_ABI child_exit_result scheduler_api_module_take_specific_child_exit(const uint64_t pid, child_exit *exit) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const child_exit_result result = scheduler_module_take_specific_child_exit(pid, exit);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API bool scheduler_api_module_service_reserve(const char *name) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_service_reserve(const char *name) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
     const bool result = task != NULL && service_registry_reserve(task->pid, name);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API bool scheduler_api_module_service_release() {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_service_release() {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
     const bool result = task != NULL && service_registry_release(task->pid);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API uint64_t scheduler_api_module_service_find(const char *name) {
+static SIMPLEOS_KAPI_ABI uint64_t scheduler_api_module_service_find(const char *name) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
     const uint64_t result = task == NULL ? 0 : service_registry_find(name);
@@ -106,33 +107,34 @@ static API uint64_t scheduler_api_module_service_find(const char *name) {
 }
 
 
-static API bool scheduler_api_module_display_book_tab(const uint64_t tab) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_display_book_tab(const uint64_t tab) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
     const bool result = task != NULL && tab != DISPLAY_MODULE_KERNEL_TAB && tab_registry_book(task->pid, tab);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API bool scheduler_api_module_display_release_tab(const uint64_t tab) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_display_release_tab(const uint64_t tab) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
     const bool result = task != NULL && tab_registry_release(task->pid, tab);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API void scheduler_api_module_display_get_current_tab(bool *visible, uint64_t *tab) {
+static SIMPLEOS_KAPI_ABI void scheduler_api_module_display_get_current_tab(bool *visible, uint64_t *tab) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const uint64_t current_tab = display_module_get_tab();
-    const bool current_tab_visible = tab_registry_owns(scheduler_module_current_task()->pid, current_tab);
+    const struct task *task = scheduler_module_current_task();
+    const bool current_tab_visible = task != NULL && tab_registry_owns(task->pid, current_tab);
     if (visible) {
         *visible = current_tab_visible;
     }
-    if (tab && current_tab_visible) {
+    if (tab) {
         *tab = current_tab;
     }
     cpu_interrupts_restore(interrupt_flags);
 }
-static API bool scheduler_api_module_console_write(const uint64_t tab, const uint64_t size, const char *data, const uint32_t color) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_console_write(const uint64_t tab, const uint64_t size, const char *data, const uint32_t color) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
     const bool result = task != NULL && (data != NULL || size == 0) && tab_registry_owns(task->pid, tab);
@@ -142,7 +144,7 @@ static API bool scheduler_api_module_console_write(const uint64_t tab, const uin
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API bool scheduler_api_module_console_flush(const uint64_t tab) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_console_flush(const uint64_t tab) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
     const bool result = task != NULL && tab_registry_owns(task->pid, tab);
@@ -152,7 +154,7 @@ static API bool scheduler_api_module_console_flush(const uint64_t tab) {
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API bool scheduler_api_module_console_set_bg_color(const uint64_t tab, const uint32_t color) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_console_set_bg_color(const uint64_t tab, const uint32_t color) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
     const bool result = task != NULL && tab_registry_owns(task->pid, tab);
@@ -162,29 +164,29 @@ static API bool scheduler_api_module_console_set_bg_color(const uint64_t tab, co
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API uint32_t scheduler_api_module_graphics_width() {
+static SIMPLEOS_KAPI_ABI uint32_t scheduler_api_module_graphics_width() {
     return graphics_module_fb_width();
 }
-static API uint32_t scheduler_api_module_graphics_height() {
+static SIMPLEOS_KAPI_ABI uint32_t scheduler_api_module_graphics_height() {
     return graphics_module_fb_height();
 }
-static API uint32_t scheduler_api_module_graphics_pitch() {
+static SIMPLEOS_KAPI_ABI uint32_t scheduler_api_module_graphics_pitch() {
     return graphics_module_fb_pitch();
 }
-static API uint64_t scheduler_api_module_graphics_size() {
+static SIMPLEOS_KAPI_ABI uint64_t scheduler_api_module_graphics_size() {
     return graphics_module_fb_size();
 }
-static API bool scheduler_api_module_graphics_put_pixels(const uint64_t tab, const uint32_t *pixels) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_graphics_put_pixels(const uint64_t tab, const uint32_t *pixels, const uint64_t size_bytes) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
-    bool result = task != NULL && tab_registry_owns(task->pid, tab);
+    bool result = task != NULL && pixels != NULL && size_bytes == graphics_module_fb_size() && tab_registry_owns(task->pid, tab);
     if (result) {
         result = display_module_put_pixels((uint16_t)tab, pixels);
     }
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API bool scheduler_api_module_input_read(input_event *event) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_input_read(input_event *event) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
     const bool result = task != NULL && input_queue_read(&task->input, event);
@@ -193,49 +195,49 @@ static API bool scheduler_api_module_input_read(input_event *event) {
 }
 
 
-static API uint64_t scheduler_api_module_file_open(const char *path, const file_mode mode) {
+static SIMPLEOS_KAPI_ABI int64_t scheduler_api_module_file_open(const char *path, const file_mode mode) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const uint64_t result = task == NULL ? 0 : task_files_open(&task->files, path, mode);
+    const int64_t result = task == NULL ? file_error_bad_descriptor : task_files_open(&task->files, path, mode);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API bool scheduler_api_module_file_close(const uint64_t fd) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_file_close(const uint64_t fd) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
     const bool result = task != NULL && task_files_close(&task->files, fd);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API int64_t scheduler_api_module_file_read(const uint64_t fd, const uint64_t size, void *buffer) {
+static SIMPLEOS_KAPI_ABI int64_t scheduler_api_module_file_read(const uint64_t fd, const uint64_t size, void *buffer) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const int64_t result = task == NULL ? -1 : task_files_read(&task->files, fd, size, buffer);
+    const int64_t result = task == NULL ? file_error_bad_descriptor : task_files_read(&task->files, fd, size, buffer);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API int64_t scheduler_api_module_file_write(const uint64_t fd, const uint64_t size, const void *buffer) {
+static SIMPLEOS_KAPI_ABI int64_t scheduler_api_module_file_write(const uint64_t fd, const uint64_t size, const void *buffer) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const int64_t result = task == NULL ? -1 : task_files_write(&task->files, fd, size, buffer);
+    const int64_t result = task == NULL ? file_error_bad_descriptor : task_files_write(&task->files, fd, size, buffer);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API int64_t scheduler_api_module_file_seek(const uint64_t fd, const int64_t offset, const file_seek_origin origin) {
+static SIMPLEOS_KAPI_ABI int64_t scheduler_api_module_file_seek(const uint64_t fd, const int64_t offset, const file_seek_origin origin) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    const int64_t result = task == NULL ? -1 : task_files_seek(&task->files, fd, offset, origin);
+    const int64_t result = task == NULL ? file_error_bad_descriptor : task_files_seek(&task->files, fd, offset, origin);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API uint64_t scheduler_api_module_file_size(const uint64_t fd) {
+static SIMPLEOS_KAPI_ABI int64_t scheduler_api_module_file_size(const uint64_t fd) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
-    const uint64_t result = task == NULL ? 0 : task_files_size(&task->files, fd);
+    const int64_t result = task == NULL ? file_error_bad_descriptor : task_files_size(&task->files, fd);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API void scheduler_api_module_files_count(uint64_t *files_opened_count, uint64_t *files_lifetime_count) {
+static SIMPLEOS_KAPI_ABI void scheduler_api_module_files_count(uint64_t *files_opened_count, uint64_t *files_lifetime_count) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     if (files_opened_count) {
         *files_opened_count = disk_module_open_files_count();
@@ -249,111 +251,114 @@ static API void scheduler_api_module_files_count(uint64_t *files_opened_count, u
 
 
 
-static API void* scheduler_api_module_memory_allocate_pages(const uint64_t pages_num) {
+static SIMPLEOS_KAPI_ABI void* scheduler_api_module_memory_allocate_pages(const uint64_t pages_num) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
     cpu_interrupts_restore(interrupt_flags);
     return task == NULL ? NULL : task_memory_allocate_pages(&task->memory, pages_num);
 }
-static API bool scheduler_api_module_memory_free_pages(void *ptr) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_memory_free_pages(void *ptr) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
     cpu_interrupts_restore(interrupt_flags);
     return task != NULL && task_memory_free_pages(&task->memory, ptr);
 }
-static API bool scheduler_api_module_memory_free_pages_range(void *ptr, const uint64_t size) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_memory_free_pages_range(void *ptr, const uint64_t size) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
     cpu_interrupts_restore(interrupt_flags);
     return task != NULL && task_memory_free_pages_range(&task->memory, ptr, size);
 }
-static API uint64_t scheduler_api_module_memory_get_allocation_size(void *ptr) {
+static SIMPLEOS_KAPI_ABI uint64_t scheduler_api_module_memory_get_allocation_size(void *ptr) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
     cpu_interrupts_restore(interrupt_flags);
     return task == NULL ? 0 : task_memory_get_allocation_size(&task->memory, ptr);
 }
-static API void scheduler_api_module_memory_get_stats(uint64_t *used, uint64_t *total_available, uint64_t *total_all) {
+static SIMPLEOS_KAPI_ABI void scheduler_api_module_memory_get_stats(uint64_t *used, uint64_t *total_available, uint64_t *total_all) {
     memory_module_get_stats(used, total_available, total_all);
 }
 
 
 
-static API void scheduler_api_module_interruptions_count(uint64_t *calls_count_arr) {
-    if (calls_count_arr == NULL) {
-        return;
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_interruptions_count(uint64_t *calls_count_arr, const uint64_t capacity) {
+    if (calls_count_arr == NULL || capacity < INTERRUPTION_CODES_NUM) {
+        return false;
     }
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     for (uint64_t i = 0; i < INTERRUPTION_CODES_NUM; i++) {
         calls_count_arr[i] = interruption_handler_module_calls_count(i);
     }
     cpu_interrupts_restore(interrupt_flags);
+    return true;
 }
 
 
-static API void scheduler_api_module_random_next(const uint64_t size, void *output) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    random_module_next(output, size);
-    cpu_interrupts_restore(interrupt_flags);
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_random_next(const uint64_t size, void *output) {
+    return random_module_next(output, size);
 }
 
 
-static API void scheduler_api_module_clock_get_time(clock_time *time) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_clock_get_time(clock_time *time) {
     if (time == NULL) {
-        return;
+        return false;
     }
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    clock_dumb_get_time(time);
+    const bool result = clock_dumb_get_time(time);
     cpu_interrupts_restore(interrupt_flags);
+    return result;
 }
-static API void scheduler_api_module_clock_get_ns(uint64_t *ns) {
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_clock_get_ns(uint64_t *ns) {
     if (ns == NULL) {
-        return;
+        return false;
     }
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    clock_dumb_get_ns(ns);
+    const bool result = clock_dumb_get_ns(ns);
     cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static SIMPLEOS_KAPI_ABI bool scheduler_api_module_sleep_ns(const uint64_t ns) {
+    return scheduler_module_sleep(ns);
 }
 
 
-static void scheduler_api_module_set_functions() {
-    api *table = scheduler_module_get_api();
-    scheduler_module_api_reset(table);
-    table->os_name = scheduler_api_module_os_name;
-    table->reset = scheduler_api_module_reset;
-    table->exit = scheduler_api_module_exit;
-    table->execute = scheduler_api_module_execute;
-    table->take_any_child_exit = scheduler_api_module_take_any_child_exit;
-    table->take_specific_child_exit = scheduler_api_module_take_specific_child_exit;
-    table->service_reserve = scheduler_api_module_service_reserve;
-    table->service_release = scheduler_api_module_service_release;
-    table->service_find = scheduler_api_module_service_find;
-    table->display_book_tab = scheduler_api_module_display_book_tab;
-    table->display_release_tab = scheduler_api_module_display_release_tab;
-    table->display_get_current_tab = scheduler_api_module_display_get_current_tab;
-    table->console_write = scheduler_api_module_console_write;
-    table->console_flush = scheduler_api_module_console_flush;
-    table->console_set_bg_color = scheduler_api_module_console_set_bg_color;
-    table->graphics_width = scheduler_api_module_graphics_width;
-    table->graphics_height = scheduler_api_module_graphics_height;
-    table->graphics_pitch = scheduler_api_module_graphics_pitch;
-    table->graphics_size = scheduler_api_module_graphics_size;
-    table->graphics_put_pixels = scheduler_api_module_graphics_put_pixels;
-    table->input_read = scheduler_api_module_input_read;
-    table->file_open = scheduler_api_module_file_open;
-    table->file_close = scheduler_api_module_file_close;
-    table->file_read = scheduler_api_module_file_read;
-    table->file_write = scheduler_api_module_file_write;
-    table->file_seek = scheduler_api_module_file_seek;
-    table->file_size = scheduler_api_module_file_size;
-    table->files_count = scheduler_api_module_files_count;
-    table->memory_allocate_pages = scheduler_api_module_memory_allocate_pages;
-    table->memory_free_pages = scheduler_api_module_memory_free_pages;
-    table->memory_free_pages_range = scheduler_api_module_memory_free_pages_range;
-    table->memory_get_allocation_size = scheduler_api_module_memory_get_allocation_size;
-    table->memory_get_stats = scheduler_api_module_memory_get_stats;
-    table->interruptions_count = scheduler_api_module_interruptions_count;
-    table->random_next = scheduler_api_module_random_next;
-    table->clock_get_time = scheduler_api_module_clock_get_time;
-    table->clock_get_ns = scheduler_api_module_clock_get_ns;
-}
+const api scheduler_api = {
+    .os_name = scheduler_api_module_os_name,
+    .reset = scheduler_api_module_reset,
+    .exit = scheduler_api_module_exit,
+    .execute = scheduler_api_module_execute,
+    .take_any_child_exit = scheduler_api_module_take_any_child_exit,
+    .take_specific_child_exit = scheduler_api_module_take_specific_child_exit,
+    .service_reserve = scheduler_api_module_service_reserve,
+    .service_release = scheduler_api_module_service_release,
+    .service_find = scheduler_api_module_service_find,
+    .display_book_tab = scheduler_api_module_display_book_tab,
+    .display_release_tab = scheduler_api_module_display_release_tab,
+    .display_get_current_tab = scheduler_api_module_display_get_current_tab,
+    .console_write = scheduler_api_module_console_write,
+    .console_flush = scheduler_api_module_console_flush,
+    .console_set_bg_color = scheduler_api_module_console_set_bg_color,
+    .graphics_width = scheduler_api_module_graphics_width,
+    .graphics_height = scheduler_api_module_graphics_height,
+    .graphics_pitch = scheduler_api_module_graphics_pitch,
+    .graphics_size = scheduler_api_module_graphics_size,
+    .graphics_put_pixels = scheduler_api_module_graphics_put_pixels,
+    .input_read = scheduler_api_module_input_read,
+    .file_open = scheduler_api_module_file_open,
+    .file_close = scheduler_api_module_file_close,
+    .file_read = scheduler_api_module_file_read,
+    .file_write = scheduler_api_module_file_write,
+    .file_seek = scheduler_api_module_file_seek,
+    .file_size = scheduler_api_module_file_size,
+    .files_count = scheduler_api_module_files_count,
+    .memory_allocate_pages = scheduler_api_module_memory_allocate_pages,
+    .memory_free_pages = scheduler_api_module_memory_free_pages,
+    .memory_free_pages_range = scheduler_api_module_memory_free_pages_range,
+    .memory_get_allocation_size = scheduler_api_module_memory_get_allocation_size,
+    .memory_get_stats = scheduler_api_module_memory_get_stats,
+    .interruptions_count = scheduler_api_module_interruptions_count,
+    .random_next = scheduler_api_module_random_next,
+    .clock_get_time = scheduler_api_module_clock_get_time,
+    .clock_get_ns = scheduler_api_module_clock_get_ns,
+    .sleep_ns = scheduler_api_module_sleep_ns,
+};

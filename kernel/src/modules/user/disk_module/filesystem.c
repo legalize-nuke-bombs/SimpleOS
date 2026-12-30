@@ -41,11 +41,20 @@ void filesystem_destroy(filesystem *this) {
     heap_module_free(this);
 }
 
-file* filesystem_file_open(filesystem *this, const char *path, const file_mode mode) {
+file* filesystem_file_open(filesystem *this, const char *path, const file_mode mode, file_error *error) {
     if (this == NULL || path == NULL || !file_mode_valid(mode)) {
+        if (error) {
+            *error = file_error_invalid_argument;
+        }
         return NULL;
     }
-    return this->vtable->file_open ? this->vtable->file_open(this, path, mode) : NULL;
+    if (this->vtable->file_open == NULL) {
+        if (error) {
+            *error = file_error_unsupported;
+        }
+        return NULL;
+    }
+    return this->vtable->file_open(this, path, mode, error);
 }
 
 void filesystem_file_close(filesystem *this, file *file) {
@@ -66,27 +75,27 @@ uint64_t filesystem_file_size(filesystem *this, file *file) {
 
 int64_t filesystem_file_read(filesystem *this, file *file, const uint64_t size, void *buffer) {
     if (this == NULL || file == NULL || size > INT64_MAX || (buffer == NULL && size)) {
-        return -1;
+        return file_error_invalid_argument;
     }
     if (size == 0) {
         return 0;
     }
-    return this->vtable->file_read ? this->vtable->file_read(this, file, size, buffer) : -1;
+    return this->vtable->file_read ? this->vtable->file_read(this, file, size, buffer) : file_error_unsupported;
 }
 int64_t filesystem_file_write(filesystem *this, file *file, const uint64_t size, const void *buffer) {
     if (this == NULL || file == NULL || size > INT64_MAX || (buffer == NULL && size)) {
-        return -1;
+        return file_error_invalid_argument;
     }
     if (size == 0) {
         return 0;
     }
-    return this->vtable->file_write ? this->vtable->file_write(this, file, size, buffer) : -1;
+    return this->vtable->file_write ? this->vtable->file_write(this, file, size, buffer) : file_error_unsupported;
 }
 int64_t filesystem_file_seek(filesystem *this, file *file, const int64_t offset, const file_seek_origin origin) {
     if (this == NULL || file == NULL) {
-        return -1;
+        return file_error_invalid_argument;
     }
-    return this->vtable->file_seek ? this->vtable->file_seek(this, file, offset, origin) : -1;
+    return this->vtable->file_seek ? this->vtable->file_seek(this, file, offset, origin) : file_error_unsupported;
 }
 const void* filesystem_file_direct_read(filesystem *this, file *file) {
     if (this == NULL || file == NULL) {

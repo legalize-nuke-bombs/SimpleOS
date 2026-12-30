@@ -4,15 +4,26 @@
 
 #include <signal.h>
 #include <stdlib.h>
+#include <errno.h>
 
 
 // TODO: Implement signal delivery and handlers; currently only SIGABRT terminates the task.
-void (*signal(int sig, void (*func)(int)))(int) {
-    return SIG_DFL;
+void (*signal(const int sig, void (*func)(int)))(int) {
+    if (sig <= 0 || sig >= NSIG) {
+        errno = EINVAL;
+        return SIG_ERR;
+    }
+    errno = ENOSYS;
+    return SIG_ERR;
 }
 int raise(const int sig) {
+    if (sig <= 0 || sig >= NSIG) {
+        errno = EINVAL;
+        return -1;
+    }
     if (sig == SIGABRT) {
         _Exit(sig);
     }
-    return 0;
+    errno = ENOSYS;
+    return -1;
 }

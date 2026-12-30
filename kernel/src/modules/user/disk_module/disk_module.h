@@ -9,11 +9,11 @@
 extern const struct user_module_vtable disk_module_vtable;
 extern struct disk_module disk_module;
 
-file_handle disk_module_file_open(const char *path, file_mode mode);
+int64_t disk_module_file_open(const char *path, file_mode mode);
 bool disk_module_file_retain(file_handle handle);
 bool disk_module_file_close(file_handle handle);
 
-uint64_t disk_module_file_size(file_handle handle);
+int64_t disk_module_file_size(file_handle handle);
 
 int64_t disk_module_file_read(file_handle handle, uint64_t size, void *buffer);
 int64_t disk_module_file_write(file_handle handle, uint64_t size, const void *buffer);

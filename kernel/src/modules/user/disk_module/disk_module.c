@@ -70,20 +70,31 @@ static void disk_module_on_destroy() {
 }
 
 // TODO: Reduce interrupt-disabled file I/O latency.
-file_handle disk_module_file_open(const char *path, const file_mode mode) {
+int64_t disk_module_file_open(const char *path, const file_mode mode) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    file_handle result = FILE_HANDLE_INVALID;
+    int64_t result = file_error_invalid_argument;
     disk_path parsed;
-    if (!disk_path_parse(path, &parsed) || parsed.disk >= DISK_MODULE_FS_COUNT || disk_module.files_counter == UINT64_MAX) {
+    if (!disk_path_parse(path, &parsed)) {
+        goto done;
+    }
+    if (parsed.disk >= DISK_MODULE_FS_COUNT) {
+        result = file_error_not_found;
+        goto done;
+    }
+    if (disk_module.files_counter >= INT64_MAX) {
+        result = file_error_no_resources;
         goto done;
     }
 
     filesystem* fs = disk_module.fss[parsed.disk];
     if (fs == NULL) {
+        result = file_error_not_found;
         goto done;
     }
-    file *file = filesystem_file_open(fs, parsed.path, mode);
+    file_error open_error = file_error_unsupported;
+    file *file = filesystem_file_open(fs, parsed.path, mode, &open_error);
     if (file == NULL) {
+        result = open_error;
         goto done;
     }
 
@@ -91,10 +102,11 @@ file_handle disk_module_file_open(const char *path, const file_mode mode) {
     if (!open_files_try_add(&disk_module.files, &handle, (open_file){.fs = fs, .file = file, .references = 1})) {
         LOG(WARN, "Disk module failed to register open file: out of memory");
         filesystem_file_close(fs, file);
+        result = file_error_memory;
         goto done;
     }
     disk_module.files_counter = handle;
-    result = handle;
+    result = (int64_t)handle;
 
 done:
     cpu_interrupts_restore(interrupt_flags);
@@ -133,10 +145,14 @@ bool disk_module_file_close(const file_handle handle) {
     return true;
 }
 
-uint64_t disk_module_file_size(const file_handle handle) {
+int64_t disk_module_file_size(const file_handle handle) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const open_file *open = disk_module_find_open_file(handle);
-    const uint64_t result = open == NULL ? 0 : filesystem_file_size(open->fs, open->file);
+    int64_t result = file_error_bad_descriptor;
+    if (open != NULL) {
+        const uint64_t size = filesystem_file_size(open->fs, open->file);
+        result = size > INT64_MAX ? file_error_io : (int64_t)size;
+    }
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
@@ -144,21 +160,21 @@ uint64_t disk_module_file_size(const file_handle handle) {
 int64_t disk_module_file_read(const file_handle handle, const uint64_t size, void *buffer) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const open_file *open = disk_module_find_open_file(handle);
-    const int64_t result = open == NULL ? -1 : filesystem_file_read(open->fs, open->file, size, buffer);
+    const int64_t result = open == NULL ? file_error_bad_descriptor : filesystem_file_read(open->fs, open->file, size, buffer);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 int64_t disk_module_file_write(const file_handle handle, const uint64_t size, const void *buffer) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const open_file *open = disk_module_find_open_file(handle);
-    const int64_t result = open == NULL ? -1 : filesystem_file_write(open->fs, open->file, size, buffer);
+    const int64_t result = open == NULL ? file_error_bad_descriptor : filesystem_file_write(open->fs, open->file, size, buffer);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
 int64_t disk_module_file_seek(const file_handle handle, const int64_t offset, const file_seek_origin origin) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const open_file *open = disk_module_find_open_file(handle);
-    const int64_t result = open == NULL ? -1 : filesystem_file_seek(open->fs, open->file, offset, origin);
+    const int64_t result = open == NULL ? file_error_bad_descriptor : filesystem_file_seek(open->fs, open->file, offset, origin);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }

@@ -8,53 +8,57 @@
 #include "clock_time.h"
 #include "input/input_event.h"
 
-#define API __attribute__((sysv_abi))
+#define SIMPLEOS_KAPI_ABI __attribute__((sysv_abi))
 
 typedef struct api {
-    void (*os_name)(const char **name, const char **version) API;
-    bool (*reset)(uint32_t reset_type) API;
+    void (*os_name)(const char **name, const char **version) SIMPLEOS_KAPI_ABI;
+    bool (*reset)(uint32_t reset_type) SIMPLEOS_KAPI_ABI;
 
-    void (*exit)(int64_t code) API __attribute__((noreturn));
-    task_execute_result (*execute)(const char *name, const char *script, uint64_t script_size, bool block_untrusted, uint64_t user_args_num, const char **user_args) API;
-    child_exit_result (*take_any_child_exit)(child_exit *exit) API;
-    child_exit_result (*take_specific_child_exit)(uint64_t pid, child_exit *exit) API;
+    void (*exit)(int64_t code) SIMPLEOS_KAPI_ABI __attribute__((noreturn));
+    task_execute_result (*execute)(const char *name, const void *image, uint64_t image_size, bool block_untrusted, uint64_t user_args_num, const char **user_args) SIMPLEOS_KAPI_ABI;
+    child_exit_result (*take_any_child_exit)(child_exit *exit) SIMPLEOS_KAPI_ABI;
+    child_exit_result (*take_specific_child_exit)(uint64_t pid, child_exit *exit) SIMPLEOS_KAPI_ABI;
     // TODO: Add a process manager API.
 
-    bool (*service_reserve)(const char *name) API;
-    bool (*service_release)() API;
-    uint64_t (*service_find)(const char *name) API;
+    bool (*service_reserve)(const char *name) SIMPLEOS_KAPI_ABI;
+    bool (*service_release)() SIMPLEOS_KAPI_ABI;
+    uint64_t (*service_find)(const char *name) SIMPLEOS_KAPI_ABI;
 
-    bool (*display_book_tab)(uint64_t tab) API;
-    bool (*display_release_tab)(uint64_t tab) API;
-    void (*display_get_current_tab)(bool *visible, uint64_t *tab) API;
-    bool (*console_write)(uint64_t tab, uint64_t size, const char *data, uint32_t color) API;
-    bool (*console_flush)(uint64_t tab) API;
-    bool (*console_set_bg_color)(uint64_t tab, uint32_t color) API;
-    uint32_t (*graphics_width)() API;
-    uint32_t (*graphics_height)() API;
-    uint32_t (*graphics_pitch)() API;
-    uint64_t (*graphics_size)() API;
-    bool (*graphics_put_pixels)(uint64_t tab, const uint32_t *pixels) API;
-    bool (*input_read)(input_event *event) API;
+    bool (*display_book_tab)(uint64_t tab) SIMPLEOS_KAPI_ABI;
+    bool (*display_release_tab)(uint64_t tab) SIMPLEOS_KAPI_ABI;
+    void (*display_get_current_tab)(bool *visible, uint64_t *tab) SIMPLEOS_KAPI_ABI;
+    bool (*console_write)(uint64_t tab, uint64_t size, const char *data, uint32_t color) SIMPLEOS_KAPI_ABI;
+    bool (*console_flush)(uint64_t tab) SIMPLEOS_KAPI_ABI;
+    bool (*console_set_bg_color)(uint64_t tab, uint32_t color) SIMPLEOS_KAPI_ABI;
+    uint32_t (*graphics_width)() SIMPLEOS_KAPI_ABI;
+    uint32_t (*graphics_height)() SIMPLEOS_KAPI_ABI;
+    // Pitch is measured in XRGB8888 pixels.
+    uint32_t (*graphics_pitch)() SIMPLEOS_KAPI_ABI;
+    uint64_t (*graphics_size)() SIMPLEOS_KAPI_ABI;
+    // A false result means that the frame was not presented.
+    bool (*graphics_put_pixels)(uint64_t tab, const uint32_t *pixels, uint64_t size_bytes) SIMPLEOS_KAPI_ABI;
+    bool (*input_read)(input_event *event) SIMPLEOS_KAPI_ABI;
 
-    uint64_t (*file_open)(const char *path, file_mode mode) API;
-    bool (*file_close)(uint64_t fd) API;
-    int64_t (*file_read)(uint64_t fd, uint64_t size, void *buffer) API;
-    int64_t (*file_write)(uint64_t fd, uint64_t size, const void *buffer) API;
-    int64_t (*file_seek)(uint64_t fd, int64_t offset, file_seek_origin origin) API;
-    uint64_t (*file_size)(uint64_t fd) API;
-    void (*files_count)(uint64_t *files_opened_count, uint64_t *files_lifetime_count) API;
+    int64_t (*file_open)(const char *path, file_mode mode) SIMPLEOS_KAPI_ABI;
+    bool (*file_close)(uint64_t fd) SIMPLEOS_KAPI_ABI;
+    int64_t (*file_read)(uint64_t fd, uint64_t size, void *buffer) SIMPLEOS_KAPI_ABI;
+    int64_t (*file_write)(uint64_t fd, uint64_t size, const void *buffer) SIMPLEOS_KAPI_ABI;
+    int64_t (*file_seek)(uint64_t fd, int64_t offset, file_seek_origin origin) SIMPLEOS_KAPI_ABI;
+    int64_t (*file_size)(uint64_t fd) SIMPLEOS_KAPI_ABI;
+    // Global open-file descriptions and lifetime handle count, not per-task descriptors.
+    void (*files_count)(uint64_t *files_opened_count, uint64_t *files_lifetime_count) SIMPLEOS_KAPI_ABI;
 
-    void* (*memory_allocate_pages)(uint64_t pages_num) API;
-    bool (*memory_free_pages)(void *ptr) API;
-    bool (*memory_free_pages_range)(void *ptr, uint64_t size) API;
-    uint64_t (*memory_get_allocation_size)(void *ptr) API;
-    void (*memory_get_stats)(uint64_t *used, uint64_t *total_available, uint64_t *total_all) API;
+    void* (*memory_allocate_pages)(uint64_t pages_num) SIMPLEOS_KAPI_ABI;
+    bool (*memory_free_pages)(void *ptr) SIMPLEOS_KAPI_ABI;
+    bool (*memory_free_pages_range)(void *ptr, uint64_t size) SIMPLEOS_KAPI_ABI;
+    uint64_t (*memory_get_allocation_size)(void *ptr) SIMPLEOS_KAPI_ABI;
+    void (*memory_get_stats)(uint64_t *used_bytes, uint64_t *total_managed_bytes, uint64_t *total_all_bytes) SIMPLEOS_KAPI_ABI;
 
-    void (*interruptions_count)(uint64_t *calls_count_arr) API;
+    bool (*interruptions_count)(uint64_t *calls_count_arr, uint64_t capacity) SIMPLEOS_KAPI_ABI;
 
-    void (*random_next)(uint64_t size, void *output) API;
+    bool (*random_next)(uint64_t size, void *output) SIMPLEOS_KAPI_ABI;
 
-    void (*clock_get_time)(clock_time *time) API;
-    void (*clock_get_ns)(uint64_t *ns) API;
+    bool (*clock_get_time)(clock_time *time) SIMPLEOS_KAPI_ABI;
+    bool (*clock_get_ns)(uint64_t *ns) SIMPLEOS_KAPI_ABI;
+    bool (*sleep_ns)(uint64_t ns) SIMPLEOS_KAPI_ABI;
 } api;

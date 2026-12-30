@@ -10,6 +10,7 @@ enum task_state {
     task_state_created,
     task_state_interrupted,
     task_state_running,
+    task_state_sleeping,
     task_state_finished,
 };
 

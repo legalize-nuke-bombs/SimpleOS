@@ -42,20 +42,38 @@ static bool initramfs_on_create(filesystem *base, filesystem_init_context *conte
     return true;
 }
 
-static file* initramfs_file_open(filesystem *base, const char *path, const file_mode mode) {
-    if (mode.access != file_access_read_only || mode.existence != file_must_exist ||
-        mode.initial_content != file_content_preserve || mode.append) {
-        return NULL;
-    }
+static file* initramfs_file_open(filesystem *base, const char *path, const file_mode mode, file_error *error) {
     const boot_initramfs_file *record = initramfs_try_find_file((const initramfs*)base, path);
-    if (record == NULL) {
+    if (mode.existence == file_must_be_new && record != NULL) {
+        if (error) {
+            *error = file_error_already_exists;
+        }
         return NULL;
     }
+    if (mode.access != file_access_read_only || mode.initial_content != file_content_preserve || mode.append) {
+        if (error) {
+            *error = file_error_read_only;
+        }
+        return NULL;
+    }
+    if (record == NULL) {
+        if (error) {
+            *error = mode.existence == file_must_exist ? file_error_not_found : file_error_read_only;
+        }
+        return NULL;
+    }
+
     initramfs_file *f = heap_module_allocate0(sizeof(initramfs_file));
     if (f == NULL) {
+        if (error) {
+            *error = file_error_memory;
+        }
         return NULL;
     }
     f->record = record;
+    if (error) {
+        *error = file_error_ok;
+    }
     return (file*)f;
 }
 static void initramfs_file_close(filesystem *base, file *bf) {

@@ -7,8 +7,8 @@ void task_memory_create(task_memory *this) {
     task_allocations_create(&this->allocations);
 }
 void task_memory_destroy(task_memory *this) {
-    for (int64_t i = (int64_t)task_allocations_count(&this->allocations) - 1; i >= 0; i--) {
-        memory_module_free_pages(*task_allocations_get(&this->allocations, (uint64_t)i));
+    for (uint64_t i = 0; i < task_allocations_count(&this->allocations); i++) {
+        memory_module_free_pages(*task_allocations_get(&this->allocations, i));
     }
     task_allocations_destroy(&this->allocations);
 }

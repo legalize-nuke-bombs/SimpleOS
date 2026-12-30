@@ -75,7 +75,7 @@ bool SIMPLEOS_UpdateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window
     if (data == NULL || (rects == NULL && numrects != 0)) {
         return SDL_SetError("Invalid SimpleOS framebuffer update");
     }
-    if (numrects && data->visible && !state.api->graphics_put_pixels(data->tab, data->pixels)) {
+    if (numrects && data->visible && !state.api->graphics_put_pixels(data->tab, data->pixels, state.api->graphics_size())) {
         return SDL_SetError("Failed to present SimpleOS window framebuffer");
     }
     return true;
