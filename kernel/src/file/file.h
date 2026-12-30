@@ -12,6 +12,7 @@ typedef struct file_vtable {
     uint64_t size;
     bool (*on_create)(file *this, void *context);
     void (*on_destroy)(file *this);
+    file* (*clone)(file *this);
 
     uint64_t (*get_size)(file *this);
     int64_t (*read)(file *this, uint64_t size, void *buffer);
@@ -29,6 +30,7 @@ typedef struct file {
 
 file* file_create(const file_vtable *vtable, file_access access, void *context);
 bool file_close(file *this);
+file* file_clone(file *this);
 
 int64_t file_size(file *this);
 int64_t file_read(file *this, uint64_t size, void *buffer);

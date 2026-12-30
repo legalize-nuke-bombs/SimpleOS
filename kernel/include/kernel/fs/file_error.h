@@ -11,5 +11,6 @@ typedef enum {
     file_error_unsupported = -7,
     file_error_bad_descriptor = -8,
     file_error_io = -9,
-    file_error_would_block = -10
+    file_error_would_block = -10,
+    file_error_broken_pipe = -11
 } file_error;

@@ -147,6 +147,37 @@ off_t lseek(const int fd, const off_t offset, const int whence)
 }
 
 
+int pipe(int fds[2])
+{
+    if (fds == NULL) {
+        errno = EFAULT;
+        return -1;
+    }
+
+    int64_t write_fd = state.api->pipe_create(64 * 1024, 0);
+    if (write_fd < 0) {
+        errno = file_errno(write_fd);
+        return -1;
+    }
+    const int64_t read_fd = state.api->pipe_open((uint64_t)write_fd, file_access_read_only);
+    if (read_fd < 0) {
+        errno = file_errno(read_fd);
+        state.api->file_close((uint64_t)write_fd);
+        return -1;
+    }
+    if (read_fd > INT32_MAX || write_fd > INT32_MAX) {
+        state.api->file_close((uint64_t)read_fd);
+        state.api->file_close((uint64_t)write_fd);
+        errno = EMFILE;
+        return -1;
+    }
+
+    fds[0] = (int)read_fd;
+    fds[1] = (int)write_fd;
+    return 0;
+}
+
+
 int close(const int fd)
 {
     if (fd < 0 || !state.api->file_close((uint64_t)fd)) {
@@ -194,6 +225,8 @@ static int file_errno(const int64_t result) {
             return EBADF;
         case file_error_would_block:
             return EAGAIN;
+        case file_error_broken_pipe:
+            return EPIPE;
         default:
             return EIO;
     }

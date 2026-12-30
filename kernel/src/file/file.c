@@ -38,6 +38,9 @@ bool file_close(file *this) {
     heap_module_free(this);
     return true;
 }
+file* file_clone(file *this) {
+    return this != NULL && this->vtable->clone ? this->vtable->clone(this) : NULL;
+}
 
 
 int64_t file_size(file *this) {

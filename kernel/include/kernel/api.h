@@ -43,6 +43,8 @@ typedef struct api {
     int64_t (*file_write)(uint64_t fd, uint64_t size, const void *buffer) SIMPLEOS_KAPI_ABI;
     int64_t (*file_seek)(uint64_t fd, int64_t offset, file_seek_origin origin) SIMPLEOS_KAPI_ABI;
     int64_t (*file_size)(uint64_t fd) SIMPLEOS_KAPI_ABI;
+    int64_t (*pipe_create)(uint64_t capacity, uint64_t record_size) SIMPLEOS_KAPI_ABI;
+    int64_t (*pipe_open)(uint64_t fd, file_access access) SIMPLEOS_KAPI_ABI;
 
     void* (*memory_allocate_pages)(uint64_t pages_num) SIMPLEOS_KAPI_ABI;
     bool (*memory_free_pages)(void *ptr) SIMPLEOS_KAPI_ABI;

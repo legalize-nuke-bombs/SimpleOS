@@ -9,12 +9,14 @@
 #include "modules/user/random_module/random_module.h"
 #include <shared/cpu.h>
 #include <kernel/fs/file_error.h>
+#include <kernel/fs/file_descriptor.h>
 #include "core/engine.h"
 #include "modules/core/clock_dumb_module/clock_dumb_module.h"
 #include "modules/core/interruption_handler_module/interruption_code.h"
 #include "modules/core/interruption_handler_module/interruption_handler_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include "modules/user/memory_module/memory_module.h"
+#include "pipefs/pipefs.h"
 
 
 static void scheduler_api_module_on_create();
@@ -237,6 +239,52 @@ static SIMPLEOS_KAPI_ABI int64_t scheduler_api_module_file_size(const uint64_t f
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
+static SIMPLEOS_KAPI_ABI int64_t scheduler_api_module_pipe_create(const uint64_t capacity, const uint64_t record_size) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    if (task == NULL) {
+        cpu_interrupts_restore(interrupt_flags);
+        return file_error_bad_descriptor;
+    }
+
+    file_error error;
+    file *file = pipefs_create(capacity, record_size, &error);
+    if (file == NULL) {
+        cpu_interrupts_restore(interrupt_flags);
+        return error;
+    }
+    const uint64_t fd = task_files_install_first_free(&task->files, file);
+    if (fd == FD_INVALID) {
+        file_close(file);
+        cpu_interrupts_restore(interrupt_flags);
+        return file_error_memory;
+    }
+    cpu_interrupts_restore(interrupt_flags);
+    return (int64_t)fd;
+}
+static SIMPLEOS_KAPI_ABI int64_t scheduler_api_module_pipe_open(const uint64_t fd, const file_access access) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    if (task == NULL) {
+        cpu_interrupts_restore(interrupt_flags);
+        return file_error_bad_descriptor;
+    }
+
+    file_error error;
+    file *file = pipefs_open(task_files_get_file(&task->files, fd), access, &error);
+    if (file == NULL) {
+        cpu_interrupts_restore(interrupt_flags);
+        return error;
+    }
+    const uint64_t opened_fd = task_files_install_first_free(&task->files, file);
+    if (opened_fd == FD_INVALID) {
+        file_close(file);
+        cpu_interrupts_restore(interrupt_flags);
+        return file_error_memory;
+    }
+    cpu_interrupts_restore(interrupt_flags);
+    return (int64_t)opened_fd;
+}
 
 
 static SIMPLEOS_KAPI_ABI void* scheduler_api_module_memory_allocate_pages(const uint64_t pages_num) {
@@ -338,6 +386,8 @@ const api scheduler_api = {
     .file_write = scheduler_api_module_file_write,
     .file_seek = scheduler_api_module_file_seek,
     .file_size = scheduler_api_module_file_size,
+    .pipe_create = scheduler_api_module_pipe_create,
+    .pipe_open = scheduler_api_module_pipe_open,
     .memory_allocate_pages = scheduler_api_module_memory_allocate_pages,
     .memory_free_pages = scheduler_api_module_memory_free_pages,
     .memory_free_pages_range = scheduler_api_module_memory_free_pages_range,
