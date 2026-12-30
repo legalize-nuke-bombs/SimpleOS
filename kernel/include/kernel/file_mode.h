@@ -19,21 +19,11 @@ typedef enum {
     file_content_clear
 } file_content;
 
-typedef struct {
-    bool append;
-    bool has_max_size;
-    uint64_t max_size;
-    bool rewrite_on_overflow;
-    bool clear_on_overflow;
-    bool has_record_size;
-    uint64_t record_size;
-} file_handle_options;
-
-typedef struct {
+typedef struct file_mode {
     file_access access;
     file_existence existence;
     file_content initial_content;
-    file_handle_options handle;
+    bool append;
 } file_mode;
 
 bool file_mode_valid(file_mode mode);

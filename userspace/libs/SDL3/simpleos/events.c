@@ -111,51 +111,6 @@ static SDL_Scancode SIMPLEOS_MapKey(const enum pic_key_code code) {
     return code < PIC_KEY_MAX ? keymap[code] : SDL_SCANCODE_UNKNOWN;
 }
 
-static void SIMPLEOS_SendClose(SDL_Window *window, SDL_WindowData *data) {
-    if (!data->close_sent) {
-        data->close_sent = true;
-        SDL_SendWindowEvent(window, SDL_EVENT_WINDOW_CLOSE_REQUESTED, 0, 0);
-    }
-}
-static void SIMPLEOS_HandleMessage(SDL_Window *window, const server_message *message) {
-    SDL_WindowData *data = window->internal;
-    switch (message->type) {
-        case server_message_type_accepted:
-            data->accepted = true;
-            break;
-        case server_message_type_rejected:
-            data->rejected = true;
-            break;
-        case server_message_type_frame_done:
-            data->frame_pending = false;
-            break;
-        case server_message_type_key: {
-            const SDL_Scancode scancode = SIMPLEOS_MapKey(message->key.key.code);
-            if (scancode != SDL_SCANCODE_UNKNOWN) {
-                SDL_SendKeyboardKey(0, SDL_DEFAULT_KEYBOARD_ID, (int)message->key.key.code, scancode, message->key.key.down);
-            }
-            break;
-        }
-        case server_message_type_visibility:
-            data->visible = message->visibility.visible;
-            SDL_SetKeyboardFocus(data->visible ? window : NULL);
-            break;
-        case server_message_type_input_reset:
-            data->visible = message->visibility.visible;
-            SDL_ResetKeyboard();
-            SDL_SetKeyboardFocus(data->visible ? window : NULL);
-            break;
-        case server_message_type_close:
-            if (!data->accepted) {
-                data->rejected = true;
-            }
-            data->accepted = false;
-            SIMPLEOS_SendClose(window, data);
-            break;
-        default:
-            break;
-    }
-}
 
 void SIMPLEOS_PumpEvents(SDL_VideoDevice *_this) {
     if (_this == NULL || _this->internal == NULL) {
@@ -168,18 +123,27 @@ void SIMPLEOS_PumpEvents(SDL_VideoDevice *_this) {
     }
 
     SDL_WindowData *data = window->internal;
-    while (true) {
-        server_message message;
-        const int64_t size = state.api->file_read(data->responses_fd, sizeof(message), &message);
-        if (size == 0) {
-            return;
+    input_event event;
+    while (state.api->input_read(&event)) {
+        switch (event.type) {
+            case input_event_type_key: {
+                const SDL_Scancode scancode = SIMPLEOS_MapKey(event.key.code);
+                if (scancode != SDL_SCANCODE_UNKNOWN) {
+                    SDL_SendKeyboardKey(0, SDL_DEFAULT_KEYBOARD_ID, (int)event.key.code, scancode, event.key.down);
+                }
+                break;
+            }
+            case input_event_type_visibility:
+                data->visible = event.visibility.visible;
+                SDL_SetKeyboardFocus(data->visible ? window : NULL);
+                break;
+            case input_event_type_overflow:
+                SDL_ResetKeyboard();
+                state.api->display_get_current_tab(&data->visible, NULL);
+                SDL_SetKeyboardFocus(data->visible ? window : NULL);
+                break;
+            default:
+                break;
         }
-        if (size != sizeof(message)) {
-            data->accepted = false;
-            SDL_SetError("Invalid response from SimpleOS window manager");
-            SIMPLEOS_SendClose(window, data);
-            return;
-        }
-        SIMPLEOS_HandleMessage(window, &message);
     }
 }

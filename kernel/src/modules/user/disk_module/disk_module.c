@@ -2,8 +2,6 @@
 #include "disk_path.h"
 #include "filesystem.h"
 #include "initramfs/initramfs.h"
-#include "pipefs/pipefs.h"
-#include "ramfs/ramfs.h"
 #include "modules/user/heap_module/heap_module.h"
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
@@ -56,8 +54,6 @@ static void disk_module_on_create() {
     }
     open_files_create(&disk_module.files);
     disk_module_add_fs(0, &initramfs_vtable);
-    disk_module_add_fs(1, &pipefs_vtable);
-    disk_module_add_fs(2, &ramfs_vtable);
 }
 static void disk_module_on_destroy() {
     open_files_iterator iterator = open_files_begin(&disk_module.files);
@@ -170,13 +166,6 @@ const void* disk_module_file_direct_read(const file_handle handle) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const open_file *open = disk_module_find_open_file(handle);
     const void *result = open == NULL ? NULL : filesystem_file_direct_read(open->fs, open->file);
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
-}
-void* disk_module_file_direct_write(const file_handle handle) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const open_file *open = disk_module_find_open_file(handle);
-    void *result = open == NULL ? NULL : filesystem_file_direct_write(open->fs, open->file);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }

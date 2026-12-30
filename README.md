@@ -33,11 +33,11 @@ Located [here](userspace/libs/BearSSL).
 ### Initd
 A simple daemon that reads A:/initd.conf and launches one executable per line with the specified arguments. Located [here](userspace/applications/initd).
 ### Window manager
-Launches the graphical user interface in the specified virtual terminal. Located [here](userspace/applications/window_manager).
+Displays the wallpaper and handles focus in the specified virtual terminal. Located [here](userspace/applications/window_manager).
 ### Vterminal
-Launches a simple terminal capable of running applications in the specified virtual terminal. Located [here](userspace/applications/vterminal).
+Provides a simple terminal screen and line editing in the specified virtual terminal. Located [here](userspace/applications/vterminal).
 ### Hello world
-Simple stdout / stderr test application. Located [here](userspace/applications/hello_world).
+Simple test application. Located [here](userspace/applications/hello_world).
 ### Sysinfo
 Simple cli application for getting system info. Located [here](userspace/applications/sysinfo).
 ### Lua

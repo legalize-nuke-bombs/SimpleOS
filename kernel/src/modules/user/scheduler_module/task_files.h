@@ -5,15 +5,14 @@
 #include <kernel/file_seek.h>
 #include <kernel/file_mode.h>
 #include "modules/user/heap_module/heap_module.h"
-#include "file_offers.h"
-
 
 TLIST_DEFINE(task_file_list, file_handle, heap_module_allocate, heap_module_free);
 
+
 typedef struct task_files {
     task_file_list files;
-    file_offers offers;
 } task_files;
+
 
 void task_files_create(task_files *this);
 void task_files_destroy(task_files *this);
@@ -27,9 +26,3 @@ int64_t task_files_read(task_files *this, uint64_t fd, uint64_t size, void *buff
 int64_t task_files_write(task_files *this, uint64_t fd, uint64_t size, const void *buffer);
 int64_t task_files_seek(task_files *this, uint64_t fd, int64_t offset, file_seek_origin origin);
 uint64_t task_files_size(const task_files *this, uint64_t fd);
-const void* task_files_direct_read(const task_files *this, uint64_t fd);
-void* task_files_direct_write(const task_files *this, uint64_t fd);
-
-bool task_files_create_offer(task_files *this, uint64_t source_pid, uint64_t target_pid, uint64_t count, const uint64_t *source_fds, file_offer_inbox_entry *entry);
-const file_offer* task_files_get_offer(const task_files *this, uint64_t offer_id);
-bool task_files_remove_offer(task_files *this, uint64_t offer_id);

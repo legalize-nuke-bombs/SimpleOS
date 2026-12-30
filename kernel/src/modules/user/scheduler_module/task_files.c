@@ -1,5 +1,4 @@
 #include "task_files.h"
-#include <kernel/api.h>
 #include <kernel/file_descriptor.h>
 #include "modules/user/disk_module/disk_module.h"
 #include <shared/limits.h>
@@ -7,10 +6,8 @@
 
 void task_files_create(task_files *this) {
     task_file_list_create(&this->files);
-    file_offers_create(&this->offers);
 }
 void task_files_destroy(task_files *this) {
-    file_offers_destroy(&this->offers);
     for (uint64_t i = 0; i < task_file_list_count(&this->files); i++) {
         const file_handle file = *task_file_list_get(&this->files, i);
         if (file != FILE_HANDLE_INVALID) {
@@ -70,7 +67,6 @@ uint64_t task_files_install_first_free(task_files *this, const file_handle file)
     task_file_list_set(&this->files, fd, file);
     return fd;
 }
-
 uint64_t task_files_open(task_files *this, const char *path, const file_mode mode) {
     if (path == NULL) {
         return FD_INVALID;
@@ -118,50 +114,4 @@ int64_t task_files_seek(task_files *this, const uint64_t fd, const int64_t offse
 uint64_t task_files_size(const task_files *this, const uint64_t fd) {
     const file_handle file = task_files_get_file(this, fd);
     return file == FILE_HANDLE_INVALID ? 0 : disk_module_file_size(file);
-}
-const void* task_files_direct_read(const task_files *this, const uint64_t fd) {
-    const file_handle file = task_files_get_file(this, fd);
-    return file == FILE_HANDLE_INVALID ? NULL : disk_module_file_direct_read(file);
-}
-void* task_files_direct_write(const task_files *this, const uint64_t fd) {
-    const file_handle file = task_files_get_file(this, fd);
-    return file == FILE_HANDLE_INVALID ? NULL : disk_module_file_direct_write(file);
-}
-
-
-bool task_files_create_offer(task_files *this, const uint64_t source_pid, const uint64_t target_pid, const uint64_t count, const uint64_t *source_fds, file_offer_inbox_entry *entry) {
-    if (source_pid == 0 || target_pid == 0 || source_fds == NULL || entry == NULL || count == 0 || count > FILE_SHARE_MAX_FILES) {
-        return false;
-    }
-
-    *entry = (file_offer_inbox_entry){
-        .source_pid = source_pid,
-        .count = count,
-    };
-    file_offer offer;
-    file_offer_create(&offer);
-    offer.target_pid = target_pid;
-    for (uint64_t i = 0; i < count; i++) {
-        const file_handle file = task_files_get_file(this, source_fds[i]);
-        if (file == FILE_HANDLE_INVALID || !disk_module_file_retain(file)) {
-            file_offer_destroy(&offer);
-            return false;
-        }
-        offer.files[offer.count] = file;
-        offer.count++;
-        entry->source_fds[i] = source_fds[i];
-    }
-    if (!file_offers_add(&this->offers, &offer)) {
-        file_offer_destroy(&offer);
-        return false;
-    }
-
-    entry->offer_id = offer.id;
-    return true;
-}
-const file_offer* task_files_get_offer(const task_files *this, const uint64_t offer_id) {
-    return file_offers_find(&this->offers, offer_id);
-}
-bool task_files_remove_offer(task_files *this, const uint64_t offer_id) {
-    return file_offers_remove(&this->offers, offer_id);
 }

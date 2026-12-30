@@ -94,9 +94,3 @@ const void* filesystem_file_direct_read(filesystem *this, file *file) {
     }
     return this->vtable->file_direct_read ? this->vtable->file_direct_read(this, file) : NULL;
 }
-void* filesystem_file_direct_write(filesystem *this, file *file) {
-    if (this == NULL || file == NULL) {
-        return NULL;
-    }
-    return this->vtable->file_direct_write ? this->vtable->file_direct_write(this, file) : NULL;
-}

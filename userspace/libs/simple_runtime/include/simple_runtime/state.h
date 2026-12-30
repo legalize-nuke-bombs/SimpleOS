@@ -5,8 +5,7 @@
 struct state {
     const api *api;
     uint64_t pid;
-    uint64_t stdout_pid;
-    uint64_t stderr_pid;
+    uint64_t display_tab;
 };
 
 extern struct state state;

@@ -1,5 +1,6 @@
 #include <SDL3/SDL.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <simple_runtime.h>
 #include "doomgeneric/doomgeneric.h"
 #include "doomgeneric/doomkeys.h"
@@ -132,10 +133,17 @@ void DG_SetWindowTitle(const char *title) {
 
 
 int main(const int argc, char **argv) {
-    if (argc < 2) {
-        fprintf(stderr, "usage: %s <wad_filename>\n", argv[0]);
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <wad_filename> <tab>\n", argv[0]);
         return 1;
     }
+    char *end = NULL;
+    const uint64_t tab = strtoull(argv[2], &end, 10);
+    if (end == argv[2] || *end != '\0') {
+        fprintf(stderr, "invalid tab: %s\n", argv[2]);
+        return 1;
+    }
+    state.display_tab = tab;
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return 1;

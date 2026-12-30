@@ -17,8 +17,6 @@ void _start(const struct task_start_args *args)
 
     state.api = args->api;
     state.pid = args->pid;
-    state.stdout_pid = args->stdout_pid;
-    state.stderr_pid = args->stderr_pid;
     exit(main((int)args->args_num, args->args));
 }
 

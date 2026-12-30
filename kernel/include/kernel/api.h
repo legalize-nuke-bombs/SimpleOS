@@ -5,8 +5,8 @@
 #include "file_mode.h"
 #include "task_execute_result.h"
 #include "child_exit.h"
-#include "port.h"
 #include "clock_time.h"
+#include "input/input_event.h"
 
 #define API __attribute__((sysv_abi))
 
@@ -15,16 +15,10 @@ typedef struct api {
     bool (*reset)(uint32_t reset_type) API;
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
-    task_execute_result (*execute)(const char *name, const char *script, uint64_t script_size, bool block_untrusted, uint64_t stdout_pid, uint64_t stderr_pid, uint64_t user_args_num, const char **user_args) API;
+    task_execute_result (*execute)(const char *name, const char *script, uint64_t script_size, bool block_untrusted, uint64_t user_args_num, const char **user_args) API;
     child_exit_result (*take_any_child_exit)(child_exit *exit) API;
     child_exit_result (*take_specific_child_exit)(uint64_t pid, child_exit *exit) API;
-    bool (*task_is_alive)(uint64_t pid) API;
     // TODO: Add a process manager API.
-
-    bool (*port_create)(uint64_t capacity) API;
-    void (*port_destroy)() API;
-    port_send_result (*port_send)(uint64_t target_pid, uint16_t channel, uint64_t size, const void *data) API;
-    port_receive_result (*port_receive)(void *buffer, uint64_t capacity, port_message_info *info) API;
 
     bool (*service_reserve)(const char *name) API;
     bool (*service_release)() API;
@@ -41,6 +35,7 @@ typedef struct api {
     uint32_t (*graphics_pitch)() API;
     uint64_t (*graphics_size)() API;
     bool (*graphics_put_pixels)(uint64_t tab, const uint32_t *pixels) API;
+    bool (*input_read)(input_event *event) API;
 
     uint64_t (*file_open)(const char *path, file_mode mode) API;
     bool (*file_close)(uint64_t fd) API;
@@ -48,11 +43,6 @@ typedef struct api {
     int64_t (*file_write)(uint64_t fd, uint64_t size, const void *buffer) API;
     int64_t (*file_seek)(uint64_t fd, int64_t offset, file_seek_origin origin) API;
     uint64_t (*file_size)(uint64_t fd) API;
-    const void* (*file_direct_read)(uint64_t fd) API;
-    void* (*file_direct_write)(uint64_t fd) API;
-    bool (*file_share)(uint64_t target_pid, uint64_t count, const uint64_t *fds) API;
-    bool (*file_share_accept)(uint64_t source_pid, uint64_t offer_id, uint64_t count, uint64_t *fds) API;
-    bool (*file_share_reject)(uint64_t source_pid, uint64_t offer_id) API;
     void (*files_count)(uint64_t *files_opened_count, uint64_t *files_lifetime_count) API;
 
     void* (*memory_allocate_pages)(uint64_t pages_num) API;

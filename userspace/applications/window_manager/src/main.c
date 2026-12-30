@@ -1,12 +1,10 @@
 #include <SDL3/SDL.h>
 #include <simple_runtime.h>
-#include <kernel/file_descriptor.h>
 #include <bearssl.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
-#include "client.h"
 
 
 static const uint8_t PROTECTED_KEY[32] = {
@@ -98,20 +96,6 @@ cleanup:
     return surface;
 }
 
-static void present_surface(const uint64_t tab, const bool active, const uint32_t *surface_data) {
-    if (active) {
-        state.api->graphics_put_pixels(tab, surface_data);
-    }
-}
-static void render_wallpaper(const uint64_t tab, const bool active, SDL_Surface *image, SDL_Surface *surface, const uint32_t *surface_data) {
-    SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR);
-    present_surface(tab, active, surface_data);
-}
-static void drop_client(client *connection, const uint64_t tab, const bool active, SDL_Surface *image, SDL_Surface *surface, const uint32_t *surface_data) {
-    client_destroy(connection);
-    render_wallpaper(tab, active, image, surface, surface_data);
-}
-
 
 int main(const int argc, char **argv) {
     if (argc < 2) {
@@ -125,21 +109,15 @@ int main(const int argc, char **argv) {
         fprintf(stderr, "invalid tab: %s\n", argv[1]);
         return 1;
     }
-
-    int32_t exit_code = 1;
-    uint32_t *surface_data = NULL;
-    SDL_Surface *surface = NULL;
-    SDL_Surface *image = NULL;
-    client connection;
-    client_create(&connection);
-    bool service_registered = false;
-
     if (!state.api->display_book_tab(tab)) {
         fprintf(stderr, "failed to book display tab %llu\n", (unsigned long long)tab);
         return 1;
     }
 
-    surface_data = malloc(state.api->graphics_size());
+    int32_t exit_code = 1;
+    uint32_t *surface_data = malloc(state.api->graphics_size());
+    SDL_Surface *surface = NULL;
+    SDL_Surface *image = NULL;
     if (surface_data == NULL) {
         goto done;
     }
@@ -159,105 +137,45 @@ int main(const int argc, char **argv) {
     if (image == NULL) {
         goto done;
     }
-    if (!state.api->service_reserve("wm")) {
-        fprintf(stderr, "failed to reserve wm service\n");
-        goto done;
+    SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR);
+
+    bool active;
+    state.api->display_get_current_tab(&active, NULL);
+    if (active) {
+        state.api->graphics_put_pixels(tab, surface_data);
     }
-    service_registered = true;
 
     bool running = true;
-    bool active = false;
-    state.api->display_get_current_tab(&active, NULL);
-    render_wallpaper(tab, active, image, surface, surface_data);
-
     while (running) {
-        while (true) {
-            file_offer_inbox_entry entry;
-            const int64_t size = state.api->file_read(FD_FILE_OFFER_INBOX, sizeof(entry), &entry);
-            if (size < 0 || (size > 0 && size != sizeof(entry))) {
-                goto done;
-            }
-            if (size == 0) {
-                break;
-            }
-            if (!client_take_files(&connection, &entry)) {
-                client_reject_files(&entry);
-            }
-        }
-
-        while (true) {
-            input_event e;
-            const int64_t size = state.api->file_read(FD_INPUT, sizeof(e), &e);
-            if (size < 0 || (size > 0 && size != sizeof(e))) {
-                goto done;
-            }
-            if (size == 0) {
-                break;
-            }
-
-            switch (e.type) {
+        input_event event;
+        while (state.api->input_read(&event)) {
+            switch (event.type) {
                 case input_event_type_key:
-                    if (e.key.code == PIC_KEY_Q && !connection.connected) {
+                    if (event.key.down && event.key.code == PIC_KEY_Q) {
                         running = false;
-                    }
-                    else if (connection.connected && !client_send_key(&connection, e.key)) {
-                        drop_client(&connection, tab, active, image, surface, surface_data);
                     }
                     break;
                 case input_event_type_visibility:
-                    active = e.visibility.visible;
-                    present_surface(tab, active, surface_data);
-                    if (connection.connected && !client_send_visibility(&connection, active)) {
-                        drop_client(&connection, tab, active, image, surface, surface_data);
+                    active = event.visibility.visible;
+                    if (active) {
+                        state.api->graphics_put_pixels(tab, surface_data);
                     }
                     break;
                 case input_event_type_overflow:
                     state.api->display_get_current_tab(&active, NULL);
-                    present_surface(tab, active, surface_data);
-                    if (connection.connected && !client_send_input_reset(&connection, active)) {
-                        drop_client(&connection, tab, active, image, surface, surface_data);
+                    if (active) {
+                        state.api->graphics_put_pixels(tab, surface_data);
                     }
                     break;
                 default:
                     break;
             }
         }
-
-        if (connection.pid && !client_alive(&connection)) {
-            drop_client(&connection, tab, active, image, surface, surface_data);
-        }
-        while (connection.pid) {
-            const client_event kind = client_next(&connection);
-            if (kind == client_event_none) {
-                break;
-            }
-            if (kind == client_event_disconnected || kind == client_event_error) {
-                drop_client(&connection, tab, active, image, surface, surface_data);
-                break;
-            }
-            if (kind == client_event_frame) {
-                memcpy(surface_data, connection.pixels, state.api->graphics_size());
-                present_surface(tab, active, surface_data);
-                if (!client_frame_done(&connection)) {
-                    drop_client(&connection, tab, active, image, surface, surface_data);
-                    break;
-                }
-            }
-        }
+        SDL_Delay(16);
     }
-
     exit_code = 0;
 
 done:
-    if (connection.pid) {
-        if (client_alive(&connection)) {
-            client_send_close(&connection);
-        }
-        client_destroy(&connection);
-    }
-    if (service_registered) {
-        state.api->service_release();
-    }
     if (image) SDL_DestroySurface(image);
     if (surface) SDL_DestroySurface(surface);
     free(surface_data);

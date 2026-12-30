@@ -1,6 +1,5 @@
 #include <simple_runtime/state.h>
 #include <kernel/file_descriptor.h>
-#include <kernel/port.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
@@ -8,12 +7,8 @@
 #include <sys/types.h>
 
 
-#define STDIO_PORT_CHUNK_SIZE 1024
-
-
 static uint64_t file_from_posix_fd(int fd);
 static ssize_t write_file(int fd, const void *buffer, uint64_t size);
-static ssize_t write_standard_stream(int fd, const void *buffer, uint64_t size);
 
 
 int open(const char *path, const int flags, ...)
@@ -63,7 +58,7 @@ int open(const char *path, const int flags, ...)
         mode.initial_content = file_content_clear;
     }
     if ((flags & O_APPEND) != 0) {
-        mode.handle.append = true;
+        mode.append = true;
     }
 
     const uint64_t fd = state.api->file_open(path, mode);
@@ -114,7 +109,8 @@ ssize_t write(const int __fd, const void *__buf, const size_t __nbyte)
         return 0;
     }
     if (__fd == 1 || __fd == 2) {
-        return write_standard_stream(__fd, __buf, __nbyte);
+        errno = ENOSYS;
+        return -1;
     }
     return write_file(__fd, __buf, __nbyte);
 }
@@ -154,15 +150,6 @@ off_t lseek(const int __fildes, const off_t __offset, const int __whence)
 
 int close(const int __fildes)
 {
-    if (__fildes == 1 || __fildes == 2) {
-        uint64_t *target_pid = __fildes == 1 ? &state.stdout_pid : &state.stderr_pid;
-        if (*target_pid == PORT_INVALID) {
-            errno = EBADF;
-            return -1;
-        }
-        *target_pid = PORT_INVALID;
-        return 0;
-    }
     if (__fildes < 0 || !state.api->file_close(file_from_posix_fd(__fildes))) {
         errno = EBADF;
         return -1;
@@ -205,33 +192,5 @@ static ssize_t write_file(const int fd, const void *buffer, const uint64_t size)
         if (result > 0) {
             return (ssize_t)result;
         }
-    }
-}
-static ssize_t write_standard_stream(const int fd, const void *buffer, const uint64_t size) {
-    const uint64_t target_pid = fd == 1 ? state.stdout_pid : state.stderr_pid;
-    if (target_pid == PORT_INVALID) {
-        return (ssize_t)size;
-    }
-
-    const uint16_t channel = fd == 1 ? PORT_CHANNEL_STDOUT : PORT_CHANNEL_STDERR;
-    const uint64_t chunk = size < STDIO_PORT_CHUNK_SIZE ? size : STDIO_PORT_CHUNK_SIZE;
-    while (true) {
-        const port_send_result result = state.api->port_send(target_pid, channel, chunk, buffer);
-        if (result == port_send_sent) {
-            return (ssize_t)chunk;
-        }
-        if (result == port_send_full) {
-            continue;
-        }
-        if (result == port_send_invalid_argument) {
-            errno = EINVAL;
-        }
-        else if (result == port_send_too_large) {
-            errno = EMSGSIZE;
-        }
-        else {
-            errno = EPIPE;
-        }
-        return -1;
     }
 }

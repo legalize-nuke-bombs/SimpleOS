@@ -8,7 +8,6 @@
 #include "task.h"
 #include <kernel/child_exit.h>
 #include <kernel/input/input_event.h>
-#include <kernel/file_offer_inbox.h>
 #include <shared/tdict.h>
 #include <shared/hash.h>
 
@@ -25,16 +24,11 @@ TDICT_DEFINE(tasks, uint64_t, struct task, tasks_hash_fn, tasks_equals_fn, heap_
 
 struct task *scheduler_module_current_task();
 struct task *scheduler_module_get_task(uint64_t pid);
-bool scheduler_module_push_input(uint64_t pid, const input_event *e);
-bool scheduler_module_push_file_offer(uint64_t pid, const file_offer_inbox_entry *entry);
-bool scheduler_module_file_share(uint64_t target_pid, uint64_t count, const uint64_t *fds);
-bool scheduler_module_file_share_accept(uint64_t source_pid, uint64_t offer_id, uint64_t count, uint64_t *fds);
-bool scheduler_module_file_share_reject(uint64_t source_pid, uint64_t offer_id);
+bool scheduler_module_push_input(uint64_t pid, const input_event *event);
 child_exit_result scheduler_module_take_any_child_exit(child_exit *exit);
 child_exit_result scheduler_module_take_specific_child_exit(uint64_t pid, child_exit *exit);
-bool scheduler_module_task_is_alive(uint64_t pid);
 
 api *scheduler_module_get_api();
 void scheduler_module_api_reset(api *table);
 
-task_execute_result scheduler_module_register_task(uint64_t parent_pid, const char *name, const void *data, uint64_t size, uint64_t stdout_pid, uint64_t stderr_pid, bool block_untrusted, uint64_t user_args_num, const char **user_args);
+task_execute_result scheduler_module_register_task(uint64_t parent_pid, const char *name, const void *data, uint64_t size, bool block_untrusted, uint64_t user_args_num, const char **user_args);

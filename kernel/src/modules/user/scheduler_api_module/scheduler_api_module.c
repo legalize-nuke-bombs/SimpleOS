@@ -4,7 +4,6 @@
 #include "modules/user/scheduler_module/task.h"
 #include "modules/user/scheduler_module/service_registry.h"
 #include "modules/user/scheduler_module/tab_registry.h"
-#include "modules/user/scheduler_module/port_registry.h"
 #include "modules/core/display_module/display_module.h"
 #include "modules/core/graphics_module/graphics_module.h"
 #include "modules/user/random_module/random_module.h"
@@ -65,12 +64,12 @@ static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_
         cpu_hlt();
     }
 }
-static API task_execute_result scheduler_api_module_execute(const char *name, const char *script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_pid, const uint64_t stderr_pid, const uint64_t user_args_num, const char **user_args) {
+static API task_execute_result scheduler_api_module_execute(const char *name, const char *script, const uint64_t script_size, const bool block_untrusted, const uint64_t user_args_num, const char **user_args) {
     struct task *parent = scheduler_module_current_task();
     if (parent == NULL) {
         return (task_execute_result){.ok = false, .error = task_execute_error_invalid_argument};
     }
-    return scheduler_module_register_task(parent->pid, name, script, script_size, stdout_pid, stderr_pid, block_untrusted, user_args_num, user_args);
+    return scheduler_module_register_task(parent->pid, name, script, script_size, block_untrusted, user_args_num, user_args);
 }
 static API child_exit_result scheduler_api_module_take_any_child_exit(child_exit *exit) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
@@ -84,50 +83,6 @@ static API child_exit_result scheduler_api_module_take_specific_child_exit(const
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
-static API bool scheduler_api_module_task_is_alive(const uint64_t pid) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const bool result = scheduler_module_task_is_alive(pid);
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
-}
-
-
-static API bool scheduler_api_module_port_create(const uint64_t capacity) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const struct task *task = scheduler_module_current_task();
-    const bool result = task != NULL && port_registry_create_port(task->pid, capacity);
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
-}
-static API void scheduler_api_module_port_destroy() {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const struct task *task = scheduler_module_current_task();
-    if (task) {
-        port_registry_destroy_task(task->pid);
-    }
-    cpu_interrupts_restore(interrupt_flags);
-}
-static API port_send_result scheduler_api_module_port_send(const uint64_t target_pid, const uint16_t channel, const uint64_t size, const void *data) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const struct task *source = scheduler_module_current_task();
-    const struct task *target = scheduler_module_get_task(target_pid);
-    const port_send_result result = source == NULL || target == NULL || task_state_is_finished(target->state)
-        ? port_send_target_unavailable
-        : port_registry_send(source->pid, target_pid, channel, size, data);
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
-}
-static API port_receive_result scheduler_api_module_port_receive(void *buffer, const uint64_t capacity, port_message_info *info) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const struct task *task = scheduler_module_current_task();
-    const port_receive_result result = task == NULL
-        ? port_receive_no_port
-        : port_registry_receive(task->pid, buffer, capacity, info);
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
-}
-
-
 static API bool scheduler_api_module_service_reserve(const char *name) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
@@ -229,6 +184,13 @@ static API bool scheduler_api_module_graphics_put_pixels(const uint64_t tab, con
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
+static API bool scheduler_api_module_input_read(input_event *event) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    struct task *task = scheduler_module_current_task();
+    const bool result = task != NULL && input_queue_read(&task->input, event);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
 
 
 static API uint64_t scheduler_api_module_file_open(const char *path, const file_mode mode) {
@@ -270,38 +232,6 @@ static API uint64_t scheduler_api_module_file_size(const uint64_t fd) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
     const uint64_t result = task == NULL ? 0 : task_files_size(&task->files, fd);
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
-}
-static API const void* scheduler_api_module_file_direct_read(const uint64_t fd) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const struct task *task = scheduler_module_current_task();
-    const void *result = task == NULL ? NULL : task_files_direct_read(&task->files, fd);
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
-}
-static API void* scheduler_api_module_file_direct_write(const uint64_t fd) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const struct task *task = scheduler_module_current_task();
-    void *result = task == NULL ? NULL : task_files_direct_write(&task->files, fd);
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
-}
-static API bool scheduler_api_module_file_share(const uint64_t target_pid, const uint64_t count, const uint64_t *fds) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const bool result = scheduler_module_file_share(target_pid, count, fds);
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
-}
-static API bool scheduler_api_module_file_share_accept(const uint64_t source_pid, const uint64_t offer_id, const uint64_t count, uint64_t *fds) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const bool result = scheduler_module_file_share_accept(source_pid, offer_id, count, fds);
-    cpu_interrupts_restore(interrupt_flags);
-    return result;
-}
-static API bool scheduler_api_module_file_share_reject(const uint64_t source_pid, const uint64_t offer_id) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    const bool result = scheduler_module_file_share_reject(source_pid, offer_id);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
@@ -395,11 +325,6 @@ static void scheduler_api_module_set_functions() {
     table->execute = scheduler_api_module_execute;
     table->take_any_child_exit = scheduler_api_module_take_any_child_exit;
     table->take_specific_child_exit = scheduler_api_module_take_specific_child_exit;
-    table->task_is_alive = scheduler_api_module_task_is_alive;
-    table->port_create = scheduler_api_module_port_create;
-    table->port_destroy = scheduler_api_module_port_destroy;
-    table->port_send = scheduler_api_module_port_send;
-    table->port_receive = scheduler_api_module_port_receive;
     table->service_reserve = scheduler_api_module_service_reserve;
     table->service_release = scheduler_api_module_service_release;
     table->service_find = scheduler_api_module_service_find;
@@ -414,17 +339,13 @@ static void scheduler_api_module_set_functions() {
     table->graphics_pitch = scheduler_api_module_graphics_pitch;
     table->graphics_size = scheduler_api_module_graphics_size;
     table->graphics_put_pixels = scheduler_api_module_graphics_put_pixels;
+    table->input_read = scheduler_api_module_input_read;
     table->file_open = scheduler_api_module_file_open;
     table->file_close = scheduler_api_module_file_close;
     table->file_read = scheduler_api_module_file_read;
     table->file_write = scheduler_api_module_file_write;
     table->file_seek = scheduler_api_module_file_seek;
     table->file_size = scheduler_api_module_file_size;
-    table->file_direct_read = scheduler_api_module_file_direct_read;
-    table->file_direct_write = scheduler_api_module_file_direct_write;
-    table->file_share = scheduler_api_module_file_share;
-    table->file_share_accept = scheduler_api_module_file_share_accept;
-    table->file_share_reject = scheduler_api_module_file_share_reject;
     table->files_count = scheduler_api_module_files_count;
     table->memory_allocate_pages = scheduler_api_module_memory_allocate_pages;
     table->memory_free_pages = scheduler_api_module_memory_free_pages;

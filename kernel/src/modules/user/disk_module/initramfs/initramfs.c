@@ -44,7 +44,7 @@ static bool initramfs_on_create(filesystem *base, filesystem_init_context *conte
 
 static file* initramfs_file_open(filesystem *base, const char *path, const file_mode mode) {
     if (mode.access != file_access_read_only || mode.existence != file_must_exist ||
-        mode.initial_content != file_content_preserve || mode.handle.append || mode.handle.has_max_size || mode.handle.has_record_size) {
+        mode.initial_content != file_content_preserve || mode.append) {
         return NULL;
     }
     const boot_initramfs_file *record = initramfs_try_find_file((const initramfs*)base, path);
