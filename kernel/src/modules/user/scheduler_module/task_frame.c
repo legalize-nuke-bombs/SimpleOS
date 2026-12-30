@@ -119,3 +119,8 @@ void *task_frame_create(void *stack, const uint64_t stack_size, const uint64_t e
     task_frame_write(frame, &values);
     return frame;
 }
+
+
+struct task_start_args* task_frame_start_args(void *frame) {
+    return frame == NULL ? NULL : (struct task_start_args*)((uint8_t*)frame + task_frame_slots_num * sizeof(uint64_t));
+}

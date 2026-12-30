@@ -7,8 +7,10 @@
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include "task.h"
+#include "task_frame.h"
 #include "service_registry.h"
 #include "tab_registry.h"
+#include "port_registry.h"
 #include "modules/user/heap_module/heap_module.h"
 #include "modules/user/integrity_module/integrity_module.h"
 #include "modules/user/config_module/config_module.h"
@@ -47,6 +49,7 @@ static void scheduler_module_handle_tick(void *listener, void *context);
 static void scheduler_module_save_current(void *interrupted_frame);
 static void scheduler_module_detach_children(struct task *task);
 static void scheduler_module_reap_done();
+static bool scheduler_module_valid_output(uint64_t pid);
 static struct task *scheduler_module_find_next();
 static void scheduler_module_resume_next(struct task *next, const struct timer_callback_args *args);
 
@@ -55,6 +58,7 @@ static void scheduler_module_on_create() {
     scheduler_module_api_reset(&scheduler_module.api);
     service_registry_create();
     tab_registry_create();
+    port_registry_create();
     tasks_create(&scheduler_module.tasks);
     if (config_module_get_bool("block_untrusted", false, &scheduler_module.block_untrusted) != setting_status_ok) {
         LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
@@ -73,12 +77,13 @@ static void scheduler_module_on_destroy() {
         task_destroy(task);
     }
     tasks_destroy(&scheduler_module.tasks);
+    port_registry_destroy();
     tab_registry_destroy();
     service_registry_destroy();
 }
 
 
-task_execute_result scheduler_module_register_task(const uint64_t parent_pid, const char *name, const void *data, const uint64_t size, const file_handle stdout, const file_handle stderr, const bool block_untrusted, const uint64_t user_args_num, const char **user_args) {
+task_execute_result scheduler_module_register_task(const uint64_t parent_pid, const char *name, const void *data, const uint64_t size, const uint64_t stdout_pid, const uint64_t stderr_pid, const bool block_untrusted, const uint64_t user_args_num, const char **user_args) {
     task_execute_result result = {.ok = false, .error = task_execute_error_memory_error};
     struct elf_image image = {0};
     struct task task;
@@ -112,7 +117,7 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
         goto done;
     }
 
-    if (!task_create(&task, name, &image, trusted_name, stdout, stderr, &scheduler_module.api, user_args_num, user_args, &result.error)) {
+    if (!task_create(&task, name, &image, trusted_name, stdout_pid, stderr_pid, &scheduler_module.api, user_args_num, user_args, &result.error)) {
         goto done;
     }
     task_ready = true;
@@ -125,10 +130,17 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
     else if (scheduler_module.tasks_counter == UINT64_MAX) {
         result.error = task_execute_error_pid_exhausted;
     }
+    else if (!scheduler_module_valid_output(stdout_pid)) {
+        result.error = task_execute_error_invalid_stdout;
+    }
+    else if (!scheduler_module_valid_output(stderr_pid)) {
+        result.error = task_execute_error_invalid_stderr;
+    }
     else {
         const uint64_t pid = scheduler_module.tasks_counter + 1;
         task.pid = pid;
         task.parent_pid = parent_pid;
+        task_frame_start_args(task.frame)->pid = pid;
         if (parent && !child_records_try_add(&parent->children, &pid, (child_record){0})) {
             result.error = task_execute_error_memory_error;
         }
@@ -276,6 +288,15 @@ static void scheduler_module_resume_next(struct task *next, const struct timer_c
         LOG(INFO, "Scheduler module starting task: pid=%llu", (unsigned long long)next->pid);
     }
     *args->next_frame = task_prepare_restore(next);
+}
+
+
+static bool scheduler_module_valid_output(const uint64_t pid) {
+    if (pid == 0) {
+        return true;
+    }
+    const struct task *target = tasks_get_ptr(&scheduler_module.tasks, &pid);
+    return target != NULL && !task_state_is_finished(target->state) && port_registry_has_port(pid);
 }
 
 

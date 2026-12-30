@@ -20,7 +20,7 @@ struct terminal {
 
 
 static bool terminal_pump_output(terminal *this);
-static int64_t terminal_pump_stream(terminal *this, executioner_stream stream, uint32_t color);
+static int64_t terminal_pump_message(terminal *this);
 static bool terminal_update_execution(terminal *this);
 static void terminal_handle_key(terminal *this, input_key key);
 
@@ -72,29 +72,34 @@ bool terminal_run(terminal *this) {
 
 
 static bool terminal_pump_output(terminal *this) {
-    if (!executioner_active(&this->executioner)) {
-        return true;
-    }
-    return terminal_pump_stream(this, executioner_stream_stdout, color_white32) >= 0 &&
-           terminal_pump_stream(this, executioner_stream_stderr, color_red32) >= 0;
+    return !executioner_active(&this->executioner) || terminal_pump_message(this) >= 0;
 }
 
-static int64_t terminal_pump_stream(terminal *this, const executioner_stream stream, const uint32_t color) {
+static int64_t terminal_pump_message(terminal *this) {
     char buffer[TERMINAL_OUTPUT_BUFFER_SIZE];
-    const int64_t size = executioner_read(&this->executioner, stream, sizeof(buffer), buffer);
-    if (size < 0) {
+    port_message_info info;
+    const port_receive_result result = executioner_read(&this->executioner, buffer, sizeof(buffer), &info);
+    if (result == port_receive_empty) {
+        return 0;
+    }
+    if (result != port_receive_received || info.read_size > sizeof(buffer)) {
         printer_println(&this->printer, "Failed to read the program output");
         printer_flush(&this->printer);
         return -1;
     }
-    if (size == 0) {
-        return 0;
+    if (info.sender_pid != this->executioner.pid || (info.channel != PORT_CHANNEL_STDOUT && info.channel != PORT_CHANNEL_STDERR)) {
+        return 1;
     }
-    if (!printer_write(&this->printer, buffer, (uint64_t)size, color)) {
+    if (info.read_size == 0) {
+        return 1;
+    }
+
+    const uint32_t color = info.channel == PORT_CHANNEL_STDOUT ? color_white32 : color_red32;
+    if (!printer_write(&this->printer, buffer, info.read_size, color)) {
         return -1;
     }
     printer_flush(&this->printer);
-    return size;
+    return 1;
 }
 
 static bool terminal_update_execution(terminal *this) {
@@ -104,15 +109,11 @@ static bool terminal_update_execution(terminal *this) {
     }
 
     while (true) {
-        const int64_t stdout_size = terminal_pump_stream(this, executioner_stream_stdout, color_white32);
-        if (stdout_size < 0) {
+        const int64_t result = terminal_pump_message(this);
+        if (result < 0) {
             return false;
         }
-        const int64_t stderr_size = terminal_pump_stream(this, executioner_stream_stderr, color_red32);
-        if (stderr_size < 0) {
-            return false;
-        }
-        if (stdout_size == 0 && stderr_size == 0) {
+        if (result == 0) {
             break;
         }
     }

@@ -38,7 +38,7 @@ struct task {
     int64_t exit_code;
 };
 
-bool task_create(struct task *this, const char *name, struct elf_image *image, const char *trusted_name, file_handle stdout, file_handle stderr, const api *api, uint64_t user_args_num, const char **user_args, task_execute_error *error);
+bool task_create(struct task *this, const char *name, struct elf_image *image, const char *trusted_name, uint64_t stdout_pid, uint64_t stderr_pid, const api *api, uint64_t user_args_num, const char **user_args, task_execute_error *error);
 void task_destroy(struct task *this);
 void task_save_state(struct task *this, void *interrupted_frame);
 void* task_prepare_restore(struct task *this);

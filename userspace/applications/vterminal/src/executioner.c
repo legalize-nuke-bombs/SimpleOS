@@ -5,17 +5,14 @@
 #include <string.h>
 
 #define MAX_ARGS 64
-#define PIPE_MAX_SIZE (4 * 1024)
+#define EXECUTIONER_PORT_CAPACITY (64 * 1024)
 
 static int executioner_parse_args(char *cmd, char **argv, int max_args);
 static bool executioner_read_file(const char *path, char **out_data, uint64_t *out_size);
 static void executioner_print_task_execute_error(const executioner *this, task_execute_error error);
-static void executioner_close_fd(uint64_t *fd);
 
 void executioner_create(executioner *this, printer *printer) {
     this->printer = printer;
-    this->stdout_fd = FD_INVALID;
-    this->stderr_fd = FD_INVALID;
     this->pid = 0;
 }
 void executioner_destroy(executioner *this) {
@@ -52,47 +49,26 @@ bool executioner_start(executioner *this, const char *command) {
         return false;
     }
 
-    const file_mode pipe_mode = {
-        .access = file_access_read_write,
-        .existence = file_must_be_new,
-        .handle = {
-            .has_max_size = true,
-            .max_size = PIPE_MAX_SIZE,
-        },
-    };
-    const uint64_t stdout_fd = state.api->file_open("B:/tmp", pipe_mode);
-    if (stdout_fd == FD_INVALID) {
-        printer_println(this->printer, "Failed to open the stdout pipe");
+    if (!state.api->port_create(EXECUTIONER_PORT_CAPACITY)) {
+        printer_println(this->printer, "Failed to create the output port");
         free(data);
         free(cmd_copy);
         return false;
     }
-    const uint64_t stderr_fd = state.api->file_open("B:/tmp", pipe_mode);
-    if (stderr_fd == FD_INVALID) {
-        state.api->file_close(stdout_fd);
-        printer_println(this->printer, "Failed to open the stderr pipe");
-        free(data);
-        free(cmd_copy);
-        return false;
-    }
-
-    const task_execute_result result = state.api->execute(argv[0], data, data_size, false, stdout_fd, stderr_fd, (uint64_t)(argc - 1), (const char **)(argv + 1));
+    const task_execute_result result = state.api->execute(argv[0], data, data_size, false, state.pid, state.pid, (uint64_t)(argc - 1), (const char **)(argv + 1));
     free(data);
     free(cmd_copy);
     if (!result.ok) {
-        state.api->file_close(stderr_fd);
-        state.api->file_close(stdout_fd);
+        state.api->port_destroy();
         executioner_print_task_execute_error(this, result.error);
         return false;
     }
 
-    this->stdout_fd = stdout_fd;
-    this->stderr_fd = stderr_fd;
     this->pid = result.pid;
     return true;
 }
 bool executioner_active(const executioner *this) {
-    return this != NULL && this->stdout_fd != FD_INVALID;
+    return this != NULL && this->pid;
 }
 bool executioner_finished(const executioner *this, child_exit *exit) {
     if (!executioner_active(this) || exit == NULL) {
@@ -101,22 +77,16 @@ bool executioner_finished(const executioner *this, child_exit *exit) {
     return state.api->take_specific_child_exit(this->pid, exit) == child_exit_taken;
 }
 void executioner_finish(executioner *this) {
-    executioner_close_fd(&this->stderr_fd);
-    executioner_close_fd(&this->stdout_fd);
+    if (executioner_active(this)) {
+        state.api->port_destroy();
+    }
     this->pid = 0;
 }
-int64_t executioner_read(const executioner *this, const executioner_stream stream, const uint64_t size, char *buffer) {
+port_receive_result executioner_read(const executioner *this, void *buffer, const uint64_t capacity, port_message_info *info) {
     if (!executioner_active(this)) {
-        return -1;
+        return port_receive_no_port;
     }
-
-    switch (stream) {
-        case executioner_stream_stdout:
-            return state.api->file_read(this->stdout_fd, size, buffer);
-        case executioner_stream_stderr:
-            return state.api->file_read(this->stderr_fd, size, buffer);
-    }
-    return -1;
+    return state.api->port_receive(buffer, capacity, info);
 }
 
 static int executioner_parse_args(char *cmd, char **argv, const int max_args) {
@@ -185,10 +155,10 @@ static void executioner_print_task_execute_error(const executioner *this, const 
             printer_println(this->printer, "Not enough memory to execute the file");
             break;
         case task_execute_error_invalid_stdout:
-            printer_println(this->printer, "Invalid stdout file");
+            printer_println(this->printer, "Invalid stdout port");
             break;
         case task_execute_error_invalid_stderr:
-            printer_println(this->printer, "Invalid stderr file");
+            printer_println(this->printer, "Invalid stderr port");
             break;
         case task_execute_error_invalid_argument:
             printer_println(this->printer, "Invalid task arguments");
@@ -199,12 +169,5 @@ static void executioner_print_task_execute_error(const executioner *this, const 
         case task_execute_error_invalid_parent:
             printer_println(this->printer, "Invalid parent task");
             break;
-    }
-}
-
-static void executioner_close_fd(uint64_t *fd) {
-    if (*fd != FD_INVALID) {
-        state.api->file_close(*fd);
-        *fd = FD_INVALID;
     }
 }

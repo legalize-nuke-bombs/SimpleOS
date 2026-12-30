@@ -37,4 +37,4 @@ bool scheduler_module_task_is_alive(uint64_t pid);
 api *scheduler_module_get_api();
 void scheduler_module_api_reset(api *table);
 
-task_execute_result scheduler_module_register_task(uint64_t parent_pid, const char *name, const void *data, uint64_t size, file_handle stdout, file_handle stderr, bool block_untrusted, uint64_t user_args_num, const char **user_args);
+task_execute_result scheduler_module_register_task(uint64_t parent_pid, const char *name, const void *data, uint64_t size, uint64_t stdout_pid, uint64_t stderr_pid, bool block_untrusted, uint64_t user_args_num, const char **user_args);

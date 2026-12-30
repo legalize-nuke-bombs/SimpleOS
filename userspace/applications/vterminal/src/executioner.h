@@ -2,16 +2,10 @@
 
 #include "printer.h"
 #include <kernel/child_exit.h>
-
-typedef enum {
-    executioner_stream_stdout,
-    executioner_stream_stderr
-} executioner_stream;
+#include <kernel/port.h>
 
 typedef struct {
     printer *printer;
-    uint64_t stdout_fd;
-    uint64_t stderr_fd;
     uint64_t pid;
 } executioner;
 
@@ -22,4 +16,4 @@ bool executioner_start(executioner *this, const char *command);
 bool executioner_active(const executioner *this);
 bool executioner_finished(const executioner *this, child_exit *exit);
 void executioner_finish(executioner *this);
-int64_t executioner_read(const executioner *this, executioner_stream stream, uint64_t size, char *buffer);
+port_receive_result executioner_read(const executioner *this, void *buffer, uint64_t capacity, port_message_info *info);

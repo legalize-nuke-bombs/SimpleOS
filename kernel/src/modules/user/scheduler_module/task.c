@@ -2,6 +2,7 @@
 #include "task_frame.h"
 #include "service_registry.h"
 #include "tab_registry.h"
+#include "port_registry.h"
 #include "modules/user/heap_module/heap_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include <kernel/api.h>
@@ -22,11 +23,11 @@ static bool task_copy_args(struct task *this, const char *name, uint64_t user_ar
 static void task_set_name(struct task *this, const char *name);
 static bool task_copy_arg(const char *source, uint64_t *total_size, char **output, task_execute_error *error);
 static bool task_arg_size(const char *arg, uint64_t *size);
-static bool task_create_files(task_files *files, file_handle stdout, file_handle stderr);
+static bool task_create_files(task_files *files);
 static bool task_create_record_pipe(task_files *files, uint64_t fd, uint64_t records_num, uint64_t record_size, bool clear_on_overflow);
 
 
-bool task_create(struct task *this, const char *name, struct elf_image *image, const char *trusted_name, const file_handle stdout, const file_handle stderr, const api *api, const uint64_t user_args_num, const char **user_args, task_execute_error *error) {
+bool task_create(struct task *this, const char *name, struct elf_image *image, const char *trusted_name, const uint64_t stdout_pid, const uint64_t stderr_pid, const api *api, const uint64_t user_args_num, const char **user_args, task_execute_error *error) {
     *this = (struct task){
         .state = task_state_created,
         .trusted_name = trusted_name,
@@ -58,6 +59,8 @@ bool task_create(struct task *this, const char *name, struct elf_image *image, c
         .api = api,
         .args_num = this->args_num,
         .args = this->args,
+        .stdout_pid = stdout_pid,
+        .stderr_pid = stderr_pid,
     };
     const uint64_t entry = (uint64_t)elf_image_entry(&this->image);
     void *frame_stack = (void*)(fpu_state_address + CPU_FPU_STATE_SIZE);
@@ -68,7 +71,7 @@ bool task_create(struct task *this, const char *name, struct elf_image *image, c
         goto fail;
     }
 
-    if (!task_create_files(&this->files, stdout, stderr)) {
+    if (!task_create_files(&this->files)) {
         failure = task_execute_error_memory_error;
         goto fail;
     }
@@ -81,6 +84,7 @@ fail:
 }
 
 void task_destroy(struct task *this) {
+    port_registry_destroy_task(this->pid);
     tab_registry_release_all(this->pid);
     service_registry_release(this->pid);
     task_files_destroy(&this->files);
@@ -194,10 +198,8 @@ static bool task_arg_size(const char *arg, uint64_t *size) {
     return false;
 }
 
-static bool task_create_files(task_files *files, const file_handle stdout, const file_handle stderr) {
-    if ((stdout != FILE_HANDLE_INVALID && !task_files_install(files, FD_STDOUT, stdout)) ||
-        (stderr != FILE_HANDLE_INVALID && !task_files_install(files, FD_STDERR, stderr)) ||
-        !task_create_record_pipe(files, FD_INPUT, TASK_INPUT_RECORDS_NUM, sizeof(input_event), true) ||
+static bool task_create_files(task_files *files) {
+    if (!task_create_record_pipe(files, FD_INPUT, TASK_INPUT_RECORDS_NUM, sizeof(input_event), true) ||
         !task_create_record_pipe(files, FD_FILE_OFFER_INBOX, TASK_FILE_OFFER_INBOX_RECORDS_NUM, sizeof(file_offer_inbox_entry), false)) {
         return false;
     }

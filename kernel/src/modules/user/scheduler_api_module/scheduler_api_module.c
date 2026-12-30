@@ -4,6 +4,7 @@
 #include "modules/user/scheduler_module/task.h"
 #include "modules/user/scheduler_module/service_registry.h"
 #include "modules/user/scheduler_module/tab_registry.h"
+#include "modules/user/scheduler_module/port_registry.h"
 #include "modules/core/display_module/display_module.h"
 #include "modules/core/graphics_module/graphics_module.h"
 #include "modules/user/random_module/random_module.h"
@@ -64,28 +65,12 @@ static API __attribute__((noreturn)) void scheduler_api_module_exit(const int64_
         cpu_hlt();
     }
 }
-static API task_execute_result scheduler_api_module_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_fd, const uint64_t stderr_fd, const uint64_t user_args_num, const char** user_args) {
+static API task_execute_result scheduler_api_module_execute(const char* name, const char* script, const uint64_t script_size, const bool block_untrusted, const uint64_t stdout_pid, const uint64_t stderr_pid, const uint64_t user_args_num, const char** user_args) {
     struct task *parent = scheduler_module_current_task();
     if (parent == NULL) {
         return (task_execute_result){.ok = false, .error = task_execute_error_invalid_argument};
     }
-
-    file_handle stdout = FILE_HANDLE_INVALID;
-    if (stdout_fd != FD_INVALID) {
-        stdout = task_files_get_file(&parent->files, stdout_fd);
-        if (stdout == FILE_HANDLE_INVALID) {
-            return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stdout};
-        }
-    }
-
-    file_handle stderr = FILE_HANDLE_INVALID;
-    if (stderr_fd != FD_INVALID) {
-        stderr = task_files_get_file(&parent->files, stderr_fd);
-        if (stderr == FILE_HANDLE_INVALID) {
-            return (task_execute_result){.ok = false, .error = task_execute_error_invalid_stderr};
-        }
-    }
-    return scheduler_module_register_task(parent->pid, name, script, script_size, stdout, stderr, block_untrusted, user_args_num, user_args);
+    return scheduler_module_register_task(parent->pid, name, script, script_size, stdout_pid, stderr_pid, block_untrusted, user_args_num, user_args);
 }
 static API child_exit_result scheduler_api_module_take_any_child_exit(child_exit *exit) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
@@ -105,6 +90,44 @@ static API bool scheduler_api_module_task_is_alive(const uint64_t pid) {
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
+
+
+static API bool scheduler_api_module_port_create(const uint64_t capacity) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    const bool result = task != NULL && port_registry_create_port(task->pid, capacity);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API void scheduler_api_module_port_destroy() {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    if (task) {
+        port_registry_destroy_task(task->pid);
+    }
+    cpu_interrupts_restore(interrupt_flags);
+}
+static API port_send_result scheduler_api_module_port_send(const uint64_t target_pid, const uint16_t channel, const uint64_t size, const void *data) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *source = scheduler_module_current_task();
+    const struct task *target = scheduler_module_get_task(target_pid);
+    const port_send_result result = source == NULL || target == NULL || task_state_is_finished(target->state)
+        ? port_send_target_unavailable
+        : port_registry_send(source->pid, target_pid, channel, size, data);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static API port_receive_result scheduler_api_module_port_receive(void *buffer, const uint64_t capacity, port_message_info *info) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const struct task *task = scheduler_module_current_task();
+    const port_receive_result result = task == NULL
+        ? port_receive_no_port
+        : port_registry_receive(task->pid, buffer, capacity, info);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+
+
 static API bool scheduler_api_module_service_reserve(const char *name) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *task = scheduler_module_current_task();
@@ -373,6 +396,10 @@ static void scheduler_api_module_set_functions() {
     table->take_any_child_exit = scheduler_api_module_take_any_child_exit;
     table->take_specific_child_exit = scheduler_api_module_take_specific_child_exit;
     table->task_is_alive = scheduler_api_module_task_is_alive;
+    table->port_create = scheduler_api_module_port_create;
+    table->port_destroy = scheduler_api_module_port_destroy;
+    table->port_send = scheduler_api_module_port_send;
+    table->port_receive = scheduler_api_module_port_receive;
     table->service_reserve = scheduler_api_module_service_reserve;
     table->service_release = scheduler_api_module_service_release;
     table->service_find = scheduler_api_module_service_find;

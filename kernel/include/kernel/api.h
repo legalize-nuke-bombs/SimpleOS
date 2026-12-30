@@ -5,6 +5,7 @@
 #include "file_mode.h"
 #include "task_execute_result.h"
 #include "child_exit.h"
+#include "port.h"
 #include "clock_time.h"
 
 #define API __attribute__((sysv_abi))
@@ -22,11 +23,16 @@ typedef struct {
     bool (*reset)(uint32_t reset_type) API;
 
     void (*exit)(int64_t code) API __attribute__((noreturn));
-    task_execute_result (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_fd, uint64_t stderr_fd, uint64_t user_args_num, const char** user_args) API;
+    task_execute_result (*execute)(const char* name, const char* script, uint64_t script_size, bool block_untrusted, uint64_t stdout_pid, uint64_t stderr_pid, uint64_t user_args_num, const char** user_args) API;
     child_exit_result (*take_any_child_exit)(child_exit *exit) API;
     child_exit_result (*take_specific_child_exit)(uint64_t pid, child_exit *exit) API;
     bool (*task_is_alive)(uint64_t pid) API;
     // TODO: Add a process manager API.
+
+    bool (*port_create)(uint64_t capacity) API;
+    void (*port_destroy)() API;
+    port_send_result (*port_send)(uint64_t target_pid, uint16_t channel, uint64_t size, const void *data) API;
+    port_receive_result (*port_receive)(void *buffer, uint64_t capacity, port_message_info *info) API;
 
     bool (*service_reserve)(const char *name) API;
     bool (*service_release)() API;

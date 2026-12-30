@@ -6,6 +6,12 @@
 #include <sys/types.h>
 
 
+#define STDIO_PORT_CHUNK_SIZE 1024
+
+
+static ssize_t write_port(uint64_t target_pid, uint16_t channel, const void *buffer, uint64_t size);
+
+
 static uint64_t file_from_posix_fd(const int fd) {
     switch (fd) {
         case 0:
@@ -117,6 +123,14 @@ ssize_t write(const int __fd, const void *__buf, const size_t __nbyte)
     if (__nbyte == 0) {
         return 0;
     }
+    if (__fd == 1 || __fd == 2) {
+        const uint64_t target_pid = __fd == 1 ? state.stdout_pid : state.stderr_pid;
+        if (target_pid == PORT_INVALID) {
+            return (ssize_t)__nbyte;
+        }
+        const uint16_t channel = __fd == 1 ? PORT_CHANNEL_STDOUT : PORT_CHANNEL_STDERR;
+        return write_port(target_pid, channel, __buf, __nbyte);
+    }
 
     for (;;) {
         const int64_t result = state.api->file_write(file_from_posix_fd(__fd), __nbyte, __buf);
@@ -169,6 +183,15 @@ off_t lseek(const int __fildes, const off_t __offset, const int __whence)
 
 int close(const int __fildes)
 {
+    if (__fildes == 1 || __fildes == 2) {
+        uint64_t *target_pid = __fildes == 1 ? &state.stdout_pid : &state.stderr_pid;
+        if (*target_pid == PORT_INVALID) {
+            errno = EBADF;
+            return -1;
+        }
+        *target_pid = PORT_INVALID;
+        return 0;
+    }
     if (__fildes < 0 || !state.api->file_close(file_from_posix_fd(__fildes))) {
         errno = EBADF;
         return -1;
@@ -192,4 +215,28 @@ int rename(const char *old_path, const char *new_path) {
 int mkdir(const char* path, mode_t mode) {
     errno = EROFS;
     return -1;
+}
+
+
+static ssize_t write_port(const uint64_t target_pid, const uint16_t channel, const void *buffer, const uint64_t size) {
+    const uint64_t chunk = size < STDIO_PORT_CHUNK_SIZE ? size : STDIO_PORT_CHUNK_SIZE;
+    while (true) {
+        const port_send_result result = state.api->port_send(target_pid, channel, chunk, buffer);
+        if (result == port_send_sent) {
+            return (ssize_t)chunk;
+        }
+        if (result == port_send_full) {
+            continue;
+        }
+        if (result == port_send_invalid_argument) {
+            errno = EINVAL;
+        }
+        else if (result == port_send_too_large) {
+            errno = EMSGSIZE;
+        }
+        else {
+            errno = EPIPE;
+        }
+        return -1;
+    }
 }

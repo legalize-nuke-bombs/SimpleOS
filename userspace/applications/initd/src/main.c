@@ -62,7 +62,7 @@ static bool execute_line(char *line) {
         return false;
     }
 
-    const task_execute_result result = state.api->execute(path, data, data_size, false, FD_INVALID, FD_INVALID, user_args_num, (const char **)user_args);
+    const task_execute_result result = state.api->execute(path, data, data_size, false, PORT_INVALID, PORT_INVALID, user_args_num, (const char **)user_args);
     free(data);
     return result.ok;
 }
