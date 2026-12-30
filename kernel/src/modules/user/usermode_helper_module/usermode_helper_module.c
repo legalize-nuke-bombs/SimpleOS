@@ -65,27 +65,26 @@ static void usermode_helper_module_on_create() {
     }
 
     const char *path = words[0];
-    const int64_t opened = disk_module_file_open(path, (file_mode){.access = file_access_read_only});
-    if (opened < 0) {
+    file *file = disk_module_file_open(path, (file_mode){.access = file_access_read_only}, NULL);
+    if (file == NULL) {
         LOG(WARN, "Usermode helper module failed to open %s", path);
         heap_module_free(copy);
         return;
     }
-    const file_handle file = (file_handle)opened;
 
-    const int64_t file_size = disk_module_file_size(file);
-    if (file_size <= 0) {
-        LOG(WARN, file_size == 0 ? "Usermode helper module %s is empty" : "Usermode helper module failed to get %s size", path);
-        disk_module_file_close(file);
+    const int64_t opened_size = file_size(file);
+    if (opened_size <= 0) {
+        LOG(WARN, opened_size == 0 ? "Usermode helper module %s is empty" : "Usermode helper module failed to get %s size", path);
+        file_close(file);
         heap_module_free(copy);
         return;
     }
-    const uint64_t size = (uint64_t)file_size;
+    const uint64_t size = (uint64_t)opened_size;
 
-    const void *data = disk_module_file_direct_read(file);
+    const void *data = file_direct_read(file);
     if (data == NULL) {
         LOG(WARN, "Usermode helper module failed to read %s", path);
-        disk_module_file_close(file);
+        file_close(file);
         heap_module_free(copy);
         return;
     }
@@ -95,6 +94,6 @@ static void usermode_helper_module_on_create() {
         LOG(WARN, "Usermode helper module failed to register init %s: error=%d", path, result.error);
     }
 
-    disk_module_file_close(file);
+    file_close(file);
     heap_module_free(copy);
 }

@@ -135,25 +135,24 @@ static int32_t config_module_handle_entry(void *user, const char *section, const
     return 1;
 }
 static void config_module_parse_config_file() {
-    const int64_t opened = disk_module_file_open("A:/config.ini", (file_mode){.access = file_access_read_only});
-    if (opened < 0) {
+    file *f = disk_module_file_open("A:/config.ini", (file_mode){.access = file_access_read_only}, NULL);
+    if (f == NULL) {
         LOG(WARN, "Config module failed to open config file");
         return;
     }
-    const file_handle f = (file_handle)opened;
 
-    const int64_t file_size = disk_module_file_size(f);
-    if (file_size <= 0) {
-        LOG(WARN, file_size == 0 ? "Config module detected empty config file" : "Config module failed to get config file size");
-        disk_module_file_close(f);
+    const int64_t opened_size = file_size(f);
+    if (opened_size <= 0) {
+        LOG(WARN, opened_size == 0 ? "Config module detected empty config file" : "Config module failed to get config file size");
+        file_close(f);
         return;
     }
-    const uint64_t size = (uint64_t)file_size;
+    const uint64_t size = (uint64_t)opened_size;
 
-    const void *buf = disk_module_file_direct_read(f);
+    const void *buf = file_direct_read(f);
     if (buf == NULL) {
         LOG(WARN, "Config module failed to read config file");
-        disk_module_file_close(f);
+        file_close(f);
         return;
     }
 
@@ -164,5 +163,5 @@ static void config_module_parse_config_file() {
 
     LOG(INFO, "Config module knows %llu settings", (unsigned long long)settings_count(&config_module.settings));
 
-    disk_module_file_close(f);
+    file_close(f);
 }

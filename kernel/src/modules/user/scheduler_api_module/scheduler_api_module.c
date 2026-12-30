@@ -15,6 +15,7 @@
 #include "modules/core/interruption_handler_module/interruption_handler_module.h"
 #include "modules/user/disk_module/disk_module.h"
 #include "modules/user/memory_module/memory_module.h"
+#include "file/file.h"
 
 
 static void scheduler_api_module_on_create();
@@ -238,14 +239,7 @@ static SIMPLEOS_KAPI_ABI int64_t scheduler_api_module_file_size(const uint64_t f
     return result;
 }
 static SIMPLEOS_KAPI_ABI void scheduler_api_module_files_count(uint64_t *files_opened_count, uint64_t *files_lifetime_count) {
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    if (files_opened_count) {
-        *files_opened_count = disk_module_open_files_count();
-    }
-    if (files_lifetime_count) {
-        *files_lifetime_count = disk_module_files_lifetime_count();
-    }
-    cpu_interrupts_restore(interrupt_flags);
+    file_get_stats(files_opened_count, files_lifetime_count);
 }
 
 
