@@ -15,8 +15,10 @@ static bool execute_line(char *line);
 static bool read_file(const char *path, char **out_data, uint64_t *out_size);
 
 int main() {
-    char *config;
-    if (!read_file(CONFIG_PATH, &config, NULL)) {
+    char *config = NULL;
+    uint64_t config_size;
+    if (!read_file(CONFIG_PATH, &config, &config_size) || memchr(config, '\0', config_size) != NULL) {
+        free(config);
         return 1;
     }
 
@@ -68,7 +70,7 @@ static bool execute_line(char *line) {
 }
 
 static bool read_file(const char *path, char **out_data, uint64_t *out_size) {
-    if (!path || !out_data) {
+    if (path == NULL || out_data == NULL) {
         return false;
     }
 
@@ -89,7 +91,7 @@ static bool read_file(const char *path, char **out_data, uint64_t *out_size) {
     rewind(f);
 
     char *buffer = malloc((uint64_t)size + 1);
-    if (!buffer) {
+    if (buffer == NULL) {
         fclose(f);
         return false;
     }

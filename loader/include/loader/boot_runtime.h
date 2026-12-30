@@ -4,10 +4,6 @@
 
 #define BOOT_API __attribute__((ms_abi))
 
-#define BOOT_RESET_COLD 0
-#define BOOT_RESET_WARM 1
-#define BOOT_RESET_SHUTDOWN 2
-
 typedef struct {
     uint16_t year;
     uint8_t month;

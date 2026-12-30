@@ -1,0 +1,5 @@
+#pragma once
+
+#define SIMPLEOS_RESET_COLD 0
+#define SIMPLEOS_RESET_WARM 1
+#define SIMPLEOS_RESET_SHUTDOWN 2

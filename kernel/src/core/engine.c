@@ -8,6 +8,7 @@
 #include "modules/core/logger_module/logger_module.h"
 #include "name.h"
 #include <shared/cpu.h>
+#include <kernel/reset.h>
 #include "modules/core/panic_module/panic_module.h"
 
 
@@ -25,7 +26,7 @@ static _Noreturn void engine_reset_system();
 void engine_create(struct engine_boot_context *context) {
     engine.name = "engine";
     engine.boot_context = context;
-    engine.reset_type = BOOT_RESET_SHUTDOWN;
+    engine.reset_type = SIMPLEOS_RESET_SHUTDOWN;
     cpu_cli();
     cpu_fpu_configure();
     LOG(INFO, "%s kernel %s is creating...", NAME, VERSION_STR);
@@ -75,7 +76,7 @@ bool engine_is_running() {
     return engine.running;
 }
 bool engine_mark_stop(const uint32_t reset_type) {
-    if (reset_type != BOOT_RESET_COLD && reset_type != BOOT_RESET_SHUTDOWN && reset_type != BOOT_RESET_WARM) {
+    if (reset_type != SIMPLEOS_RESET_COLD && reset_type != SIMPLEOS_RESET_SHUTDOWN && reset_type != SIMPLEOS_RESET_WARM) {
         return false;
     }
     engine.reset_type = reset_type;

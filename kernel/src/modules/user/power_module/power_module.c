@@ -7,7 +7,7 @@
 #include <shared/types.h>
 #include "core/engine.h"
 #include "modules/core/panic_module/panic_module.h"
-#include <loader/boot_runtime.h>
+#include <kernel/reset.h>
 
 
 static void power_module_on_create();
@@ -51,5 +51,5 @@ static void power_module_handle_key_pressed(void *listener, void *context) {
     if (cnt->repeat) {
         return;
     }
-    engine_mark_stop(cnt->code == PIC_KEY_BACKSPACE ? BOOT_RESET_SHUTDOWN : BOOT_RESET_COLD);
+    engine_mark_stop(cnt->code == PIC_KEY_BACKSPACE ? SIMPLEOS_RESET_SHUTDOWN : SIMPLEOS_RESET_COLD);
 }

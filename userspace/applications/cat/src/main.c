@@ -12,12 +12,16 @@ int main(const int argc, char *argv[]) {
         return 1;
     }
 
+    bool result = true;
     for (int i = 1; i < argc; i++) {
         if (!print_file(argv[i])) {
-            return 1;
+            result = false;
         }
     }
-    return 0;
+    if (fflush(stdout) != 0) {
+        result = false;
+    }
+    return result ? 0 : 1;
 }
 
 
@@ -46,6 +50,8 @@ static bool print_file(const char *path) {
         }
     }
 
-    fclose(file);
+    if (fclose(file) != 0) {
+        result = false;
+    }
     return result;
 }
