@@ -7,7 +7,7 @@
 #include <shared/cpu.h>
 
 
-#define TASK_STACK_SIZE (64 * 1024)
+#define TASK_STACK_SIZE (256 * 1024)
 
 
 static void task_set_name(struct task *this, const char *name);
@@ -30,16 +30,19 @@ bool task_create(struct task *this, const char *name, struct elf_image *image, c
     }
     task_set_name(this, this->args.values[0]);
 
+    this->fpu_state = heap_module_allocate(CPU_FPU_STATE_SIZE);
+    if (this->fpu_state == NULL || (uint64_t)this->fpu_state % CPU_FPU_ALIGNMENT != 0) {
+        failure = task_execute_error_memory_error;
+        goto fail;
+    }
+    cpu_fpu_init_default(this->fpu_state);
+
     this->stack = heap_module_allocate(TASK_STACK_SIZE);
     if (this->stack == NULL) {
         failure = task_execute_error_memory_error;
         goto fail;
     }
     this->stack_size = TASK_STACK_SIZE;
-
-    const uint64_t fpu_state_address = ((uint64_t)this->stack + CPU_FPU_ALIGNMENT - 1) / CPU_FPU_ALIGNMENT * CPU_FPU_ALIGNMENT;
-    this->fpu_state = (void*)fpu_state_address;
-    cpu_fpu_init_default(this->fpu_state);
 
     const struct task_start_args start_args = {
         .magic = TASK_START_ARGS_MAGIC,
@@ -49,9 +52,7 @@ bool task_create(struct task *this, const char *name, struct elf_image *image, c
         .args = this->args.values,
     };
     const uint64_t entry = (uint64_t)elf_image_entry(&this->image);
-    void *frame_stack = (void*)(fpu_state_address + CPU_FPU_STATE_SIZE);
-    const uint64_t frame_stack_size = TASK_STACK_SIZE - ((uint64_t)frame_stack - (uint64_t)this->stack);
-    this->frame = task_frame_create(frame_stack, frame_stack_size, entry, &start_args);
+    this->frame = task_frame_create(this->stack, this->stack_size, entry, &start_args);
     if (this->frame == NULL) {
         failure = task_execute_error_invalid_image;
         goto fail;
@@ -77,9 +78,12 @@ void task_destroy(struct task *this) {
         heap_module_free(this->stack);
         this->stack = NULL;
     }
+    if (this->fpu_state) {
+        heap_module_free(this->fpu_state);
+        this->fpu_state = NULL;
+    }
     this->stack_size = 0;
     this->frame = NULL;
-    this->fpu_state = NULL;
     this->trusted_name = NULL;
 
     elf_image_destroy(&this->image);

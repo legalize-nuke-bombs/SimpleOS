@@ -29,6 +29,25 @@ assert(T.checkpanic("newuserdata 20000") == MEMERRMSG)
 T.totalmem(0)          -- restore high limit
 
 
+do  print("testing emergency collection when resizing weak table")
+  collectgarbage('stop')
+
+  local t = setmetatable(table.create(128), {__mode = 'v'})
+  t[1], t[2], t[128] = true, true, {}
+
+  -- Allow allocation of the new hash, but force the subsequent
+  -- replacement-array allocation to fail and trigger emergency GC.
+  local hashbytes = 2 * T.sizes().Node   -- size for the new hash
+  T.totalmem(T.totalmem() + hashbytes)
+  t[129] = true   -- rehash
+  T.totalmem(0)
+
+  assert(rawget(t, 128) == nil)    -- table at t[128] properly collected
+
+  collectgarbage('restart')
+  print('+')
+end
+
 
 -- {==================================================================
 -- Testing memory limits
@@ -287,22 +306,80 @@ collectgarbage()
 collectgarbage()
 global io, T, setmetatable, collectgarbage, print
 
-local Count = 0
 testamem("finalizers", function ()
   local X = false
   local obj = setmetatable({}, {__gc = function ()  X = true end})
   obj = nil
   T.resetCI()   -- remove extra CallInfos
   T.reallocstack(18)   -- remove extra stack slots
-  Count = Count + 1
-  io.stderr:write(Count, "\n")
-  T.trick(io)
   collectgarbage()
   return X
 end)
 
 -- }==================================================================
 
+global <const> assert, string, pcall
+
+do   -- memory error while formating error message
+  local fname = string.rep("a", 300)  -- long enough to need extra buffer
+  local hist = "ff"    -- history of failures
+  -- expected error message
+  local exp = string.format("^cannot open file '%s'", fname)
+  while true do
+    T.allocfailhist(hist)
+    local st, msg = pcall(io.input, fname)
+    -- all errors must be either a memory error...
+    if msg ~= "not enough memory" then
+      T.allocfailhist("")
+      -- ...or the expected error message
+      assert(string.find(msg, exp))
+      break
+    end
+    hist = "." .. hist   -- allow one more allocation before failure
+  end
+end
+
+
+do
+  -- Bug in 5.5.0: __name can be erased and then collected while
+  -- the error message is being built.
+
+  local a = {__name = string.rep("a", 300)}
+  local t1 = setmetatable({}, a)
+
+  -- when collected, it will erase __name from t1's metatable
+  local t = setmetatable({}, {__gc = function () a.__name = nil end})
+
+  local function foo(a, b) return a < b end
+
+  -- stop-the-world collection
+  local oldstm = collectgarbage("param", "stepmul", 0)
+  local oldmode = collectgarbage("incremental")
+
+  -- collect all garbage and finalize it
+  collectgarbage(); collectgarbage()
+
+  -- preallocate some stack frames
+  deep(10)
+
+  -- do not allocate anything after this point, until the point where
+  -- Lua builds the error message.
+
+  t = nil     -- allow it to be finalized
+
+  -- This call will force a GC cycle on the next check, and then force
+  -- an emergency collection when creating the error message, and that
+  -- collection will collect __name before it is included in the message
+  T.allocfailhist("gf.")
+
+  -- raise an error to create error message that includes collected __name.
+  local st, msg = pcall(foo, t1, 0)
+  assert(string.find(msg, string.rep('a', 200)))
+
+  -- restore original settings
+  collectgarbage("param", "stepmul", oldstm)
+  collectgarbage(oldmode)
+end
 
 print "Ok"
 

@@ -18,6 +18,13 @@ static bool clock_time_to_unix(const clock_time *time, time_t *output);
 static bool time_is_leap_year(uint64_t year);
 
 
+clock_t simpleos_elapsed_clock() {
+    uint64_t ns;
+    if (!state.api->clock_get_ns(&ns)) {
+        return (clock_t)-1;
+    }
+    return (clock_t)(ns / (1000000000ULL / CLOCKS_PER_SEC));
+}
 int clock_gettime(const clockid_t clock_id, struct timespec *time) {
     if (time == NULL) {
         errno = EFAULT;

@@ -158,11 +158,14 @@ end
 
 -- testing C library sizes
 do
-  local s = 0
-  for _ in pairs(math) do s = s + 1 end
-  check(math, 0, mp2(s))
+  local debug = require "debug"
+  local libs = {coroutine, debug, io, math, os, package, string, table, utf8}
+  for _, t in ipairs(libs) do
+    local n = 0
+    for _ in pairs(t) do n = n + 1 end   -- count number of entries
+    check(t, 0, mp2(n))
+  end
 end
-
 
 -- testing constructor sizes
 local sizes = {0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17,
@@ -732,6 +735,22 @@ do
   a = 0; for i=1.0, 0.99999, 1 do a=a+1 end; assert(a==0)
   a = 0; for i=99999, 1e5, -1.0 do a=a+1 end; assert(a==0)
   a = 0; for i=1.0, 0.99999, -1 do a=a+1 end; assert(a==1)
+end
+
+do  print("testing NaN in numeric for")
+  local NaN = 0/0
+
+  for i = 1, NaN, 1 do error("should not run the loop") end
+  for i = 1, NaN, -1 do error("should not run the loop") end
+  for i = 1.0, NaN do error("should not run the loop") end
+  for i = 1.0, NaN, -1 do error("should not run the loop") end
+  for i = NaN, 1 do error("should not run the loop") end
+  for i = NaN, 1, -1 do error("should not run the loop") end
+
+  -- NaN is not negative, so the loop must be ascending
+  -- (that's somewhat arbitrary)
+  for i = 2, 1, NaN do error("should not run the loop") end
+  local s = 0; for i = 1, 5, NaN do s = s + 1 end; assert(s == 1)
 end
 
 do   -- attempt to change the control variable
