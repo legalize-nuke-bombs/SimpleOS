@@ -39,13 +39,8 @@ int main(const int argc, char **argv) {
 
 
 static bool parse_tab(const char *text, uint64_t *output) {
-    if (text == NULL || *text == '\0') {
+    if (text == NULL) {
         return false;
-    }
-    for (const char *cursor = text; *cursor; cursor++) {
-        if (*cursor < '0' || *cursor > '9') {
-            return false;
-        }
     }
 
     errno = 0;
