@@ -78,7 +78,6 @@ static void clock_smart_module_on_create() {
         .get_time = clock_smart_get_time,
         .get_ns = clock_smart_get_ns,
     });
-    LOG(INFO, "Clock smart module initialized with TSC frequency=%llu Hz", (unsigned long long)clock_smart_module.tsc_frequency);
 }
 
 

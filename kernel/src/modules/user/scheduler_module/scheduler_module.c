@@ -105,9 +105,6 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
     };
     const enum elf_status status = elf_image_create(&image, data, size, MEMORY_PAGE_SIZE, allocator);
     if (status != elf_status_ok) {
-        if (status == elf_status_memory_error) {
-            LOG(WARN, "Schedule module failed to create elf_image for task %s status=%u", name ? name : "(null)", (uint32_t)status);
-        }
         if (status == elf_status_unsupported_image) {
             result.error = task_execute_error_unsupported_image;
         }

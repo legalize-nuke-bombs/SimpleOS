@@ -45,6 +45,7 @@ struct random_module {
     bool ready;
     bool rdseed_supported;
     bool rdrand_supported;
+    bool memory_noise_warning_emitted;
 
     uint64_t reseed_started_ns;
     uint64_t reseed_deadline_ns;
@@ -59,6 +60,7 @@ static void random_module_handle_timer(void *listener, void *context);
 
 static void random_module_on_create() {
     random_module.ready = false;
+    random_module.memory_noise_warning_emitted = false;
     random_module.reseed_started_ns = 0;
     random_module.reseed_deadline_ns = 0;
     random_module.rdseed_supported = cpu_supports_rdseed();
@@ -84,7 +86,6 @@ static void random_module_on_create() {
         random_module.reseed_interval_seconds = RESEED_INTERVAL_DEFAULT_SECONDS;
         LOG(WARN, "Random module invalid random_reseed_interval, fallback to %llu", (unsigned long long)random_module.reseed_interval_seconds);
     }
-    LOG(INFO, "Random module random_reseed_interval=%llu", (unsigned long long)random_module.reseed_interval_seconds);
 
     jitter_create(&random_module.jitter);
     random_module_reseed();
@@ -94,6 +95,7 @@ static void random_module_on_create() {
 }
 static void random_module_on_destroy() {
     random_module.ready = false;
+    random_module.memory_noise_warning_emitted = false;
     random_module.reseed_started_ns = 0;
     random_module.reseed_deadline_ns = 0;
     timer_module_unsubscribe(&random_module);
@@ -211,7 +213,10 @@ static bool random_module_rdrand64(uint64_t *output) {
 static bool random_module_memory_noise256(uint8_t *output) {
     void *ptr = heap_module_allocate(MEMORY_NOISE_SIZE);
     if (ptr == nullptr) {
-        LOG(WARN, "Random module failed to allocate memory for evaluating memory noise");
+        if (!random_module.memory_noise_warning_emitted) {
+            LOG(WARN, "Random module failed to allocate memory for evaluating memory noise");
+            random_module.memory_noise_warning_emitted = true;
+        }
         memset(output, 0, sizeof(uint256_t));
         return false;
     }

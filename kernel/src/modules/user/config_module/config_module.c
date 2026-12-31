@@ -109,26 +109,34 @@ static void config_module_on_destroy() {
 }
 
 
+typedef struct config_parse_stats {
+    uint64_t unsupported;
+    uint64_t duplicates;
+    uint64_t memory_failures;
+} config_parse_stats;
+
+
 static int32_t config_module_handle_entry(void *user, const char *section, const char *key, const char *value) {
+    config_parse_stats *const stats = user;
     if (section[0] != '\0') {
-        LOG(WARN, "Config module ignored setting %s from unsupported section %s", key, section);
+        stats->unsupported++;
         return 1;
     }
     if (settings_get_ptr(&config_module.settings, &key) != nullptr) {
-        LOG(WARN, "Config module ignored duplicate setting %s", key);
+        stats->duplicates++;
         return 1;
     }
 
     const char *k = strdup(key, heap_module_allocate);
     char *v = strdup(value, heap_module_allocate);
     if (k == nullptr || v == nullptr) {
-        LOG(WARN, "Config module failed to allocate memory for setting %s", key);
+        stats->memory_failures++;
         heap_module_free((void*)k);
         heap_module_free(v);
         return 1;
     }
     if (!settings_try_add(&config_module.settings, &k, v)) {
-        LOG(WARN, "Config module failed to add setting %s: out of memory", key);
+        stats->memory_failures++;
         heap_module_free((void*)k);
         heap_module_free(v);
     }
@@ -156,12 +164,14 @@ static void config_module_parse_config_file() {
         return;
     }
 
-    const int32_t err = ini_parse_buffer(buf, size, config_module_handle_entry, nullptr);
+    config_parse_stats stats = {0};
+    const int32_t err = ini_parse_buffer(buf, size, config_module_handle_entry, &stats);
     if (err) {
         LOG(WARN, "Config module failed to parse config.ini at line %d", err);
     }
-
-    LOG(INFO, "Config module knows %llu settings", (unsigned long long)settings_count(&config_module.settings));
+    if (stats.unsupported || stats.duplicates || stats.memory_failures) {
+        LOG(WARN, "Config module registered %llu settings; rejected entries: unsupported=%llu duplicates=%llu memory=%llu", (unsigned long long)settings_count(&config_module.settings), (unsigned long long)stats.unsupported, (unsigned long long)stats.duplicates, (unsigned long long)stats.memory_failures);
+    }
 
     file_close(f);
 }

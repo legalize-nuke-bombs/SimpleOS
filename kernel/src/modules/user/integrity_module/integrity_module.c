@@ -82,30 +82,39 @@ static bool integrity_module_try_parse_blake2b512(const char* string, uint512_t 
 
     return string[sizeof(*output) * 2] == '\0';
 }
+typedef struct integrity_parse_stats {
+    uint64_t unsupported;
+    uint64_t invalid;
+    uint64_t duplicates;
+    uint64_t memory_failures;
+} integrity_parse_stats;
+
+
 static int32_t integrity_module_handle_signature_entry(void* user, const char* section, const char* key, const char* value) {
+    integrity_parse_stats *const stats = user;
     if (section[0] != '\0') {
-        LOG(WARN, "Integrity module ignored hash %s from unsupported section %s", key, section);
+        stats->unsupported++;
         return 1;
     }
 
     uint512_t hash;
     if (!integrity_module_try_parse_blake2b512(key, &hash)) {
-        LOG(WARN, "Integrity module failed to parse hash: %s", key);
+        stats->invalid++;
         return 1;
     }
     if (signatures_get_ptr(&integrity_module.signatures, &hash) != nullptr) {
-        LOG(WARN, "Integrity module ignored duplicate hash %s", key);
+        stats->duplicates++;
         return 1;
     }
 
     char* desc = strdup(value, heap_module_allocate);
     if (desc == nullptr) {
-        LOG(WARN, "Integrity module failed to allocate memory for description");
+        stats->memory_failures++;
         return 1;
     }
 
     if (!signatures_try_add(&integrity_module.signatures, &hash, desc)) {
-        LOG(WARN, "Integrity module failed to add signature: out of memory");
+        stats->memory_failures++;
         heap_module_free(desc);
     }
 
@@ -133,9 +142,13 @@ static void integrity_module_parse_signatures() {
         return;
     }
 
-    const int32_t err = ini_parse_buffer(buf, f_size, integrity_module_handle_signature_entry, nullptr);
+    integrity_parse_stats stats = {0};
+    const int32_t err = ini_parse_buffer(buf, f_size, integrity_module_handle_signature_entry, &stats);
     if (err) {
         LOG(WARN, "Integrity module failed to parse signatures.ini at line %d", err);
+    }
+    if (stats.unsupported || stats.invalid || stats.duplicates || stats.memory_failures) {
+        LOG(WARN, "Integrity module rejected entries: unsupported=%llu invalid=%llu duplicates=%llu memory=%llu", (unsigned long long)stats.unsupported, (unsigned long long)stats.invalid, (unsigned long long)stats.duplicates, (unsigned long long)stats.memory_failures);
     }
 
     LOG(INFO, "Integrity module registered %llu signatures", (unsigned long long)signatures_count(&integrity_module.signatures));

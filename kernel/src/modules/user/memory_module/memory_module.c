@@ -176,7 +176,7 @@ static void memory_module_parse_memory_map() {
 
     uint64_t candidates_num = 0;
     uint64_t rejected_descriptors = 0;
-    uint64_t empty_descriptors = 0;
+    uint64_t failed_regions = 0;
     memory_module.total_all = 0;
     for (uint64_t i = 0; i < map->descriptors_num; i++) {
         const boot_memory_descriptor *descriptor = &map->descriptors[i];
@@ -193,18 +193,15 @@ static void memory_module_parse_memory_map() {
             continue;
         }
         if (descriptor->number_of_pages == 0) {
-            empty_descriptors++;
             continue;
         }
         if (descriptor->physical_start % MEMORY_PAGE_SIZE || descriptor->number_of_pages > UINT64_MAX / MEMORY_PAGE_SIZE) {
-            LOG(WARN, "Memory descriptor rejected: addr=%llu pages=%llu", (unsigned long long)descriptor->physical_start, (unsigned long long)descriptor->number_of_pages);
             rejected_descriptors++;
             continue;
         }
 
         const uint64_t size = descriptor->number_of_pages * MEMORY_PAGE_SIZE;
         if (descriptor->physical_start > UINT64_MAX - size) {
-            LOG(WARN, "Memory descriptor overflows address space: addr=%llu pages=%llu", (unsigned long long)descriptor->physical_start, (unsigned long long)descriptor->number_of_pages);
             rejected_descriptors++;
             continue;
         }
@@ -217,7 +214,6 @@ static void memory_module_parse_memory_map() {
         boot_memory_descriptor current = memory_module.candidates[i];
         if (current.physical_start == 0) {
             if (current.number_of_pages <= 1) {
-                empty_descriptors++;
                 continue;
             }
             current.physical_start = MEMORY_PAGE_SIZE;
@@ -242,10 +238,9 @@ static void memory_module_parse_memory_map() {
         const boot_memory_descriptor *descriptor = &memory_module.candidates[i];
         page_region *region = &memory_module.uregions[memory_module.uregions_num];
         if (!page_region_try_create(region, (void*)descriptor->physical_start, descriptor->number_of_pages)) {
-            LOG(WARN, "Page region creation failed: addr=%llu pages=%llu", (unsigned long long)descriptor->physical_start, (unsigned long long)descriptor->number_of_pages);
+            failed_regions++;
             continue;
         }
-        LOG(INFO, "Page region created: addr=%llu pages_num=%llu", (unsigned long long)descriptor->physical_start, (unsigned long long)descriptor->number_of_pages);
         memory_module.uregions_num++;
     }
     if (memory_module.uregions_num == 0) {
@@ -253,7 +248,9 @@ static void memory_module_parse_memory_map() {
     }
 
     qsort(memory_module.uregions, memory_module.uregions_num, sizeof(page_region), memory_module_uregions_comparator);
-    LOG(INFO, "Memory %llu descriptors, %llu candidates, %llu merged regions (%llu rejected, %llu empty)", (unsigned long long)map->descriptors_num, (unsigned long long)candidates_num, (unsigned long long)merged_num, (unsigned long long)rejected_descriptors, (unsigned long long)empty_descriptors);
+    if (rejected_descriptors || failed_regions) {
+        LOG(WARN, "Memory map rejected %llu descriptors and failed to create %llu regions", (unsigned long long)rejected_descriptors, (unsigned long long)failed_regions);
+    }
     LOG(INFO, "Memory %llu usable regions (biggest %llu pages, smallest %llu pages)", (unsigned long long)memory_module.uregions_num, (unsigned long long)(page_region_size(&memory_module.uregions[0]) / MEMORY_PAGE_SIZE), (unsigned long long)(page_region_size(&memory_module.uregions[memory_module.uregions_num - 1]) / MEMORY_PAGE_SIZE));
 }
 

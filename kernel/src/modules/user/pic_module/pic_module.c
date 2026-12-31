@@ -101,7 +101,6 @@ static void pic_module_on_create() {
             PANIC(pic_module_vtable.base.name, "Failed to set default PIT frequency");
         }
     }
-    LOG(INFO, "PIC module pit_frequency=%llu", (unsigned long long)frequency);
 
     pic_module_setup_callbacks();
     if (!pic_module_set_irq_enabled(PIC_IRQ_PIT, true) || !pic_module_set_irq_enabled(PIC_IRQ_KEYBOARD, true)) {
