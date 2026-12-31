@@ -27,6 +27,8 @@ struct task *scheduler_module_get_task(uint64_t pid);
 bool scheduler_module_push_input(uint64_t pid, const input_event *event);
 child_exit_result scheduler_module_take_any_child_exit(child_exit *exit);
 child_exit_result scheduler_module_take_specific_child_exit(uint64_t pid, child_exit *exit);
+void scheduler_module_tasks_count(uint64_t *active_count, uint64_t *lifetime_count);
+uint64_t scheduler_module_tasks_list(task_representation *representations, uint64_t len);
 
 void scheduler_module_set_api(const api *api);
 

@@ -60,5 +60,7 @@ A ported Lua interpreter. Located [here](userspace/applications/lua).
 A simple cat application. Located [here](userspace/applications/cat).
 ### Power
 A simple power management application. Located [here](userspace/applications/power).
+### Process manager
+An interactive process inspection application. Located [here](userspace/applications/process_manager).
 ### Doom
 Doom, ported with doomgeneric. Located [here](userspace/applications/doom).

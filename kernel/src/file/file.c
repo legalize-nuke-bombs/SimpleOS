@@ -1,6 +1,11 @@
 #include "file.h"
 #include "modules/user/heap_module/heap_module.h"
 #include <kernel/fs/file_error.h>
+#include <shared/cpu.h>
+
+
+static uint64_t opened_files_count;
+static uint64_t lifetime_files_count;
 
 
 file* file_create(const file_vtable *vtable, const file_access access, void *context) {
@@ -25,20 +30,37 @@ file* file_create(const file_vtable *vtable, const file_access access, void *con
         heap_module_free(this);
         return nullptr;
     }
+
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    opened_files_count++;
+    lifetime_files_count++;
+    cpu_interrupts_restore(interrupt_flags);
     return this;
 }
 bool file_close(file *this) {
     if (this == nullptr) {
         return false;
     }
+
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
     if (this->vtable->on_destroy) {
         this->vtable->on_destroy(this);
     }
     heap_module_free(this);
+    opened_files_count--;
+    cpu_interrupts_restore(interrupt_flags);
     return true;
 }
 file* file_clone(file *this) {
     return this != nullptr && this->vtable->clone ? this->vtable->clone(this) : nullptr;
+}
+void file_get_counts(uint64_t *opened_count, uint64_t *lifetime_count) {
+    if (opened_count) {
+        *opened_count = opened_files_count;
+    }
+    if (lifetime_count) {
+        *lifetime_count = lifetime_files_count;
+    }
 }
 
 

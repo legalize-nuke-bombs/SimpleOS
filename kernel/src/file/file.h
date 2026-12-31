@@ -31,6 +31,7 @@ typedef struct file {
 file* file_create(const file_vtable *vtable, file_access access, void *context);
 bool file_close(file *this);
 file* file_clone(file *this);
+void file_get_counts(uint64_t *opened_count, uint64_t *lifetime_count);
 
 int64_t file_size(file *this);
 int64_t file_read(file *this, uint64_t size, void *buffer);

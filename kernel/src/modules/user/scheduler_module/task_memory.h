@@ -8,6 +8,7 @@ TLIST_DEFINE(task_allocations, void*, heap_module_allocate, heap_module_free);
 
 typedef struct task_memory {
     task_allocations allocations;
+    uint64_t memory_used;
 } task_memory;
 
 void task_memory_create(task_memory *this);

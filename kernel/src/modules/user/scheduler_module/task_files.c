@@ -6,6 +6,7 @@
 
 void task_files_create(task_files *this) {
     task_file_list_create(&this->files);
+    this->files_count = 0;
 }
 void task_files_destroy(task_files *this) {
     for (uint64_t i = 0; i < task_file_list_count(&this->files); i++) {
@@ -15,6 +16,7 @@ void task_files_destroy(task_files *this) {
         }
     }
     task_file_list_destroy(&this->files);
+    this->files_count = 0;
 }
 
 
@@ -26,13 +28,14 @@ file* task_files_get_file(const task_files *this, const uint64_t fd) {
     return file == nullptr ? nullptr : *file;
 }
 bool task_files_install(task_files *this, const uint64_t fd, file *file) {
-    if (fd == FD_INVALID || file == nullptr || task_files_get_file(this, fd) != nullptr) {
+    if (fd == FD_INVALID || file == nullptr || this->files_count == UINT64_MAX || task_files_get_file(this, fd) != nullptr) {
         return false;
     }
     if (fd >= task_file_list_count(&this->files) && !task_file_list_resize(&this->files, fd + 1)) {
         return false;
     }
     task_file_list_set(&this->files, fd, file);
+    this->files_count++;
     return true;
 }
 uint64_t task_files_install_first_free(task_files *this, file *file) {
@@ -44,14 +47,7 @@ uint64_t task_files_install_first_free(task_files *this, file *file) {
     while (fd < task_file_list_count(&this->files) && *task_file_list_get(&this->files, fd) != nullptr) {
         fd++;
     }
-    if (fd == FD_INVALID) {
-        return FD_INVALID;
-    }
-    if (fd >= task_file_list_count(&this->files) && !task_file_list_resize(&this->files, fd + 1)) {
-        return FD_INVALID;
-    }
-    task_file_list_set(&this->files, fd, file);
-    return fd;
+    return task_files_install(this, fd, file) ? fd : FD_INVALID;
 }
 int64_t task_files_open(task_files *this, const char *path, const file_mode mode) {
     if (path == nullptr) {
@@ -99,7 +95,8 @@ file_error task_files_clone_stdio(task_files *this, const task_files *source, co
     return file_error_ok;
 }
 bool task_files_install_group(task_files *this, const uint64_t count, file *const *files, uint64_t *fds) {
-    if (this == nullptr || files == nullptr || fds == nullptr || count == 0 || count > UINT64_MAX - task_file_list_count(&this->files)) {
+    if (this == nullptr || files == nullptr || fds == nullptr || count == 0 ||
+        count > UINT64_MAX - task_file_list_count(&this->files) || count > UINT64_MAX - this->files_count) {
         return false;
     }
     for (uint64_t i = 0; i < count; i++) {
@@ -119,10 +116,12 @@ bool task_files_install_group(task_files *this, const uint64_t count, file *cons
         if (fd == FD_INVALID || (fd >= task_file_list_count(&this->files) && !task_file_list_resize(&this->files, fd + 1))) {
             for (uint64_t j = 0; j < i; j++) {
                 task_file_list_set(&this->files, fds[j], nullptr);
+                this->files_count--;
             }
             return false;
         }
         task_file_list_set(&this->files, fd, files[i]);
+        this->files_count++;
         fds[i] = fd;
     }
     return true;
@@ -133,6 +132,7 @@ bool task_files_close(task_files *this, const uint64_t fd) {
         return false;
     }
     task_file_list_set(&this->files, fd, nullptr);
+    this->files_count--;
     return true;
 }
 int64_t task_files_read(task_files *this, const uint64_t fd, const uint64_t size, void *buffer) {

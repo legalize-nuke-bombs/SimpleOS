@@ -45,7 +45,14 @@ void service_registry_destroy() {
 
 
 bool service_registry_reserve(const uint64_t pid, const char *name) {
-    if (pid == 0 || name == nullptr || name[0] == '\0' || service_owners_get_ptr(&registry.owners, &pid) != nullptr || service_names_get_ptr(&registry.names, &name) != nullptr) {
+    if (pid == 0 || name == nullptr || name[0] == '\0') {
+        return false;
+    }
+    uint64_t name_size = 0;
+    while (name_size < TASK_SERVICE_NAME_SIZE && name[name_size]) {
+        name_size++;
+    }
+    if (name_size == TASK_SERVICE_NAME_SIZE || service_owners_get_ptr(&registry.owners, &pid) != nullptr || service_names_get_ptr(&registry.names, &name) != nullptr) {
         return false;
     }
 
@@ -89,4 +96,23 @@ uint64_t service_registry_find(const char *name) {
     }
     const uint64_t *pid = service_names_get_ptr(&registry.names, &name);
     return pid == nullptr ? 0 : *pid;
+}
+void service_registry_copy_name(const uint64_t pid, char output[TASK_SERVICE_NAME_SIZE]) {
+    if (output == nullptr) {
+        return;
+    }
+    output[0] = '\0';
+
+    char **owner = pid ? service_owners_get_ptr(&registry.owners, &pid) : nullptr;
+    if (owner == nullptr) {
+        return;
+    }
+
+    const char *name = *owner;
+    for (uint64_t i = 0; i < TASK_SERVICE_NAME_SIZE; i++) {
+        output[i] = name[i];
+        if (name[i] == '\0') {
+            return;
+        }
+    }
 }

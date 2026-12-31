@@ -5,6 +5,7 @@
 #include <kernel/fs/file_mode.h>
 #include <kernel/task/task_execute_result.h>
 #include <kernel/task/child_exit.h>
+#include <kernel/task/task_representation.h>
 #include <kernel/clock/clock_time.h>
 #include "input/input_event.h"
 #include <kernel/fs/file_offer.h>
@@ -19,7 +20,9 @@ typedef struct api {
     task_execute_result (*execute)(const char *name, const void *image, uint64_t image_size, bool block_untrusted, const uint64_t *stdio, uint64_t user_args_num, const char **user_args) SIMPLEOS_KAPI_ABI;
     child_exit_result (*take_any_child_exit)(child_exit *exit) SIMPLEOS_KAPI_ABI;
     child_exit_result (*take_specific_child_exit)(uint64_t pid, child_exit *exit) SIMPLEOS_KAPI_ABI;
-    // TODO: Add a process manager API.
+    void (*tasks_count)(uint64_t *active_count, uint64_t *lifetime_count) SIMPLEOS_KAPI_ABI;
+    void (*files_count)(uint64_t *opened_count, uint64_t *lifetime_count) SIMPLEOS_KAPI_ABI;
+    uint64_t (*tasks_list)(task_representation *representations, uint64_t len) SIMPLEOS_KAPI_ABI;
 
     bool (*service_reserve)(const char *name) SIMPLEOS_KAPI_ABI;
     bool (*service_release)() SIMPLEOS_KAPI_ABI;

@@ -13,6 +13,7 @@ TLIST_DEFINE(task_file_list, file*, heap_module_allocate, heap_module_free);
 
 typedef struct task_files {
     task_file_list files;
+    uint64_t files_count;
 } task_files;
 
 

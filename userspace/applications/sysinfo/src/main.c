@@ -20,6 +20,13 @@ int main() {
     const float memory_available_mb = (float)memory_available_raw / 1024.f / 1024.f;
     const float memory_total_all_mb = (float)memory_total_all_raw / 1024.f / 1024.f;
 
+    uint64_t tasks_active_count;
+    uint64_t tasks_lifetime_count;
+    state.api->tasks_count(&tasks_active_count, &tasks_lifetime_count);
+    uint64_t files_opened_count;
+    uint64_t files_lifetime_count;
+    state.api->files_count(&files_opened_count, &files_lifetime_count);
+
     clock_time time;
     if (!state.api->clock_get_time(&time)) {
         return 1;
@@ -30,17 +37,18 @@ int main() {
            time.year, time.month, time.day,
            time.hour, time.minute, time.second, time.nanosecond);
     printf("Memory %.1fMiB / %.1fMiB (total %.1fMiB)\n", memory_used_mb, memory_available_mb, memory_total_all_mb);
+    printf("Active tasks: %llu. Lifetime count: %llu\n", (unsigned long long)tasks_active_count, (unsigned long long)tasks_lifetime_count);
+    printf("Opened files: %llu. Lifetime count: %llu\n", (unsigned long long)files_opened_count, (unsigned long long)files_lifetime_count);
 
-    printf("Interruptions calls count\n");
+    printf("Interrupts (nonzero)\n");
     uint64_t interruptions_calls_count[INTERRUPTION_CODES_NUM];
     if (!state.api->interruptions_count(interruptions_calls_count, INTERRUPTION_CODES_NUM)) {
         return 1;
     }
-    for (uint64_t i = 0; i + 8 <= sizeof(interruptions_calls_count) / sizeof(interruptions_calls_count[0]); i += 8) {
-        for (uint64_t j = 0; j < 8; j++) {
-            printf("%llu ", (unsigned long long)interruptions_calls_count[i + j]);
+    for (uint64_t i = 0; i < INTERRUPTION_CODES_NUM; i++) {
+        if (interruptions_calls_count[i]) {
+            printf("Interrupt %llu: %llu\n", (unsigned long long)i, (unsigned long long)interruptions_calls_count[i]);
         }
-        printf("\n");
     }
     return 0;
 }

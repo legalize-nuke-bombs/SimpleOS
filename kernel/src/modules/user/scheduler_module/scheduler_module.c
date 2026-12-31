@@ -124,7 +124,7 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
 
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *parent = parent_pid ? tasks_get_ptr(&scheduler_module.tasks, &parent_pid) : nullptr;
-    if (parent_pid && (parent == nullptr || task_state_is_finished(parent->state))) {
+    if (parent_pid && (parent == nullptr || parent->state == task_state_finished)) {
         result.error = task_execute_error_invalid_parent;
     }
     else if (scheduler_module.tasks_counter == UINT64_MAX) {
@@ -309,7 +309,7 @@ struct task *scheduler_module_get_task(const uint64_t pid) {
 }
 bool scheduler_module_push_input(const uint64_t pid, const input_event *event) {
     struct task *const task = scheduler_module_get_task(pid);
-    if (task == nullptr || task_state_is_finished(task->state) || event == nullptr) {
+    if (task == nullptr || task->state == task_state_finished || event == nullptr) {
         return false;
     }
     input_queue_push(&task->input, *event);
@@ -360,6 +360,29 @@ child_exit_result scheduler_module_take_specific_child_exit(const uint64_t pid, 
     *exit = (child_exit){.pid = pid, .exit_code = record->exit_code};
     child_records_remove(&parent->children, &pid);
     return child_exit_taken;
+}
+
+
+void scheduler_module_tasks_count(uint64_t *active_count, uint64_t *lifetime_count) {
+    if (active_count) {
+        *active_count = tasks_count(&scheduler_module.tasks);
+    }
+    if (lifetime_count) {
+        *lifetime_count = scheduler_module.tasks_counter;
+    }
+}
+uint64_t scheduler_module_tasks_list(task_representation *representations, const uint64_t len) {
+    if (representations == nullptr) {
+        return 0;
+    }
+
+    uint64_t count = 0;
+    tasks_iterator iterator = tasks_begin(&scheduler_module.tasks);
+    struct task *task;
+    while (count < len && tasks_next(&scheduler_module.tasks, &iterator, nullptr, &task)) {
+        representations[count++] = task_get_representation(task);
+    }
+    return count;
 }
 
 

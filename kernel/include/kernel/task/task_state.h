@@ -13,7 +13,3 @@ enum task_state {
     task_state_sleeping,
     task_state_finished,
 };
-
-static inline bool task_state_is_finished(const enum task_state state) {
-    return state == task_state_finished;
-}

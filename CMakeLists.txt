@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 4.0)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
     message(FATAL_ERROR "In-source builds are not supported; use the debug or release preset")
 endif()
-project(SimpleOS VERSION 0.6.1 LANGUAGES C)
+project(SimpleOS VERSION 0.6.2 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)

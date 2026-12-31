@@ -10,6 +10,7 @@
 #include <shared/cpu.h>
 #include <kernel/fs/file_error.h>
 #include <kernel/fs/file_descriptor.h>
+#include "file/file.h"
 #include "core/engine.h"
 #include "modules/core/clock_dumb_module/clock_dumb_module.h"
 #include "modules/core/interruption_handler_module/interruption_code.h"
@@ -85,6 +86,22 @@ static SIMPLEOS_KAPI_ABI child_exit_result scheduler_api_module_take_any_child_e
 static SIMPLEOS_KAPI_ABI child_exit_result scheduler_api_module_take_specific_child_exit(const uint64_t pid, child_exit *exit) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const child_exit_result result = scheduler_module_take_specific_child_exit(pid, exit);
+    cpu_interrupts_restore(interrupt_flags);
+    return result;
+}
+static SIMPLEOS_KAPI_ABI void scheduler_api_module_tasks_count(uint64_t *active_count, uint64_t *lifetime_count) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    scheduler_module_tasks_count(active_count, lifetime_count);
+    cpu_interrupts_restore(interrupt_flags);
+}
+static SIMPLEOS_KAPI_ABI void scheduler_api_module_files_count(uint64_t *opened_count, uint64_t *lifetime_count) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    file_get_counts(opened_count, lifetime_count);
+    cpu_interrupts_restore(interrupt_flags);
+}
+static SIMPLEOS_KAPI_ABI uint64_t scheduler_api_module_tasks_list(task_representation *representations, const uint64_t len) {
+    const uint64_t interrupt_flags = cpu_interrupts_disable();
+    const uint64_t result = scheduler_module_tasks_list(representations, len);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
@@ -340,7 +357,7 @@ static SIMPLEOS_KAPI_ABI bool scheduler_api_module_file_share(const uint64_t tar
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     const struct task *source = scheduler_module_get_task(scheduler_module_current_pid());
     const struct task *target = scheduler_module_get_task(target_pid);
-    const bool result = source != nullptr && target != nullptr && !task_state_is_finished(target->state) && file_offers_add(source->pid, target_pid, &source->files, count, fds);
+    const bool result = source != nullptr && target != nullptr && target->state != task_state_finished && file_offers_add(source->pid, target_pid, &source->files, count, fds);
     cpu_interrupts_restore(interrupt_flags);
     return result;
 }
@@ -454,6 +471,9 @@ const api scheduler_api = {
     .execute = scheduler_api_module_execute,
     .take_any_child_exit = scheduler_api_module_take_any_child_exit,
     .take_specific_child_exit = scheduler_api_module_take_specific_child_exit,
+    .tasks_count = scheduler_api_module_tasks_count,
+    .files_count = scheduler_api_module_files_count,
+    .tasks_list = scheduler_api_module_tasks_list,
     .service_reserve = scheduler_api_module_service_reserve,
     .service_release = scheduler_api_module_service_release,
     .service_find = scheduler_api_module_service_find,

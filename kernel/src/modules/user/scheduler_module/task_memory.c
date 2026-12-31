@@ -4,12 +4,14 @@
 
 void task_memory_create(task_memory *this) {
     task_allocations_create(&this->allocations);
+    this->memory_used = 0;
 }
 void task_memory_destroy(task_memory *this) {
     for (uint64_t i = 0; i < task_allocations_count(&this->allocations); i++) {
         memory_module_free_pages(*task_allocations_get(&this->allocations, i));
     }
     task_allocations_destroy(&this->allocations);
+    this->memory_used = 0;
 }
 
 
@@ -18,14 +20,25 @@ static void task_memory_remove_allocation(task_memory *this, uint64_t index);
 
 
 bool task_memory_register_allocation(task_memory *this, void *ptr) {
-    return task_allocations_add(&this->allocations, ptr);
+    if (task_memory_find_allocation(this, ptr) >= 0) {
+        return false;
+    }
+    const uint64_t size = memory_module_get_allocation_size(ptr);
+    if (size == 0 || size > UINT64_MAX - this->memory_used) {
+        return false;
+    }
+    if (!task_allocations_add(&this->allocations, ptr)) {
+        return false;
+    }
+    this->memory_used += size;
+    return true;
 }
 bool task_memory_free_pages(task_memory *this, void *ptr) {
     const uint64_t size = task_memory_get_allocation_size(this, ptr);
     return size && task_memory_free_pages_range(this, ptr, size);
 }
 bool task_memory_free_pages_range(task_memory *this, void *ptr, const uint64_t size) {
-    if (size == 0) {
+    if (size == 0 || size > this->memory_used) {
         return false;
     }
 
@@ -42,6 +55,7 @@ bool task_memory_free_pages_range(task_memory *this, void *ptr, const uint64_t s
     if (!memory_module_free_pages_range(ptr, size)) {
         return false;
     }
+    this->memory_used -= size;
 
     const uint64_t begin = (uint64_t)ptr;
     for (int64_t i = (int64_t)task_allocations_count(&this->allocations) - 1; i >= 0; i--) {
