@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include "input.h"
 #include "process.h"
+#include "repl.h"
 
 
 int main(const int argc, char **argv) {
@@ -23,14 +24,7 @@ int main(const int argc, char **argv) {
     lua_pushcfunction(state, process_lua_execute);
     lua_setglobal(state, "execute");
 
-    int status = luaL_loadfile(state, "A:/shell.lua");
-    if (status == LUA_OK) {
-        status = lua_pcall(state, 0, LUA_MULTRET, 0);
-    }
-    if (status != LUA_OK) {
-        const char *message = lua_tostring(state, -1);
-        fprintf(stderr, "%s\n", message != nullptr ? message : "shell script failed");
-    }
+    const bool result = repl_run(state);
     lua_close(state);
-    return status == LUA_OK ? 0 : 1;
+    return result ? 0 : 1;
 }
