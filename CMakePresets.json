@@ -25,6 +25,8 @@
       "toolchainFile": "${sourceDir}/cmake/toolchains/llvm-uefi.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG",
+        "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,--strip-all",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     }

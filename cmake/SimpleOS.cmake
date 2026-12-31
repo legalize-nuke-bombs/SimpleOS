@@ -8,7 +8,6 @@ function(simpleos_set_freestanding_options target)
         -Wall
         -Wextra
         -Wno-unused-parameter
-        $<$<CONFIG:Release>:-O2>
     )
     target_link_options(${target} PRIVATE -nostdlib)
 endfunction()
