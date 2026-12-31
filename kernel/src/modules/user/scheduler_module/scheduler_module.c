@@ -10,6 +10,7 @@
 #include "task_frame.h"
 #include "service_registry.h"
 #include "tab_registry.h"
+#include "file_offers.h"
 #include "modules/user/heap_module/heap_module.h"
 #include "modules/user/integrity_module/integrity_module.h"
 #include "modules/user/config_module/config_module.h"
@@ -57,6 +58,7 @@ static void scheduler_module_on_create() {
     scheduler_module.api = NULL;
     service_registry_create();
     tab_registry_create();
+    file_offers_create();
     tasks_create(&scheduler_module.tasks);
     if (config_module_get_bool("block_untrusted", false, &scheduler_module.block_untrusted) != setting_status_ok) {
         LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
@@ -75,6 +77,7 @@ static void scheduler_module_on_destroy() {
         task_destroy(task);
     }
     tasks_destroy(&scheduler_module.tasks);
+    file_offers_destroy();
     tab_registry_destroy();
     service_registry_destroy();
 }

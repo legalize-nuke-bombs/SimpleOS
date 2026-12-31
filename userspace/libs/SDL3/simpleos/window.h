@@ -2,11 +2,19 @@
 
 #include "SDL_internal.h"
 #include "video/SDL_sysvideo.h"
+#include <window_manager.h>
 
 
 struct SDL_WindowData {
-    uint64_t tab;
+    uint64_t commands_fd;
+    uint64_t responses_fd;
+    uint64_t framebuffer_fd;
     uint32_t *pixels;
+    bool accepted;
+    bool rejected;
+    bool disconnected;
+    bool frame_pending;
+    bool close_sent;
     bool visible;
 };
 

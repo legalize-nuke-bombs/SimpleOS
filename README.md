@@ -45,9 +45,9 @@ Located [here](userspace/libs/BearSSL).
 ### Initd
 A startup application that reads A:/initd.conf and launches one executable per line with the specified arguments. Located [here](userspace/applications/initd).
 ### Window manager
-Displays the wallpaper and handles focus in the specified virtual terminal. Located [here](userspace/applications/window_manager).
+Displays the wallpaper, routes input and presents SDL client framebuffers through pipe and shared-memory connections. Located [here](userspace/applications/window_manager).
 ### Vterminal
-Provides a simple terminal screen and line editing in the specified virtual terminal. It currently does not execute entered lines. Located [here](userspace/applications/vterminal).
+Provides a simple terminal screen and line editing, and launches programs with piped stdin, stdout and stderr. Located [here](userspace/applications/vterminal).
 ### Hello world
 Simple test application. Located [here](userspace/applications/hello_world).
 ### Sysinfo
@@ -59,4 +59,4 @@ Simple application for printing files. Located [here](userspace/applications/cat
 ### Power
 Simple application for powering off / rebooting the PC. Located [here](userspace/applications/power).
 ### Doom
-Doom, ported with doomgeneric and direct SDL rendering. It starts on tab 2 through `initd.conf`; save/load and sound are unsupported. Located [here](userspace/applications/doom).
+Doom, ported with doomgeneric and SDL rendering through the window manager. It starts on tab 2 through `initd.conf`; save/load and sound are unsupported. Located [here](userspace/applications/doom).

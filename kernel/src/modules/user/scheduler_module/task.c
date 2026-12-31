@@ -2,6 +2,7 @@
 #include "task_frame.h"
 #include "service_registry.h"
 #include "tab_registry.h"
+#include "file_offers.h"
 #include "modules/user/heap_module/heap_module.h"
 #include <kernel/api.h>
 #include <shared/cpu.h>
@@ -68,6 +69,7 @@ fail:
 void task_destroy(struct task *this) {
     tab_registry_release_all(this->pid);
     service_registry_release(this->pid);
+    file_offers_destroy_task(this->pid);
     task_files_destroy(&this->files);
     task_memory_destroy(&this->memory);
     child_records_destroy(&this->children);

@@ -7,6 +7,7 @@
 #include <kernel/task/child_exit.h>
 #include <kernel/clock/clock_time.h>
 #include "input/input_event.h"
+#include <kernel/fs/file_offer.h>
 
 #define SIMPLEOS_KAPI_ABI __attribute__((sysv_abi))
 
@@ -45,6 +46,14 @@ typedef struct api {
     int64_t (*file_size)(uint64_t fd) SIMPLEOS_KAPI_ABI;
     int64_t (*pipe_create)(uint64_t capacity, uint64_t record_size) SIMPLEOS_KAPI_ABI;
     int64_t (*pipe_open)(uint64_t fd, file_access access) SIMPLEOS_KAPI_ABI;
+    int64_t (*shm_create)(uint64_t size) SIMPLEOS_KAPI_ABI;
+    int64_t (*shm_open)(uint64_t fd, file_access access) SIMPLEOS_KAPI_ABI;
+    const void* (*file_direct_read)(uint64_t fd) SIMPLEOS_KAPI_ABI;
+    void* (*file_direct_write)(uint64_t fd) SIMPLEOS_KAPI_ABI;
+    bool (*file_share)(uint64_t target_pid, uint64_t count, const uint64_t *fds) SIMPLEOS_KAPI_ABI;
+    file_share_result (*file_share_next)(file_offer_inbox_entry *entry) SIMPLEOS_KAPI_ABI;
+    bool (*file_share_accept)(uint64_t source_pid, uint64_t offer_id, uint64_t count, uint64_t *fds) SIMPLEOS_KAPI_ABI;
+    bool (*file_share_reject)(uint64_t source_pid, uint64_t offer_id) SIMPLEOS_KAPI_ABI;
 
     void* (*memory_allocate_pages)(uint64_t pages_num) SIMPLEOS_KAPI_ABI;
     bool (*memory_free_pages)(void *ptr) SIMPLEOS_KAPI_ABI;

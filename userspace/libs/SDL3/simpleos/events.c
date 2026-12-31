@@ -1,5 +1,6 @@
 #include "video.h"
 #include <simple_runtime.h>
+#include <kernel/fs/file_error.h>
 
 
 static SDL_Window *SIMPLEOS_CurrentWindow(SDL_WindowID id);
@@ -126,60 +127,85 @@ static SDL_Scancode SIMPLEOS_MapKey(const enum pic_key_code code) {
 }
 
 
+static void SIMPLEOS_SendClose(SDL_Window *window, SDL_WindowData *data) {
+    if (!data->close_sent) {
+        data->close_sent = true;
+        SDL_SendWindowEvent(window, SDL_EVENT_WINDOW_CLOSE_REQUESTED, 0, 0);
+    }
+}
+static void SIMPLEOS_HandleMessage(SDL_Window *window, const wm_server_message *message) {
+    SDL_WindowData *data = window->internal;
+    switch (message->type) {
+        case wm_server_message_accepted:
+            data->accepted = true;
+            break;
+        case wm_server_message_rejected:
+            data->rejected = true;
+            break;
+        case wm_server_message_frame_done:
+            data->frame_pending = false;
+            break;
+        case wm_server_message_key: {
+            const SDL_Scancode scancode = SIMPLEOS_MapKey(message->key.code);
+            if (scancode != SDL_SCANCODE_UNKNOWN) {
+                SDL_SendKeyboardKey(0, SDL_DEFAULT_KEYBOARD_ID, (int)message->key.code, scancode, message->key.down);
+            }
+            if (message->key.down && message->key.key != '\0') {
+                const char text[] = {message->key.key, '\0'};
+                SDL_SendKeyboardText(text);
+            }
+            break;
+        }
+        case wm_server_message_visibility:
+            SIMPLEOS_ApplyVisibility(window->id, message->visibility.visible);
+            break;
+        case wm_server_message_input_reset:
+            SDL_ResetKeyboard();
+            SIMPLEOS_ApplyVisibility(window->id, message->visibility.visible);
+            break;
+        case wm_server_message_close:
+            data->accepted = false;
+            data->disconnected = true;
+            SIMPLEOS_SendClose(window, data);
+            break;
+        default:
+            break;
+    }
+}
+
 void SIMPLEOS_PumpEvents(SDL_VideoDevice *_this) {
     if (_this == NULL || _this->internal == NULL) {
         return;
     }
     const SDL_VideoData *video = _this->internal;
-    const SDL_Window *window = video->window;
+    SDL_Window *window = video->window;
     if (window == NULL || window->internal == NULL) {
         return;
     }
-    const SDL_WindowID window_id = window->id;
 
-    input_event event;
-    while (state.api->input_read(&event)) {
-        SDL_Window *current = SIMPLEOS_CurrentWindow(window_id);
-        if (current == NULL) {
+    SDL_WindowData *data = window->internal;
+    while (!data->disconnected) {
+        wm_server_message message;
+        const int64_t size = state.api->file_read(data->responses_fd, sizeof(message), &message);
+        if (size == file_error_would_block) {
             return;
         }
-
-        switch (event.type) {
-            case input_event_type_key: {
-                const SDL_Scancode scancode = SIMPLEOS_MapKey(event.key.code);
-                if (scancode != SDL_SCANCODE_UNKNOWN) {
-                    SDL_SendKeyboardKey(0, SDL_DEFAULT_KEYBOARD_ID, (int)event.key.code, scancode, event.key.down);
-                    current = SIMPLEOS_CurrentWindow(window_id);
-                    if (current == NULL) {
-                        return;
-                    }
-                }
-                if (event.key.down && event.key.key != '\0') {
-                    const char text[] = {event.key.key, '\0'};
-                    SDL_SendKeyboardText(text);
-                }
-                break;
-            }
-            case input_event_type_visibility:
-                SIMPLEOS_ApplyVisibility(window_id, event.visibility.visible);
-                break;
-            case input_event_type_overflow: {
-                const SDL_WindowData *data = current->internal;
-                const uint64_t tab = data->tab;
-                bool visible = false;
-                uint64_t current_tab = UINT64_MAX;
-                state.api->display_get_current_tab(&visible, &current_tab);
-                visible = visible && current_tab == tab;
-
-                SDL_ResetKeyboard();
-                if (SIMPLEOS_CurrentWindow(window_id) == NULL) {
-                    return;
-                }
-                SIMPLEOS_ApplyVisibility(window_id, visible);
-                break;
-            }
-            default:
-                break;
+        if (size == 0) {
+            data->accepted = false;
+            data->disconnected = true;
+            SIMPLEOS_SendClose(window, data);
+            return;
+        }
+        if (size != sizeof(message)) {
+            data->accepted = false;
+            data->disconnected = true;
+            SDL_SetError("Invalid response from SimpleOS window manager");
+            SIMPLEOS_SendClose(window, data);
+            return;
+        }
+        SIMPLEOS_HandleMessage(window, &message);
+        if (SIMPLEOS_CurrentWindow(window->id) == NULL) {
+            return;
         }
     }
 }

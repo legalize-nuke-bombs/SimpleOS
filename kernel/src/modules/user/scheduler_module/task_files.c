@@ -99,6 +99,35 @@ file_error task_files_clone_stdio(task_files *this, const task_files *source, co
     }
     return file_error_ok;
 }
+bool task_files_install_group(task_files *this, const uint64_t count, file *const *files, uint64_t *fds) {
+    if (this == NULL || files == NULL || fds == NULL || count == 0 || count > UINT64_MAX - task_file_list_count(&this->files)) {
+        return false;
+    }
+    for (uint64_t i = 0; i < count; i++) {
+        if (files[i] == NULL) {
+            return false;
+        }
+    }
+    if (!task_file_list_reserve(&this->files, task_file_list_count(&this->files) + count)) {
+        return false;
+    }
+
+    for (uint64_t i = 0; i < count; i++) {
+        uint64_t fd = FD_FIRST_FREE;
+        while (fd < task_file_list_count(&this->files) && *task_file_list_get(&this->files, fd) != NULL) {
+            fd++;
+        }
+        if (fd == FD_INVALID || (fd >= task_file_list_count(&this->files) && !task_file_list_resize(&this->files, fd + 1))) {
+            for (uint64_t j = 0; j < i; j++) {
+                task_file_list_set(&this->files, fds[j], NULL);
+            }
+            return false;
+        }
+        task_file_list_set(&this->files, fd, files[i]);
+        fds[i] = fd;
+    }
+    return true;
+}
 bool task_files_close(task_files *this, const uint64_t fd) {
     file *file = task_files_get_file(this, fd);
     if (file == NULL || !file_close(file)) {

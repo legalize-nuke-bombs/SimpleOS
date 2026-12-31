@@ -24,6 +24,7 @@ bool task_files_install(task_files *this, uint64_t fd, file *file);
 uint64_t task_files_install_first_free(task_files *this, file *file);
 int64_t task_files_open(task_files *this, const char *path, file_mode mode);
 file_error task_files_clone_stdio(task_files *this, const task_files *source, const uint64_t stdio[3]);
+bool task_files_install_group(task_files *this, uint64_t count, file *const *files, uint64_t *fds);
 bool task_files_close(task_files *this, uint64_t fd);
 int64_t task_files_read(task_files *this, uint64_t fd, uint64_t size, void *buffer);
 int64_t task_files_write(task_files *this, uint64_t fd, uint64_t size, const void *buffer);
