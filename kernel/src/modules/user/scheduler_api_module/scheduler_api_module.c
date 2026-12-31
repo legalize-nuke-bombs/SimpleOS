@@ -370,26 +370,30 @@ static SIMPLEOS_KAPI_ABI bool scheduler_api_module_file_share_reject(const uint6
 static SIMPLEOS_KAPI_ABI void* scheduler_api_module_memory_allocate_pages(const uint64_t pages_num) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
+    void *result = task == nullptr ? nullptr : task_memory_allocate_pages(&task->memory, pages_num);
     cpu_interrupts_restore(interrupt_flags);
-    return task == nullptr ? nullptr : task_memory_allocate_pages(&task->memory, pages_num);
+    return result;
 }
 static SIMPLEOS_KAPI_ABI bool scheduler_api_module_memory_free_pages(void *ptr) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
+    const bool result = task != nullptr && task_memory_free_pages(&task->memory, ptr);
     cpu_interrupts_restore(interrupt_flags);
-    return task != nullptr && task_memory_free_pages(&task->memory, ptr);
+    return result;
 }
 static SIMPLEOS_KAPI_ABI bool scheduler_api_module_memory_free_pages_range(void *ptr, const uint64_t size) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
+    const bool result = task != nullptr && task_memory_free_pages_range(&task->memory, ptr, size);
     cpu_interrupts_restore(interrupt_flags);
-    return task != nullptr && task_memory_free_pages_range(&task->memory, ptr, size);
+    return result;
 }
 static SIMPLEOS_KAPI_ABI uint64_t scheduler_api_module_memory_get_allocation_size(void *ptr) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
+    const uint64_t result = task == nullptr ? 0 : task_memory_get_allocation_size(&task->memory, ptr);
     cpu_interrupts_restore(interrupt_flags);
-    return task == nullptr ? 0 : task_memory_get_allocation_size(&task->memory, ptr);
+    return result;
 }
 static SIMPLEOS_KAPI_ABI void scheduler_api_module_memory_get_stats(uint64_t *used, uint64_t *total_available, uint64_t *total_all) {
     memory_module_get_stats(used, total_available, total_all);
