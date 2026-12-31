@@ -12,12 +12,12 @@ extern int show_endoom;
 static void application_on_exit();
 
 
-bool application_create(application *this, const char *program, const char *wad, const uint64_t tab) {
+bool application_create(application *this, const char *program, const char *wad) {
     if (this == NULL || active != NULL) {
         return false;
     }
     *this = (application){0};
-    if (!video_create(&this->video, tab)) {
+    if (!video_create(&this->video)) {
         return false;
     }
 

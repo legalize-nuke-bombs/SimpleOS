@@ -10,6 +10,6 @@ typedef struct application {
 } application;
 
 
-bool application_create(application *this, const char *program, const char *wad, uint64_t tab);
+bool application_create(application *this, const char *program, const char *wad);
 void application_destroy(application *this);
 void application_run(application *this);

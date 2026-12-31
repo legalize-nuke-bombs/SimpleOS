@@ -3,13 +3,12 @@
 #include "../../upstream/doomgeneric/doomgeneric.h"
 
 
-bool video_create(video *this, const uint64_t tab) {
+bool video_create(video *this) {
     *this = (video){0};
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         return false;
     }
 
-    state.display_tab = tab;
     this->window = SDL_CreateWindow("DOOM", (int)state.api->graphics_width(), (int)state.api->graphics_height(), SDL_WINDOW_FULLSCREEN);
     if (this->window == NULL) {
         return false;

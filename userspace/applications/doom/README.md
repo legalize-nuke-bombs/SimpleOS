@@ -6,7 +6,7 @@ To try it you will need a WAD file (game data). If you don't own the game, share
 
 # SimpleOS port
 
-The port lives in `src/main.c` and the `application`, `video`, `input` and `time` subdirectories. The bundled upstream sources live in `upstream/doomgeneric` and build as a separate static library. The port uses direct SDL rendering, a 320×200 XRGB8888 buffer and native keyboard input. The default `initd.conf` entry is `A:/doom.elf A:/doom1.wad 2`; use Ctrl+Alt+F3 to select tab 2. F10 followed by Y quits normally.
+The port lives in `src/main.c` and the `application`, `video`, `input` and `time` subdirectories. The bundled upstream sources live in `upstream/doomgeneric` and build as a separate static library. The port uses SDL rendering through the window manager, a 320×200 XRGB8888 buffer and native keyboard input. Run it from a virtual terminal with `A:/doom.elf A:/doom1.wad`. F10 followed by Y quits normally.
 
 Only the supplied WAD is supported. Save/load and configuration persistence are disabled because `A:` is read-only. Sound, mouse and ENDOOM are disabled. The `SIMPLEOS` guards in `upstream/doomgeneric/m_menu.c` contain the local storage patch.
 

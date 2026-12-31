@@ -21,7 +21,7 @@ Use `debug` for the Debug configuration. The clean image appears in `cmake-build
 # Loader
 ## Features
 * Simple initramfs builder
-* Recovery console (simple file operations, text editor, etc.)
+* Recovery console
 # Kernel
 ## Features
 * Keyboard support (PS/2)
@@ -29,10 +29,10 @@ Use `debug` for the Debug configuration. The clean image appears in `cmake-build
 * Disk module (VFS)
 * Protected virtual terminals
 * Multitasking
-* Secure random module (memory noise, jitter, rdrand, rdseed, fast key erasure, periodic reseed, etc.)
+* Secure random module
 * Integrity module
 * Config support
-* Clock module (UEFI-calibrated TSC)
+* Clock module
 # Userspace
 ## Libc
 ### Libc
@@ -43,20 +43,20 @@ Located [here](userspace/libs/SDL3).
 Located [here](userspace/libs/BearSSL).
 ## Applications
 ### Initd
-A startup application that reads A:/initd.conf and launches one executable per line with the specified arguments. Located [here](userspace/applications/initd).
+A simple startup application. Located [here](userspace/applications/initd).
 ### Window manager
-Displays the wallpaper, routes input and presents SDL client framebuffers through pipe and shared-memory connections. Located [here](userspace/applications/window_manager).
+A simple window manager. Located [here](userspace/applications/window_manager).
 ### Vterminal
-Provides a simple terminal screen and line editing, and launches programs with piped stdin, stdout and stderr. Located [here](userspace/applications/vterminal).
+A simple virtual terminal. Located [here](userspace/applications/vterminal).
 ### Hello world
 Simple test application. Located [here](userspace/applications/hello_world).
 ### Sysinfo
-Simple cli application for getting system info. Located [here](userspace/applications/sysinfo).
+Simple system information application. Located [here](userspace/applications/sysinfo).
 ### Lua
-A ported batch-only lua interpreter with explicit `A:/` scripts and flat `A:/?.lua` modules. Located [here](userspace/applications/lua).
+A ported Lua interpreter. Located [here](userspace/applications/lua).
 ### Cat
-Simple application for printing files. Located [here](userspace/applications/cat).
+A simple cat application. Located [here](userspace/applications/cat).
 ### Power
-Simple application for powering off / rebooting the PC. Located [here](userspace/applications/power).
+A simple power management application. Located [here](userspace/applications/power).
 ### Doom
-Doom, ported with doomgeneric and SDL rendering through the window manager. It starts on tab 2 through `initd.conf`; save/load and sound are unsupported. Located [here](userspace/applications/doom).
+Doom, ported with doomgeneric. Located [here](userspace/applications/doom).

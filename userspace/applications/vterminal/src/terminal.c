@@ -109,7 +109,7 @@ static bool terminal_handle_process(terminal *this, bool *progress) {
         return true;
     }
     char message[64];
-    snprintf(message, sizeof(message), "[process %" PRIu64 " exited with code %" PRId64 "]\n", exit.pid, exit.exit_code);
+    snprintf(message, sizeof(message), "\nProcess finished with exit code %" PRId64 "\n", exit.exit_code);
     if (!printer_print(&this->printer, message) || !console_prompt(&this->console)) {
         return false;
     }

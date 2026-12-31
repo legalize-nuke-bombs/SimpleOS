@@ -1,7 +1,6 @@
 #pragma once
 
 #include <SDL3/SDL.h>
-#include <shared/types.h>
 
 
 typedef struct video {
@@ -10,7 +9,7 @@ typedef struct video {
 } video;
 
 
-bool video_create(video *this, uint64_t tab);
+bool video_create(video *this);
 void video_destroy(video *this);
 bool video_create_doom_surface(video *this);
 bool video_draw(video *this);
