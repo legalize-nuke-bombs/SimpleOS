@@ -1,4 +1,4 @@
-#include "executioner.h"
+#include "process.h"
 #include <kernel/fs/file_error.h>
 #include <kernel/fs/file_descriptor.h>
 #include <stdio.h>
@@ -6,78 +6,65 @@
 #include <string.h>
 
 
-#define EXECUTIONER_MAX_ARGS 64
-#define EXECUTIONER_PIPE_CAPACITY (64 * 1024)
-#define EXECUTIONER_OUTPUT_BATCH 16
-#define EXECUTIONER_COLOR_STDOUT 0xFFFFFFFF
-#define EXECUTIONER_COLOR_STDERR 0xFFFF5555
+#define PROCESS_INPUT_CAPACITY 1024
+#define PROCESS_PIPE_CAPACITY (64 * 1024)
+#define PROCESS_OUTPUT_BATCH 16
+#define PROCESS_COLOR_STDOUT 0xFFFFFFFF
+#define PROCESS_COLOR_STDERR 0xFFFF5555
 
 
-static int executioner_parse_args(char *command, char **argv, int max_args);
-static bool executioner_read_file(const char *path, char **out_data, uint64_t *out_size);
-static bool executioner_create_channel(uint64_t *writer, uint64_t *reader);
-static bool executioner_pump_input(executioner *this, bool *progress);
-static bool executioner_pump_output(executioner *this, uint64_t *fd, uint32_t color, bool *progress);
-static void executioner_print_execute_error(executioner *this, task_execute_error error);
+struct process {
+    printer *printer;
+    uint64_t pid;
+    child_exit exit;
+    bool exit_taken;
+
+    uint64_t stdin_fd;
+    uint64_t stdout_fd;
+    uint64_t stderr_fd;
+
+    char input[PROCESS_INPUT_CAPACITY];
+    uint64_t input_size;
+    uint64_t input_offset;
+};
 
 
-void executioner_create(executioner *this, printer *printer) {
-    *this = (executioner){
-        .printer = printer,
-        .stdin_fd = FD_INVALID,
-        .stdout_fd = FD_INVALID,
-        .stderr_fd = FD_INVALID,
-    };
+static bool process_active(const process *this);
+static void process_finish(process *this);
+static bool process_read_file(const char *path, char **out_data, uint64_t *out_size);
+static bool process_create_channel(uint64_t *writer, uint64_t *reader);
+static bool process_pump_input(process *this, bool *progress);
+static bool process_pump_output(process *this, uint64_t *fd, uint32_t color, bool *progress);
+static void process_print_execute_error(const process *this, task_execute_error error);
+
+
+process *process_create(printer *printer) {
+    process *this = calloc(1, sizeof(process));
+    if (this != nullptr) {
+        this->printer = printer;
+        this->stdin_fd = FD_INVALID;
+        this->stdout_fd = FD_INVALID;
+        this->stderr_fd = FD_INVALID;
+    }
+    return this;
 }
-void executioner_destroy(executioner *this) {
-    executioner_finish(this);
-}
-void executioner_finish(executioner *this) {
-    if (this->stdin_fd != FD_INVALID) {
-        state.api->file_close(this->stdin_fd);
+void process_destroy(process *this) {
+    if (this == nullptr) {
+        return;
     }
-    if (this->stdout_fd != FD_INVALID) {
-        state.api->file_close(this->stdout_fd);
-    }
-    if (this->stderr_fd != FD_INVALID) {
-        state.api->file_close(this->stderr_fd);
-    }
-    printer *printer = this->printer;
-    executioner_create(this, printer);
+    process_finish(this);
+    free(this);
 }
 
 
-bool executioner_active(const executioner *this) {
-    return this->pid || this->stdin_fd != FD_INVALID || this->stdout_fd != FD_INVALID || this->stderr_fd != FD_INVALID || this->input_size;
-}
-bool executioner_start(executioner *this, const char *command) {
-    if (executioner_active(this) || command == nullptr) {
-        return false;
-    }
-
-    char *copy = strdup(command);
-    if (copy == nullptr) {
-        printer_println(this->printer, "out of memory");
-        printer_flush(this->printer);
-        return false;
-    }
-    char *argv[EXECUTIONER_MAX_ARGS];
-    const int argc = executioner_parse_args(copy, argv, EXECUTIONER_MAX_ARGS);
-    if (argc == 0) {
-        free(copy);
-        return true;
-    }
-    if (argc < 0) {
-        free(copy);
-        printer_println(this->printer, "too many arguments");
-        printer_flush(this->printer);
+bool process_start(process *this, const char *path) {
+    if (process_active(this) || path == nullptr) {
         return false;
     }
 
     char *data;
     uint64_t data_size;
-    if (!executioner_read_file(argv[0], &data, &data_size)) {
-        free(copy);
+    if (!process_read_file(path, &data, &data_size)) {
         printer_println(this->printer, "failed to read executable");
         printer_flush(this->printer);
         return false;
@@ -90,17 +77,17 @@ bool executioner_start(executioner *this, const char *command) {
     uint64_t error_writer = FD_INVALID;
     uint64_t error_reader = FD_INVALID;
     bool result = false;
-    if (!executioner_create_channel(&input_writer, &input_reader) ||
-        !executioner_create_channel(&output_writer, &output_reader) ||
-        !executioner_create_channel(&error_writer, &error_reader)) {
+    if (!process_create_channel(&input_writer, &input_reader) ||
+        !process_create_channel(&output_writer, &output_reader) ||
+        !process_create_channel(&error_writer, &error_reader)) {
         printer_println(this->printer, "failed to create process pipes");
         goto done;
     }
 
     const uint64_t stdio[3] = {input_reader, output_writer, error_writer};
-    const task_execute_result executed = state.api->execute(argv[0], data, data_size, false, stdio, (uint64_t)(argc - 1), (const char **)(argv + 1));
+    const task_execute_result executed = state.api->execute(path, data, data_size, false, stdio, 0, nullptr);
     if (!executed.ok) {
-        executioner_print_execute_error(this, executed.error);
+        process_print_execute_error(this, executed.error);
         goto done;
     }
 
@@ -116,7 +103,6 @@ bool executioner_start(executioner *this, const char *command) {
 
 done:
     free(data);
-    free(copy);
     if (input_reader != FD_INVALID) state.api->file_close(input_reader);
     if (output_writer != FD_INVALID) state.api->file_close(output_writer);
     if (error_writer != FD_INVALID) state.api->file_close(error_writer);
@@ -128,11 +114,10 @@ done:
     }
     return result;
 }
-
-bool executioner_can_accept_input(const executioner *this) {
+bool process_can_accept_input(const process *this) {
     return this->stdin_fd == FD_INVALID || this->input_size == 0;
 }
-bool executioner_queue_input(executioner *this, const char *line) {
+bool process_queue_input(process *this, const char *line) {
     if (this->stdin_fd == FD_INVALID) {
         return true;
     }
@@ -141,7 +126,7 @@ bool executioner_queue_input(executioner *this, const char *line) {
     }
 
     const uint64_t size = strlen(line);
-    if (size >= EXECUTIONER_INPUT_CAPACITY) {
+    if (size >= PROCESS_INPUT_CAPACITY) {
         return false;
     }
     memcpy(this->input, line, size);
@@ -150,12 +135,12 @@ bool executioner_queue_input(executioner *this, const char *line) {
     this->input_offset = 0;
     return true;
 }
-bool executioner_pump(executioner *this, bool *progress) {
-    return executioner_pump_input(this, progress) &&
-        executioner_pump_output(this, &this->stdout_fd, EXECUTIONER_COLOR_STDOUT, progress) &&
-        executioner_pump_output(this, &this->stderr_fd, EXECUTIONER_COLOR_STDERR, progress);
+bool process_pump(process *this, bool *progress) {
+    return process_pump_input(this, progress) &&
+        process_pump_output(this, &this->stdout_fd, PROCESS_COLOR_STDOUT, progress) &&
+        process_pump_output(this, &this->stderr_fd, PROCESS_COLOR_STDERR, progress);
 }
-bool executioner_finished(executioner *this, child_exit *exit) {
+bool process_finished(process *this, child_exit *exit) {
     if (!this->exit_taken) {
         if (this->pid == 0 || state.api->take_specific_child_exit(this->pid, &this->exit) != child_exit_taken) {
             return false;
@@ -178,21 +163,28 @@ bool executioner_finished(executioner *this, child_exit *exit) {
 }
 
 
-static int executioner_parse_args(char *command, char **argv, const int max_args) {
-    int argc = 0;
-    char *save = nullptr;
-    char *token = strtok_r(command, " \t\r", &save);
-    while (token != nullptr && argc < max_args - 1) {
-        argv[argc++] = token;
-        token = strtok_r(nullptr, " \t\r", &save);
-    }
-    if (token != nullptr) {
-        return -1;
-    }
-    argv[argc] = nullptr;
-    return argc;
+static bool process_active(const process *this) {
+    return this->pid || this->stdin_fd != FD_INVALID || this->stdout_fd != FD_INVALID || this->stderr_fd != FD_INVALID || this->input_size;
 }
-static bool executioner_read_file(const char *path, char **out_data, uint64_t *out_size) {
+static void process_finish(process *this) {
+    if (this->stdin_fd != FD_INVALID) {
+        state.api->file_close(this->stdin_fd);
+    }
+    if (this->stdout_fd != FD_INVALID) {
+        state.api->file_close(this->stdout_fd);
+    }
+    if (this->stderr_fd != FD_INVALID) {
+        state.api->file_close(this->stderr_fd);
+    }
+    this->pid = 0;
+    this->exit_taken = false;
+    this->stdin_fd = FD_INVALID;
+    this->stdout_fd = FD_INVALID;
+    this->stderr_fd = FD_INVALID;
+    this->input_size = 0;
+    this->input_offset = 0;
+}
+static bool process_read_file(const char *path, char **out_data, uint64_t *out_size) {
     if (path == nullptr || out_data == nullptr || out_size == nullptr) {
         return false;
     }
@@ -228,8 +220,8 @@ static bool executioner_read_file(const char *path, char **out_data, uint64_t *o
     *out_size = size;
     return true;
 }
-static bool executioner_create_channel(uint64_t *writer, uint64_t *reader) {
-    const int64_t created = state.api->pipe_create(EXECUTIONER_PIPE_CAPACITY, 0);
+static bool process_create_channel(uint64_t *writer, uint64_t *reader) {
+    const int64_t created = state.api->pipe_create(PROCESS_PIPE_CAPACITY, 0);
     if (created < 0) {
         return false;
     }
@@ -242,7 +234,7 @@ static bool executioner_create_channel(uint64_t *writer, uint64_t *reader) {
     *reader = (uint64_t)opened;
     return true;
 }
-static bool executioner_pump_input(executioner *this, bool *progress) {
+static bool process_pump_input(process *this, bool *progress) {
     if (this->stdin_fd == FD_INVALID || this->input_size == this->input_offset) {
         return true;
     }
@@ -273,13 +265,13 @@ static bool executioner_pump_input(executioner *this, bool *progress) {
     }
     return true;
 }
-static bool executioner_pump_output(executioner *this, uint64_t *fd, const uint32_t color, bool *progress) {
+static bool process_pump_output(process *this, uint64_t *fd, const uint32_t color, bool *progress) {
     if (*fd == FD_INVALID) {
         return true;
     }
 
     char buffer[256];
-    for (uint64_t i = 0; i < EXECUTIONER_OUTPUT_BATCH; i++) {
+    for (uint64_t i = 0; i < PROCESS_OUTPUT_BATCH; i++) {
         const int64_t read = state.api->file_read(*fd, sizeof(buffer), buffer);
         if (read == file_error_would_block) {
             return true;
@@ -297,7 +289,7 @@ static bool executioner_pump_output(executioner *this, uint64_t *fd, const uint3
     }
     return true;
 }
-static void executioner_print_execute_error(executioner *this, const task_execute_error error) {
+static void process_print_execute_error(const process *this, const task_execute_error error) {
     const char *message = "failed to execute program";
     switch (error) {
         case task_execute_error_untrusted:

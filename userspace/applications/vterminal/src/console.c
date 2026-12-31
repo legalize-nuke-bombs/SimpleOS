@@ -2,20 +2,35 @@
 #include <simple_runtime.h>
 #include <inttypes.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 
-static bool console_welcome(console *this, uint64_t tab);
+struct console {
+    printer *printer;
+    char line[CONSOLE_LINE_MAX_LEN + 1];
+    uint64_t line_len;
+};
 
 
-bool console_create(console *this, printer *printer, const uint64_t tab) {
+static bool console_welcome(const console *this, uint64_t tab);
+
+
+console *console_create(printer *printer, const uint64_t tab) {
+    console *this = calloc(1, sizeof(console));
+    if (this == nullptr) {
+        return nullptr;
+    }
     this->printer = printer;
-    this->line_len = 0;
-    this->line[0] = '\0';
-    return console_welcome(this, tab) && console_prompt(this) && printer_flush(this->printer);
+    if (!console_welcome(this, tab) || !printer_flush(this->printer)) {
+        console_destroy(this);
+        return nullptr;
+    }
+    return this;
 }
 void console_destroy(console *this) {
-
+    free(this);
 }
+
 
 bool console_notify_key_pressed(console *this, const char c, const char **line) {
     *line = nullptr;
@@ -41,12 +56,9 @@ bool console_notify_key_pressed(console *this, const char c, const char **line) 
     this->line[this->line_len] = '\0';
     return true;
 }
-bool console_prompt(console *this) {
-    return printer_put_char(this->printer, '>');
-}
 
 
-static bool console_welcome(console *this, const uint64_t tab) {
+static bool console_welcome(const console *this, const uint64_t tab) {
     const char *os_name;
     const char *os_version;
     state.api->os_name(&os_name, &os_version);

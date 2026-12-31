@@ -1,0 +1,2 @@
+simpleos_add_application(shell)
+target_link_libraries(shell PRIVATE simpleos_lua)

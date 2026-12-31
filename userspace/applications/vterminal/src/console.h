@@ -4,16 +4,10 @@
 #include "printer.h"
 
 #define CONSOLE_LINE_MAX_LEN 1023
-#define EXECUTIONER_INPUT_CAPACITY (CONSOLE_LINE_MAX_LEN + 1)
 
-typedef struct {
-    printer *printer;
-    char line[CONSOLE_LINE_MAX_LEN + 1];
-    uint64_t line_len;
-} console;
+typedef struct console console;
 
-bool console_create(console *this, printer *printer, uint64_t tab);
+console *console_create(printer *printer, uint64_t tab);
 void console_destroy(console *this);
 
 bool console_notify_key_pressed(console *this, char c, const char **line);
-bool console_prompt(console *this);

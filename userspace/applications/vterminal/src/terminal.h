@@ -5,7 +5,7 @@
 
 typedef struct terminal terminal;
 
-terminal *terminal_create(uint64_t tab);
+terminal *terminal_create(uint64_t tab, const char *shell_path);
 void terminal_destroy(terminal *this);
 
 bool terminal_run(terminal *this);

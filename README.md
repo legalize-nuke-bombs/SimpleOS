@@ -48,6 +48,8 @@ A simple startup application. Located [here](userspace/applications/initd).
 A simple window manager. Located [here](userspace/applications/window_manager).
 ### Vterminal
 A simple virtual terminal. Located [here](userspace/applications/vterminal).
+### Shell
+A simple command shell. Located [here](userspace/applications/shell).
 ### Hello world
 Simple test application. Located [here](userspace/applications/hello_world).
 ### Sysinfo

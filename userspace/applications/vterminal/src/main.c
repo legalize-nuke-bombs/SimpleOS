@@ -10,8 +10,8 @@ static bool parse_tab(const char *text, uint64_t *output);
 
 
 int main(const int argc, char **argv) {
-    if (argc != 2) {
-        fprintf(stderr, "usage: %s <tab>\n", argv[0]);
+    if (argc != 3) {
+        fprintf(stderr, "usage: %s <tab> <shell_path>\n", argv[0]);
         return 1;
     }
 
@@ -25,7 +25,7 @@ int main(const int argc, char **argv) {
         return 1;
     }
 
-    terminal *term = terminal_create(tab);
+    terminal *term = terminal_create(tab, argv[2]);
     if (term == nullptr) {
         state.api->display_release_tab(tab);
         return 1;
