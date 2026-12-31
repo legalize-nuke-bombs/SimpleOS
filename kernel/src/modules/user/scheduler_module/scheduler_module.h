@@ -22,13 +22,12 @@ static bool tasks_equals_fn(const uint64_t *a, const uint64_t *b) {
 }
 TDICT_DEFINE(tasks, uint64_t, struct task, tasks_hash_fn, tasks_equals_fn, heap_module_allocate, heap_module_free);
 
-struct task *scheduler_module_current_task();
+uint64_t scheduler_module_current_pid();
 struct task *scheduler_module_get_task(uint64_t pid);
 bool scheduler_module_push_input(uint64_t pid, const input_event *event);
 child_exit_result scheduler_module_take_any_child_exit(child_exit *exit);
 child_exit_result scheduler_module_take_specific_child_exit(uint64_t pid, child_exit *exit);
 
 void scheduler_module_set_api(const api *api);
-bool scheduler_module_sleep(uint64_t ns);
 
 task_execute_result scheduler_module_register_task(uint64_t parent_pid, const char *name, const void *data, uint64_t size, bool block_untrusted, const uint64_t *stdio, uint64_t user_args_num, const char **user_args);

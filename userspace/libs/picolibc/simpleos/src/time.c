@@ -66,6 +66,22 @@ int clock_getres(const clockid_t clock_id, struct timespec *resolution) {
     }
     return 0;
 }
+void sleep_ns(const uint64_t ns) {
+    uint64_t start;
+    if (!state.api->clock_get_ns(&start)) {
+        return;
+    }
+
+    while (true) {
+        uint64_t now;
+        if (!state.api->clock_get_ns(&now)) {
+            return;
+        }
+        if (now - start >= ns) {
+            return;
+        }
+    }
+}
 int nanosleep(const struct timespec *duration, struct timespec *remaining) {
     if (duration == nullptr) {
         errno = EFAULT;
@@ -80,10 +96,7 @@ int nanosleep(const struct timespec *duration, struct timespec *remaining) {
         return -1;
     }
     const uint64_t ns = (uint64_t)duration->tv_sec * 1000000000ULL + (uint64_t)duration->tv_nsec;
-    if (!state.api->sleep_ns(ns)) {
-        errno = EIO;
-        return -1;
-    }
+    sleep_ns(ns);
     return 0;
 }
 int timespec_get(struct timespec *time, const int base) {

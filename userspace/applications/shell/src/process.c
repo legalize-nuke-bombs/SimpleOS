@@ -97,10 +97,7 @@ static bool process_execute(const char *path, const uint64_t user_args_num, cons
             printf("failed to wait for process\n");
             return false;
         }
-        if (!state.api->sleep_ns(1000000ULL)) {
-            printf("failed to wait for process\n");
-            return false;
-        }
+        sleep_ns(1000000ULL);
     }
 }
 static void process_print_execute_error(const task_execute_error error) {

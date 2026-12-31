@@ -67,5 +67,4 @@ typedef struct api {
 
     bool (*clock_get_time)(clock_time *time) SIMPLEOS_KAPI_ABI;
     bool (*clock_get_ns)(uint64_t *ns) SIMPLEOS_KAPI_ABI;
-    bool (*sleep_ns)(uint64_t ns) SIMPLEOS_KAPI_ABI;
 } api;

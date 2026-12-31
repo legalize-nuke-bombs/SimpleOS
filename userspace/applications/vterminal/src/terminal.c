@@ -84,8 +84,8 @@ bool terminal_run(terminal *this) {
         if (progress && !printer_flush(this->printer)) {
             return false;
         }
-        if (!progress && !state.api->sleep_ns(1000000ULL)) {
-            return false;
+        if (!progress) {
+            sleep_ns(1000000ULL);
         }
     }
 }

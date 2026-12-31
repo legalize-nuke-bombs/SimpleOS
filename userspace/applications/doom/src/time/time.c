@@ -5,9 +5,7 @@
 
 
 void DG_SleepMs(const uint32_t ms) {
-    if (!state.api->sleep_ns(1000000ULL * ms)) {
-        I_Error("SimpleOS scheduler sleep failed");
-    }
+    sleep_ns(1000000ULL * ms);
 }
 uint32_t DG_GetTicksMs() {
     return (uint32_t)(SDL_GetTicksNS() / 1000000ULL);

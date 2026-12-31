@@ -8,3 +8,5 @@ struct state {
 };
 
 extern struct state state;
+
+void sleep_ns(uint64_t ns);

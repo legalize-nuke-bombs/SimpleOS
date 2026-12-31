@@ -55,9 +55,6 @@ pid_t waitpid(const pid_t pid, int *status, const int options) {
         if (options & WNOHANG) {
             return 0;
         }
-        if (!state.api->sleep_ns(1000000ULL)) {
-            errno = EIO;
-            return -1;
-        }
+        sleep_ns(1000000ULL);
     }
 }

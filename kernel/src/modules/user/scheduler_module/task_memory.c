@@ -17,17 +17,8 @@ static int64_t task_memory_find_allocation(const task_memory *this, const void *
 static void task_memory_remove_allocation(task_memory *this, uint64_t index);
 
 
-void* task_memory_allocate_pages(task_memory *this, const uint64_t pages_num) {
-    // User allocations are always zeroed before becoming visible to the task.
-    void *ptr = memory_module_allocate_pages(pages_num, true);
-    if (ptr == nullptr) {
-        return nullptr;
-    }
-    if (!task_allocations_add(&this->allocations, ptr)) {
-        memory_module_free_pages(ptr);
-        return nullptr;
-    }
-    return ptr;
+bool task_memory_register_allocation(task_memory *this, void *ptr) {
+    return task_allocations_add(&this->allocations, ptr);
 }
 bool task_memory_free_pages(task_memory *this, void *ptr) {
     const uint64_t size = task_memory_get_allocation_size(this, ptr);

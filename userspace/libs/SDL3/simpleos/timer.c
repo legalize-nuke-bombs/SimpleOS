@@ -14,24 +14,7 @@ Uint64 SDL_GetPerformanceFrequency() {
     return SDL_NS_PER_SECOND;
 }
 void SDL_SYS_DelayNS(const Uint64 ns) {
-    if (ns == 0 || state.api->sleep_ns(ns)) {
-        return;
-    }
-
-    Uint64 start;
-    if (!state.api->clock_get_ns(&start)) {
-        SDL_SetError("SimpleOS monotonic clock is unavailable");
-        return;
-    }
-    while (true) {
-        Uint64 now;
-        if (!state.api->clock_get_ns(&now)) {
-            SDL_SetError("SimpleOS monotonic clock is unavailable");
-            return;
-        }
-        if (now - start >= ns) {
-            return;
-        }
-        SDL_CPUPauseInstruction();
+    if (ns) {
+        sleep_ns(ns);
     }
 }

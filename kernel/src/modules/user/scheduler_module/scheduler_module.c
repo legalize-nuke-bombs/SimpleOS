@@ -223,7 +223,6 @@ static void scheduler_module_detach_children(struct task *task) {
         }
     }
 }
-// TODO: Move task destruction out of timer IRQ.
 static void scheduler_module_reap_done() {
     tasks_iterator iterator = tasks_begin(&scheduler_module.tasks);
     struct task *task;
@@ -252,7 +251,6 @@ static void scheduler_module_reap_done() {
         LOG(INFO, "Scheduler module finished task pid=%llu with exit code %lld", (unsigned long long)task_pid, (long long)task_exit_code);
     }
 }
-// TODO: Use a ready queue for next-task selection.
 static struct task *scheduler_module_find_next() {
     if (!engine_is_running()) {
         return nullptr;
@@ -314,17 +312,14 @@ static void scheduler_module_elf_free(void *memory, const uint64_t size) {
 }
 
 
-struct task* scheduler_module_current_task() {
-    if (scheduler_module.current_pid == 0) {
-        return nullptr;
-    }
-    return tasks_get_ptr(&scheduler_module.tasks, &scheduler_module.current_pid);
+uint64_t scheduler_module_current_pid() {
+    return scheduler_module.current_pid;
 }
 struct task *scheduler_module_get_task(const uint64_t pid) {
     return tasks_get_ptr(&scheduler_module.tasks, &pid);
 }
 bool scheduler_module_push_input(const uint64_t pid, const input_event *event) {
-    struct task *task = scheduler_module_get_task(pid);
+    struct task *const task = scheduler_module_get_task(pid);
     if (task == nullptr || task_state_is_finished(task->state) || event == nullptr) {
         return false;
     }
@@ -337,7 +332,7 @@ child_exit_result scheduler_module_take_any_child_exit(child_exit *exit) {
     if (exit == nullptr) {
         return child_exit_no_child;
     }
-    struct task *parent = scheduler_module_current_task();
+    struct task *const parent = scheduler_module_get_task(scheduler_module_current_pid());
     if (parent == nullptr) {
         return child_exit_no_child;
     }
@@ -360,7 +355,7 @@ child_exit_result scheduler_module_take_specific_child_exit(const uint64_t pid, 
     if (pid == 0 || exit == nullptr) {
         return child_exit_no_child;
     }
-    struct task *parent = scheduler_module_current_task();
+    struct task *const parent = scheduler_module_get_task(scheduler_module_current_pid());
     if (parent == nullptr) {
         return child_exit_no_child;
     }
@@ -381,25 +376,4 @@ child_exit_result scheduler_module_take_specific_child_exit(const uint64_t pid, 
 
 void scheduler_module_set_api(const api *api) {
     scheduler_module.api = api;
-}
-bool scheduler_module_sleep(const uint64_t ns) {
-    uint64_t now;
-    if (!clock_dumb_get_ns(&now) || ns > UINT64_MAX - now) {
-        return false;
-    }
-
-    const uint64_t interrupt_flags = cpu_interrupts_disable();
-    struct task *task = scheduler_module_current_task();
-    if (task == nullptr) {
-        cpu_interrupts_restore(interrupt_flags);
-        return false;
-    }
-    task->wake_ns = now + ns;
-    task->state = task_state_sleeping;
-    cpu_interrupts_restore(interrupt_flags);
-
-    while (task->state == task_state_sleeping) {
-        cpu_pause();
-    }
-    return true;
 }

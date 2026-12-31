@@ -33,9 +33,7 @@ int input_lua_read_line(lua_State *lua) {
             continue;
         }
         if (read == file_error_would_block) {
-            if (!state.api->sleep_ns(1000000ULL)) {
-                return input_lua_error(lua, "failed to wait for shell input");
-            }
+            sleep_ns(1000000ULL);
             continue;
         }
         if (read == 0 && size == 0 && !too_long) {

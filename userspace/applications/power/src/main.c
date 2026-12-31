@@ -40,10 +40,7 @@ int main(const int argc, char *argv[]) {
 
     const char *action = reset_type_code == SIMPLEOS_RESET_SHUTDOWN ? "Shutting down" : "Resetting";
     printf("%s in %llu seconds\n", action, (unsigned long long)delay_s);
-    if (!state.api->sleep_ns(delay_s * 1000000000ULL)) {
-        fprintf(stderr, "Failed to sleep\n");
-        return 1;
-    }
+    sleep_ns(delay_s * 1000000000ULL);
 
     if (!state.api->reset(reset_type_code)) {
         fprintf(stderr, "Failed to reset\n");
