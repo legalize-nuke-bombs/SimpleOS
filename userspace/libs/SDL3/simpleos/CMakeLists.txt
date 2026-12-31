@@ -2,13 +2,10 @@ file(GLOB SIMPLEOS_SDL_SOURCES CONFIGURE_DEPENDS
     ../upstream/src/*.c
     ../upstream/src/atomic/*.c
     ../upstream/src/audio/*.c
-    ../upstream/src/audio/dummy/*.c
     ../upstream/src/camera/*.c
-    ../upstream/src/camera/dummy/*.c
     ../upstream/src/core/*.c
     ../upstream/src/cpuinfo/*.c
     ../upstream/src/dialog/*.c
-    ../upstream/src/dialog/dummy/*.c
     ../upstream/src/dynapi/*.c
     ../upstream/src/events/*.c
     ../upstream/src/filesystem/*.c
@@ -33,7 +30,6 @@ file(GLOB SIMPLEOS_SDL_SOURCES CONFIGURE_DEPENDS
     ../upstream/src/process/*.c
     ../upstream/src/process/dummy/*.c
     ../upstream/src/render/*.c
-    ../upstream/src/render/software/*.c
     ../upstream/src/sensor/*.c
     ../upstream/src/sensor/dummy/*.c
     ../upstream/src/stdlib/*.c
@@ -46,8 +42,6 @@ file(GLOB SIMPLEOS_SDL_SOURCES CONFIGURE_DEPENDS
     ../upstream/src/tray/*.c
     ../upstream/src/tray/dummy/*.c
     ../upstream/src/video/*.c
-    ../upstream/src/video/dummy/*.c
-    ../upstream/src/video/yuv2rgb/*.c
 )
 list(FILTER SIMPLEOS_SDL_SOURCES EXCLUDE REGEX "SDL_steam_virtual_gamepad\\.c$")
 list(REMOVE_DUPLICATES SIMPLEOS_SDL_SOURCES)
