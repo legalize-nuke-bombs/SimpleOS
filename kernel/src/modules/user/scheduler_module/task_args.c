@@ -1,6 +1,5 @@
 #include "task_args.h"
 #include <kernel/task_start_args.h>
-#include <shared/limits.h>
 #include <shared/string.h>
 #include "modules/user/heap_module/heap_module.h"
 
@@ -11,11 +10,11 @@ static bool task_args_size(const char *arg, uint64_t *size);
 
 bool task_args_create(task_args *this, const char *name, const uint64_t user_args_num, const char **user_args, task_execute_error *error) {
     *this = (task_args){0};
-    if (user_args_num > INT32_MAX - 1 || (user_args_num && user_args == NULL)) {
+    if (user_args_num > INT32_MAX - 1 || (user_args_num && user_args == nullptr)) {
         *error = task_execute_error_invalid_argument;
         return false;
     }
-    if (name == NULL) {
+    if (name == nullptr) {
         name = "(null)";
     }
 
@@ -27,7 +26,7 @@ bool task_args_create(task_args *this, const char *name, const uint64_t user_arg
     }
 
     this->values = heap_module_allocate0(pointers_size);
-    if (this->values == NULL) {
+    if (this->values == nullptr) {
         *error = task_execute_error_memory_error;
         return false;
     }
@@ -69,7 +68,7 @@ static bool task_args_copy(const char *source, uint64_t *total_size, char **outp
     }
 
     char *copy = strdup(source, heap_module_allocate);
-    if (copy == NULL) {
+    if (copy == nullptr) {
         *error = task_execute_error_memory_error;
         return false;
     }
@@ -78,7 +77,7 @@ static bool task_args_copy(const char *source, uint64_t *total_size, char **outp
     return true;
 }
 static bool task_args_size(const char *arg, uint64_t *size) {
-    if (arg == NULL) {
+    if (arg == nullptr) {
         return false;
     }
     for (uint64_t i = 0; i < TASK_ARG_MAX_SIZE; i++) {

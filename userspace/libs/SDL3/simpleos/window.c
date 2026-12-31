@@ -14,7 +14,7 @@ bool SIMPLEOS_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, const SDL
     SDL_VideoData *video = _this->internal;
     const uint32_t width = state.api->graphics_width();
     const uint32_t height = state.api->graphics_height();
-    if (video->window != NULL) {
+    if (video->window != nullptr) {
         return SDL_SetError("SimpleOS currently supports one window per process");
     }
     const SDL_WindowFlags requested_flags = (SDL_WindowFlags)SDL_GetNumberProperty(create_props, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, 0);
@@ -29,7 +29,7 @@ bool SIMPLEOS_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, const SDL
     }
 
     SDL_WindowData *data = SDL_calloc(1, sizeof(SDL_WindowData));
-    if (data == NULL) {
+    if (data == nullptr) {
         return false;
     }
     *data = (SDL_WindowData){
@@ -66,7 +66,7 @@ bool SIMPLEOS_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, const SDL
     }
     data->framebuffer_fd = (uint64_t)framebuffer;
     data->pixels = state.api->file_direct_write(data->framebuffer_fd);
-    if (data->pixels == NULL) {
+    if (data->pixels == nullptr) {
         error = "Failed to access SimpleOS shared framebuffer";
         goto fail;
     }
@@ -121,7 +121,7 @@ bool SIMPLEOS_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, const SDL
 
     window->x = 0;
     window->y = 0;
-    SDL_SetKeyboardFocus(data->visible ? window : NULL);
+    SDL_SetKeyboardFocus(data->visible ? window : nullptr);
     return true;
 
 fail:
@@ -130,19 +130,19 @@ fail:
     if (shared_framebuffer != FD_INVALID) state.api->file_close(shared_framebuffer);
     SIMPLEOS_CloseFiles(data);
     SDL_free(data);
-    window->internal = NULL;
-    video->window = NULL;
+    window->internal = nullptr;
+    video->window = nullptr;
     return SDL_SetError("%s", error);
 }
 void SIMPLEOS_ShowWindow(SDL_VideoDevice *_this, SDL_Window *window) {
     const SDL_WindowData *data = window->internal;
-    if (data != NULL && data->visible) {
+    if (data != nullptr && data->visible) {
         SDL_SetKeyboardFocus(window);
     }
 }
 void SIMPLEOS_DestroyWindow(SDL_VideoDevice *_this, SDL_Window *window) {
     SDL_WindowData *data = window->internal;
-    if (data == NULL) {
+    if (data == nullptr) {
         return;
     }
     if (data->accepted && !data->disconnected) {
@@ -150,15 +150,15 @@ void SIMPLEOS_DestroyWindow(SDL_VideoDevice *_this, SDL_Window *window) {
     }
     SIMPLEOS_CloseFiles(data);
     SDL_free(data);
-    window->internal = NULL;
+    window->internal = nullptr;
     SDL_VideoData *video = _this->internal;
-    video->window = NULL;
+    video->window = nullptr;
 }
 
 bool SIMPLEOS_CreateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window, SDL_PixelFormat *format, void **pixels, int *pitch) {
     const SDL_WindowData *data = window->internal;
     const uint64_t pitch_bytes = (uint64_t)state.api->graphics_pitch() * sizeof(uint32_t);
-    if (data == NULL || data->pixels == NULL || pitch_bytes > INT32_MAX) {
+    if (data == nullptr || data->pixels == nullptr || pitch_bytes > INT32_MAX) {
         return SDL_SetError("Invalid SimpleOS window framebuffer");
     }
     *format = SDL_PIXELFORMAT_XRGB8888;
@@ -170,7 +170,7 @@ bool SIMPLEOS_UpdateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window
     if (numrects < 0) {
         return SDL_InvalidParamError("numrects");
     }
-    if (rects == NULL && numrects > 0) {
+    if (rects == nullptr && numrects > 0) {
         return SDL_InvalidParamError("rects");
     }
     if (numrects == 0) {
@@ -178,7 +178,7 @@ bool SIMPLEOS_UpdateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window
     }
 
     SDL_WindowData *data = window->internal;
-    if (data == NULL || !data->accepted || data->disconnected || data->frame_pending) {
+    if (data == nullptr || !data->accepted || data->disconnected || data->frame_pending) {
         return SDL_SetError("Invalid SimpleOS framebuffer update");
     }
     if (!SIMPLEOS_SendMessage(data, wm_client_message_frame_ready)) {
@@ -217,7 +217,7 @@ static void SIMPLEOS_CloseFiles(SDL_WindowData *data) {
     data->commands_fd = FD_INVALID;
     data->responses_fd = FD_INVALID;
     data->framebuffer_fd = FD_INVALID;
-    data->pixels = NULL;
+    data->pixels = nullptr;
 }
 static bool SIMPLEOS_WriteMessage(SDL_WindowData *data, const wm_client_message *message) {
     while (!data->disconnected) {

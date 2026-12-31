@@ -4,7 +4,6 @@
 
 #include "string.h"
 #include "memory.h"
-#include "limits.h"
 
 
 static uint32_t string_parse_digit(char c);
@@ -12,7 +11,7 @@ static bool string_is_separator(char c, const char *separators);
 
 
 uint64_t strlen(const char *input) {
-    if (input == NULL) {
+    if (input == nullptr) {
         return 0;
     }
     const char *cursor = input;
@@ -28,7 +27,7 @@ char *strchr(const char *input, const int ch) {
         }
         input++;
     }
-    return ch == '\0' ? (char*)input : NULL;
+    return ch == '\0' ? (char*)input : nullptr;
 }
 int strcmp(const char *first, const char *second) {
     while (*first != '\0' && *first == *second) {
@@ -61,13 +60,13 @@ char *stpcpy(char *output, const char *input) {
     return output;
 }
 char *strdup(const char *string, void *(*alloc)(uint64_t)) {
-    if (string == NULL || alloc == NULL) {
-        return NULL;
+    if (string == nullptr || alloc == nullptr) {
+        return nullptr;
     }
     const uint64_t total_size = strlen(string) + 1;
     char *const copy = alloc(total_size);
-    if (copy == NULL) {
-        return NULL;
+    if (copy == nullptr) {
+        return nullptr;
     }
     memcpy(copy, string, total_size);
     return copy;
@@ -83,7 +82,7 @@ char to_lower(const char c) {
 
 
 bool string_parse_u64(const char *begin, const char *end, const int32_t base, uint64_t *output) {
-    if (begin == NULL || end == NULL || output == NULL || begin > end ||
+    if (begin == nullptr || end == nullptr || output == nullptr || begin > end ||
         (base != 0 && (base < 2 || base > 36))) {
         return false;
     }
@@ -145,7 +144,7 @@ bool string_parse_u64(const char *begin, const char *end, const int32_t base, ui
 
 
 bool string16_from_ascii(const char *input, char16_t *output, const uint64_t capacity) {
-    if (input == NULL || output == NULL || capacity == 0) {
+    if (input == nullptr || output == nullptr || capacity == 0) {
         return false;
     }
 
@@ -170,7 +169,7 @@ bool string16_from_ascii(const char *input, char16_t *output, const uint64_t cap
     return true;
 }
 bool string16_to_ascii(const char16_t *input, char *output, const uint64_t capacity) {
-    if (input == NULL || output == NULL || capacity == 0) {
+    if (input == nullptr || output == nullptr || capacity == 0) {
         return false;
     }
 
@@ -195,7 +194,7 @@ bool string16_to_ascii(const char16_t *input, char *output, const uint64_t capac
     return true;
 }
 bool string16_equals_ascii(const char16_t *input, const char *ascii) {
-    if (input == NULL || ascii == NULL) {
+    if (input == nullptr || ascii == nullptr) {
         return false;
     }
 
@@ -215,8 +214,8 @@ bool string16_equals_ascii(const char16_t *input, const char *ascii) {
 
 
 const char *string_next_word(const char **input, const char *separators, uint64_t *word_size) {
-    if (input == NULL || *input == NULL || separators == NULL) {
-        return NULL;
+    if (input == nullptr || *input == nullptr || separators == nullptr) {
+        return nullptr;
     }
 
     const char *current = *input;
@@ -225,14 +224,14 @@ const char *string_next_word(const char **input, const char *separators, uint64_
     }
     if (*current == '\0') {
         *input = current;
-        return NULL;
+        return nullptr;
     }
 
     const char *const word = current;
     while (*current != '\0' && !string_is_separator(*current, separators)) {
         current++;
     }
-    if (word_size != NULL) {
+    if (word_size != nullptr) {
         *word_size = (uint64_t)(current - word);
     }
     if (*current != '\0') {

@@ -14,14 +14,14 @@ static void kernel_loader_print_elf_error(enum elf_status status);
 
 
 bool kernel_loader_execute(const boot_initramfs *initramfs, struct elf_image *kernel_image) {
-    const boot_initramfs_file *kernel = NULL;
+    const boot_initramfs_file *kernel = nullptr;
     for (uint64_t i = 0; i < initramfs->files_num; i++) {
         if (strcmp_case_soft(initramfs->files[i].name, KERNEL_FILE_NAME) == 0) {
             kernel = &initramfs->files[i];
             break;
         }
     }
-    if (kernel == NULL) {
+    if (kernel == nullptr) {
         printer_printf("Boot failed: failed to find kernel.elf.\n");
         return false;
     }

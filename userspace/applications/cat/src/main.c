@@ -27,7 +27,7 @@ int main(const int argc, char *argv[]) {
 
 static bool print_file(const char *path) {
     FILE *file = fopen(path, "rb");
-    if (file == NULL) {
+    if (file == nullptr) {
         fprintf(stderr, "cat: failed to open %s\n", path);
         return false;
     }

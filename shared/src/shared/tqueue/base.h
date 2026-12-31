@@ -22,7 +22,7 @@
     \
     static inline TYPE const* NAME##_get(const NAME *queue, const uint64_t index) { \
         if (index >= queue->count) { \
-            return NULL; \
+            return nullptr; \
         } \
         uint64_t position = queue->head + index; \
         if (position >= CAPACITY_EXPR) { \
@@ -36,11 +36,11 @@
     } \
     \
     static inline TYPE const* NAME##_back(const NAME *queue) { \
-        return NAME##_empty(queue) ? NULL : NAME##_get(queue, queue->count - 1); \
+        return NAME##_empty(queue) ? nullptr : NAME##_get(queue, queue->count - 1); \
     } \
     \
     static inline bool NAME##_push(NAME *queue, TYPE const *element) { \
-        if (element == NULL || NAME##_full(queue) || !(ENSURE_EXPR)) { \
+        if (element == nullptr || NAME##_full(queue) || !(ENSURE_EXPR)) { \
             return false; \
         } \
         uint64_t tail = queue->head + queue->count; \
@@ -125,7 +125,7 @@
     } \
     \
     static inline uint64_t NAME##_read(NAME *queue, const uint64_t size, TYPE *output) { \
-        if (output == NULL && size) { \
+        if (output == nullptr && size) { \
             return 0; \
         } \
         const uint64_t result = size < queue->count ? size : queue->count; \
@@ -149,7 +149,7 @@
     } \
     \
     static inline uint64_t NAME##_write(NAME *queue, const uint64_t size, TYPE const *input) { \
-        if (size == 0 || input == NULL || NAME##_full(queue) || !(ENSURE_EXPR)) { \
+        if (size == 0 || input == nullptr || NAME##_full(queue) || !(ENSURE_EXPR)) { \
             return 0; \
         } \
         const uint64_t available = CAPACITY_EXPR - queue->count; \

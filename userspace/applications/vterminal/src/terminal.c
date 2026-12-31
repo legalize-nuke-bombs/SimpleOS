@@ -24,20 +24,20 @@ static bool terminal_handle_process(terminal *this, bool *progress);
 
 terminal *terminal_create(const uint64_t tab) {
     terminal *this = calloc(1, sizeof(terminal));
-    if (this == NULL) {
-        return NULL;
+    if (this == nullptr) {
+        return nullptr;
     }
 
     printer_create(&this->printer, tab);
     executioner_create(&this->executioner, &this->printer);
     if (!console_create(&this->console, &this->printer, tab)) {
         free(this);
-        return NULL;
+        return nullptr;
     }
     return this;
 }
 void terminal_destroy(terminal *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return;
     }
     executioner_destroy(&this->executioner);
@@ -47,7 +47,7 @@ void terminal_destroy(terminal *this) {
 }
 
 bool terminal_run(terminal *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return false;
     }
 
@@ -68,7 +68,7 @@ bool terminal_run(terminal *this) {
                 if (!console_notify_key_pressed(&this->console, event.key.key, &line)) {
                     return false;
                 }
-                if (line != NULL && !terminal_handle_line(this, line)) {
+                if (line != nullptr && !terminal_handle_line(this, line)) {
                     return false;
                 }
             }

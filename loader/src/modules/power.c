@@ -26,7 +26,7 @@ void power_create(const efi_context *efi_context) {
     memcpy(&power.reset_system, &efi_context->system_table->RuntimeServices->ResetSystem, sizeof(power.reset_system));
 }
 void power_destroy() {
-    power.reset_system = NULL;
+    power.reset_system = nullptr;
 }
 
 
@@ -39,9 +39,9 @@ bool power_reboot() {
 
 
 static bool power_reset(const EFI_RESET_TYPE type) {
-    if (power.reset_system == NULL) {
+    if (power.reset_system == nullptr) {
         return false;
     }
-    power.reset_system(type, EFI_SUCCESS, 0, NULL);
+    power.reset_system(type, EFI_SUCCESS, 0, nullptr);
     return false;
 }

@@ -6,7 +6,6 @@
 #include "modules/core/graphics_module/graphics_module.h"
 #include "debug_font.h"
 #include <shared/colors.h>
-#include <shared/limits.h>
 #include <shared/memory.h>
 #include <shared/string.h>
 
@@ -165,7 +164,7 @@ void console_tab_put_char(struct console_tab *this, const char c, const uint32_t
         }
 
         const struct console_char *previous = console_chars_get(&this->chars, count - 1);
-        if (previous == NULL || previous->c != '\n' || !previous->automatic_newline) {
+        if (previous == nullptr || previous->c != '\n' || !previous->automatic_newline) {
             return;
         }
         console_chars_pop_back(&this->chars);
@@ -202,7 +201,7 @@ static void console_tab_handle_fmt_put_char(const char c, void *context) {
     console_tab_put_char(cnt->tab, c, cnt->color);
 }
 void console_tab_vprintf(struct console_tab *this, const uint32_t color, const char *fmt, va_list args) {
-    if (fmt == NULL) {
+    if (fmt == nullptr) {
         return;
     }
     struct console_tab_fmt_put_char_context ctx = { .tab = this, .color = color };

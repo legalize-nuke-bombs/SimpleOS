@@ -121,7 +121,7 @@ void cpu_fpu_configure() {
     __asm__ volatile("mov %0, %%cr4" : : "r"(cr4) : "memory");
 }
 void cpu_fpu_init_default(void *state) {
-    if (state == NULL) {
+    if (state == nullptr) {
         return;
     }
     memset(state, 0, CPU_FPU_STATE_SIZE);
@@ -129,13 +129,13 @@ void cpu_fpu_init_default(void *state) {
     *(uint32_t*)((uint8_t*)state + CPU_FPU_MXCSR_OFFSET) = CPU_FPU_DEFAULT_MXCSR;
 }
 void cpu_fpu_save(void *state) {
-    if (state == NULL) {
+    if (state == nullptr) {
         return;
     }
     __asm__ volatile("fxsave64 %0" : "=m"(*(uint8_t (*)[CPU_FPU_STATE_SIZE])state) : : "memory");
 }
 void cpu_fpu_restore(const void *state) {
-    if (state == NULL) {
+    if (state == nullptr) {
         return;
     }
     __asm__ volatile("fxrstor64 %0" : : "m"(*(const uint8_t (*)[CPU_FPU_STATE_SIZE])state) : "memory");
@@ -143,7 +143,7 @@ void cpu_fpu_restore(const void *state) {
 
 
 void cpu_rdtscp(uint64_t *output, uint32_t *aux) {
-    if (output == NULL) {
+    if (output == nullptr) {
         return;
     }
     uint32_t lo;
@@ -158,7 +158,7 @@ void cpu_rdtscp(uint64_t *output, uint32_t *aux) {
 
 
 bool cpu_rdseed(uint64_t *output) {
-    if (output == NULL) {
+    if (output == nullptr) {
         return false;
     }
     uint8_t ok;
@@ -166,7 +166,7 @@ bool cpu_rdseed(uint64_t *output) {
     return ok;
 }
 bool cpu_rdrand(uint64_t *output) {
-    if (output == NULL) {
+    if (output == nullptr) {
         return false;
     }
     uint8_t ok;

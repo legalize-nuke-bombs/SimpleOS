@@ -15,7 +15,7 @@ static int32_t qsort_adapter_compare(const void *a, const void *b, void *user);
 
 
 void qsort(void *base, const uint64_t len, const uint64_t element_size, int32_t (*cmp)(const void *, const void *)) {
-    if (base == NULL || cmp == NULL || element_size == 0 || len < 2) {
+    if (base == nullptr || cmp == nullptr || element_size == 0 || len < 2) {
         return;
     }
     struct qsort_adapter adapter = {cmp};

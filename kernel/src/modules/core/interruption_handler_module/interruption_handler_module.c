@@ -4,7 +4,6 @@
 
 #include "interruption_handler_module.h"
 #include <shared/types.h>
-#include <shared/limits.h>
 #include <shared/cpu.h>
 #include <shared/memory.h>
 #include <shared/string.h>
@@ -351,7 +350,7 @@ static void interruption_handler_module_on_destroy() {
 
 bool interruption_handler_module_set_custom_handler(const enum interruption_code code, void (*handler)(const struct interruption_handler_args *args)) {
     const uint32_t index = (uint32_t)code;
-    if (index >= INTERRUPTION_CODES_NUM || handler == NULL || interruption_handler_module.custom_handlers[index]) {
+    if (index >= INTERRUPTION_CODES_NUM || handler == nullptr || interruption_handler_module.custom_handlers[index]) {
         return false;
     }
     interruption_handler_module.custom_handlers[index] = handler;
@@ -359,10 +358,10 @@ bool interruption_handler_module_set_custom_handler(const enum interruption_code
 }
 bool interruption_handler_module_drop_custom_handler(const enum interruption_code code, void (*handler)(const struct interruption_handler_args *args)) {
     const uint32_t index = (uint32_t)code;
-    if (index >= INTERRUPTION_CODES_NUM || handler == NULL || interruption_handler_module.custom_handlers[index] != handler) {
+    if (index >= INTERRUPTION_CODES_NUM || handler == nullptr || interruption_handler_module.custom_handlers[index] != handler) {
         return false;
     }
-    interruption_handler_module.custom_handlers[index] = NULL;
+    interruption_handler_module.custom_handlers[index] = nullptr;
     return true;
 }
 
@@ -387,7 +386,7 @@ static volatile bool interruption_handler_initial_frame __attribute__((used));
 static __attribute__((noinline)) void *interruption_handler_handle(const enum interruption_code code, const bool has_error_code, const uint64_t error_code, const void *frame, void *interrupted_frame) {
     interruption_handler_module.calls_count[code]++;
     void (*const custom_handler)(const struct interruption_handler_args *args) = interruption_handler_module.custom_handlers[code];
-    if (custom_handler == NULL) {
+    if (custom_handler == nullptr) {
         const uint64_t *const values = frame;
         // Ring0 exceptions leave RSP immediately after RFLAGS. A privilege change also saves RSP and SS there.
         const uint64_t rsp = (values[1] & 3) == 0 ? (uint64_t)(values + 3) : values[3];

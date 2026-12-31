@@ -22,10 +22,10 @@ bool tsc_calibration_measure(const efi_context *efi_context, uint64_t *frequency
     }
 
     uint64_t start;
-    cpu_rdtscp(&start, NULL);
+    cpu_rdtscp(&start, nullptr);
     const EFI_STATUS status = efi_context->system_table->BootServices->Stall(TSC_CALIBRATION_INTERVAL_US);
     uint64_t end;
-    cpu_rdtscp(&end, NULL);
+    cpu_rdtscp(&end, nullptr);
     if (EFI_ERROR(status)) {
         printer_printf("Boot failed: firmware Stall returned status=0x%llX.\n", (unsigned long long)status);
         return false;

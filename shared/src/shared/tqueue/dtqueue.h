@@ -1,7 +1,6 @@
 #pragma once
 
 #include "base.h"
-#include "../limits.h"
 
 #define DTQUEUE_DEFINE(NAME, TYPE, CAPACITY, ALLOCATE, FREE) \
     _Static_assert((CAPACITY) > 0, "Queue capacity must be positive"); \

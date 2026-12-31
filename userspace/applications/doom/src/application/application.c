@@ -13,7 +13,7 @@ static void application_on_exit();
 
 
 bool application_create(application *this, const char *program, const char *wad) {
-    if (this == NULL || active != NULL) {
+    if (this == nullptr || active != nullptr) {
         return false;
     }
     *this = (application){0};
@@ -29,22 +29,22 @@ bool application_create(application *this, const char *program, const char *wad)
     this->doom_argv[1] = "-iwad";
     this->doom_argv[2] = (char*)wad;
     this->doom_argv[3] = "-nogui";
-    this->doom_argv[4] = NULL;
+    this->doom_argv[4] = nullptr;
     doomgeneric_Create(4, this->doom_argv);
     return true;
 }
 void application_destroy(application *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return;
     }
     video_destroy(&this->video);
     this->running = false;
     if (active == this) {
-        active = NULL;
+        active = nullptr;
     }
 }
 void application_run(application *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return;
     }
     while (this->running) {
@@ -54,25 +54,25 @@ void application_run(application *this) {
 
 
 void DG_Init() {
-    if (active == NULL || !video_create_doom_surface(&active->video)) {
+    if (active == nullptr || !video_create_doom_surface(&active->video)) {
         I_Error("SDL_CreateSurfaceFrom failed: %s", SDL_GetError());
     }
 }
 void DG_DrawFrame() {
-    if (active == NULL || !video_draw(&active->video)) {
+    if (active == nullptr || !video_draw(&active->video)) {
         I_Error("SimpleOS video presentation failed: %s", SDL_GetError());
     }
 }
 int DG_GetKey(int *pressed, unsigned char *key) {
     bool quit;
     const int result = input_get_key(pressed, key, &quit);
-    if (quit && active != NULL) {
+    if (quit && active != nullptr) {
         active->running = false;
     }
     return result;
 }
 void DG_SetWindowTitle(const char *title) {
-    if (active != NULL) {
+    if (active != nullptr) {
         video_set_title(&active->video, title);
     }
 }

@@ -32,9 +32,9 @@ int main(const int argc, char **argv) {
     }
 
     int32_t exit_code = 1;
-    uint32_t *pixels = NULL;
-    SDL_Surface *surface = NULL;
-    SDL_Surface *image = NULL;
+    uint32_t *pixels = nullptr;
+    SDL_Surface *surface = nullptr;
+    SDL_Surface *image = nullptr;
     client connection;
     client_create(&connection);
     bool service_registered = false;
@@ -44,7 +44,7 @@ int main(const int argc, char **argv) {
     }
     service_registered = true;
     pixels = malloc(state.api->graphics_size());
-    if (pixels == NULL) {
+    if (pixels == nullptr) {
         goto done;
     }
     surface = SDL_CreateSurfaceFrom(
@@ -54,14 +54,14 @@ int main(const int argc, char **argv) {
         pixels,
         (int32_t)(state.api->graphics_pitch() * sizeof(uint32_t))
     );
-    if (surface == NULL) {
+    if (surface == nullptr) {
         goto done;
     }
     image = wallpaper_load("A:/wallpaper1.png");
-    if (image == NULL) {
+    if (image == nullptr) {
         goto done;
     }
-    if (!SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR)) {
+    if (!SDL_BlitSurfaceScaled(image, nullptr, surface, nullptr, SDL_SCALEMODE_LINEAR)) {
         goto done;
     }
     present(tab, pixels);
@@ -103,7 +103,7 @@ int main(const int argc, char **argv) {
                     present(tab, pixels);
                     if (connection.connected) {
                         bool visible;
-                        state.api->display_get_current_tab(&visible, NULL);
+                        state.api->display_get_current_tab(&visible, nullptr);
                         if (!client_send_input_reset(&connection, visible)) {
                             drop_client(&connection, tab, image, surface, pixels);
                         }
@@ -157,11 +157,11 @@ done:
 
 
 static bool parse_tab(const char *text, uint64_t *output) {
-    if (text == NULL || output == NULL) {
+    if (text == nullptr || output == nullptr) {
         return false;
     }
     errno = 0;
-    char *end = NULL;
+    char *end = nullptr;
     const uint64_t tab = strtoull(text, &end, 10);
     if (errno == ERANGE || end == text || *end != '\0' || tab >= DISPLAY_MODULE_TABS_NUM || tab == DISPLAY_MODULE_KERNEL_TAB) {
         return false;
@@ -178,7 +178,7 @@ static void present(const uint64_t tab, const uint32_t *pixels) {
     }
 }
 static void render_wallpaper(const uint64_t tab, SDL_Surface *image, SDL_Surface *surface, const uint32_t *pixels) {
-    SDL_BlitSurfaceScaled(image, NULL, surface, NULL, SDL_SCALEMODE_LINEAR);
+    SDL_BlitSurfaceScaled(image, nullptr, surface, nullptr, SDL_SCALEMODE_LINEAR);
     present(tab, pixels);
 }
 static void drop_client(client *connection, const uint64_t tab, SDL_Surface *image, SDL_Surface *surface, const uint32_t *pixels) {

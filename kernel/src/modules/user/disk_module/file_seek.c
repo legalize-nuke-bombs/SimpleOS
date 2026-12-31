@@ -1,10 +1,9 @@
 #include <kernel/fs/file_seek.h>
-#include <shared/limits.h>
 #include <kernel/fs/file_error.h>
 
 
 int64_t file_seek_apply(uint64_t *cursor, const uint64_t file_size, const int64_t offset, const file_seek_origin origin) {
-    if (cursor == NULL) {
+    if (cursor == nullptr) {
         return file_error_invalid_argument;
     }
 

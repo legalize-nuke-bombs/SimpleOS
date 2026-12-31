@@ -135,7 +135,7 @@ bool random_module_next(uint8_t *output, const uint64_t len) {
     if (len == 0) {
         return true;
     }
-    if (output == NULL) {
+    if (output == nullptr) {
         return false;
     }
 
@@ -146,7 +146,7 @@ bool random_module_next(uint8_t *output, const uint64_t len) {
 
     random_module.counter = crypto_chacha20_djb(
         output,
-        NULL,
+        nullptr,
         len,
         (uint8_t*)&random_module.key,
         (uint8_t*)&random_module.nonce,
@@ -156,7 +156,7 @@ bool random_module_next(uint8_t *output, const uint64_t len) {
     uint256_t next_key;
     random_module.counter = crypto_chacha20_djb(
         (uint8_t*)&next_key,
-        NULL,
+        nullptr,
         sizeof(next_key),
         (uint8_t*)&random_module.key,
         (uint8_t*)&random_module.nonce,
@@ -210,7 +210,7 @@ static bool random_module_rdrand64(uint64_t *output) {
 
 static bool random_module_memory_noise256(uint8_t *output) {
     void *ptr = heap_module_allocate(MEMORY_NOISE_SIZE);
-    if (ptr == NULL) {
+    if (ptr == nullptr) {
         LOG(WARN, "Random module failed to allocate memory for evaluating memory noise");
         memset(output, 0, sizeof(uint256_t));
         return false;

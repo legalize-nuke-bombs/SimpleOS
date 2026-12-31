@@ -32,14 +32,14 @@ bool task_create(struct task *this, const char *name, struct elf_image *image, c
     task_set_name(this, this->args.values[0]);
 
     this->fpu_state = heap_module_allocate(CPU_FPU_STATE_SIZE);
-    if (this->fpu_state == NULL || (uint64_t)this->fpu_state % CPU_FPU_ALIGNMENT != 0) {
+    if (this->fpu_state == nullptr || (uint64_t)this->fpu_state % CPU_FPU_ALIGNMENT != 0) {
         failure = task_execute_error_memory_error;
         goto fail;
     }
     cpu_fpu_init_default(this->fpu_state);
 
     this->stack = heap_module_allocate(TASK_STACK_SIZE);
-    if (this->stack == NULL) {
+    if (this->stack == nullptr) {
         failure = task_execute_error_memory_error;
         goto fail;
     }
@@ -54,7 +54,7 @@ bool task_create(struct task *this, const char *name, struct elf_image *image, c
     };
     const uint64_t entry = (uint64_t)elf_image_entry(&this->image);
     this->frame = task_frame_create(this->stack, this->stack_size, entry, &start_args);
-    if (this->frame == NULL) {
+    if (this->frame == nullptr) {
         failure = task_execute_error_invalid_image;
         goto fail;
     }
@@ -78,15 +78,15 @@ void task_destroy(struct task *this) {
 
     if (this->stack) {
         heap_module_free(this->stack);
-        this->stack = NULL;
+        this->stack = nullptr;
     }
     if (this->fpu_state) {
         heap_module_free(this->fpu_state);
-        this->fpu_state = NULL;
+        this->fpu_state = nullptr;
     }
     this->stack_size = 0;
-    this->frame = NULL;
-    this->trusted_name = NULL;
+    this->frame = nullptr;
+    this->trusted_name = nullptr;
 
     elf_image_destroy(&this->image);
 }

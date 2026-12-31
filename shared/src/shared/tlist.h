@@ -2,7 +2,6 @@
 
 #include "types.h"
 #include "memory.h"
-#include "limits.h"
 
 #define TLIST_DEFAULT_CAPACITY 8
 
@@ -14,7 +13,7 @@
     } NAME; \
     \
     static inline void NAME##_create(NAME *list) { \
-        list->data = NULL; \
+        list->data = nullptr; \
         list->capacity = 0; \
         list->count = 0; \
     } \
@@ -22,7 +21,7 @@
     static inline void NAME##_destroy(NAME *list) { \
         if (list->data) { \
             FREE_FN(list->data); \
-            list->data = NULL; \
+            list->data = nullptr; \
         } \
         list->capacity = 0; \
         list->count = 0; \
@@ -45,7 +44,7 @@
             new_capacity *= 2; \
         } \
         TYPE *new_ptr = ALLOC_FN(sizeof(TYPE) * new_capacity); \
-        if (new_ptr == NULL) { \
+        if (new_ptr == nullptr) { \
             return false; \
         } \
         if (list->data) { \
@@ -88,17 +87,17 @@
     \
     static inline TYPE const* NAME##_get(const NAME *list, const uint64_t index) { \
         if (index >= list->count) { \
-            return NULL; \
+            return nullptr; \
         } \
         return &list->data[index]; \
     } \
     \
     static inline TYPE const* NAME##_front(const NAME *list) { \
-        return list->count > 0 ? &list->data[0] : NULL; \
+        return list->count > 0 ? &list->data[0] : nullptr; \
     } \
     \
     static inline TYPE const* NAME##_back(const NAME *list) { \
-        return list->count > 0 ? &list->data[list->count - 1] : NULL; \
+        return list->count > 0 ? &list->data[list->count - 1] : nullptr; \
     } \
     \
     static inline void NAME##_pop_back(NAME *list) { \

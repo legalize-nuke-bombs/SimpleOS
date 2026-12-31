@@ -1,6 +1,5 @@
 #include "pit.h"
 #include <shared/cpu.h>
-#include <shared/limits.h>
 
 
 #define PIT_INPUT_HZ 1193182U
@@ -15,13 +14,13 @@
 
 
 void pit_create(pit *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return;
     }
     *this = (pit){0};
 }
 void pit_destroy(pit *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return;
     }
     *this = (pit){0};
@@ -29,7 +28,7 @@ void pit_destroy(pit *this) {
 
 
 bool pit_set_frequency(pit *this, const uint64_t frequency) {
-    if (this == NULL || frequency < PIT_FREQUENCY_MIN || frequency > PIT_FREQUENCY_MAX) {
+    if (this == nullptr || frequency < PIT_FREQUENCY_MIN || frequency > PIT_FREQUENCY_MAX) {
         return false;
     }
 

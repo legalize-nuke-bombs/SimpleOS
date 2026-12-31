@@ -10,7 +10,7 @@ int main(const int argc, char **argv) {
     }
 
     lua_State *state = luaL_newstate();
-    if (state == NULL) {
+    if (state == nullptr) {
         return 1;
     }
     luaL_openlibs(state);

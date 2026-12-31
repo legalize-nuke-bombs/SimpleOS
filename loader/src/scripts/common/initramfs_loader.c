@@ -41,7 +41,7 @@ bool initramfs_loader_execute(boot_initramfs *initramfs) {
     }
 
     context.initramfs.files = memory_allocate_heaped(&memory_handoff, context.files_capacity * sizeof(boot_initramfs_file));
-    if (context.initramfs.files == NULL) {
+    if (context.initramfs.files == nullptr) {
         printer_printf("Boot failed: out of memory for the initramfs file table.\n");
         return false;
     }
@@ -67,16 +67,16 @@ bool initramfs_loader_execute(boot_initramfs *initramfs) {
     return true;
 }
 void initramfs_loader_cleanup(boot_initramfs *initramfs) {
-    if (initramfs == NULL) {
+    if (initramfs == nullptr) {
         return;
     }
-    if (initramfs->files != NULL) {
+    if (initramfs->files != nullptr) {
         for (uint64_t i = 0; i < initramfs->files_num; i++) {
             boot_initramfs_file *file = &initramfs->files[i];
-            if (file->data != NULL) {
+            if (file->data != nullptr) {
                 memory_free_heaped(&memory_handoff, (void*)file->data);
             }
-            if (file->name != NULL) {
+            if (file->name != nullptr) {
                 memory_free_heaped(&memory_handoff, (void*)file->name);
             }
         }
@@ -121,19 +121,19 @@ static bool initramfs_loader_load_file(const EFI_FILE_INFO *file_info, void *use
     }
 
     char *stored_name = memory_allocate_heaped(&memory_handoff, strlen(file_name) + 1);
-    if (stored_name == NULL) {
+    if (stored_name == nullptr) {
         printer_printf("Boot failed: out of memory for initramfs file name: %s\n", file_name);
         context->failed = true;
         return false;
     }
     stpcpy(stored_name, file_name);
 
-    void *data = NULL;
+    void *data = nullptr;
     uint64_t data_size = 0;
     EFI_STATUS status = disk_file_get_size(file_info->FileName, &data_size);
     if (!EFI_ERROR(status) && data_size > 0) {
         data = memory_allocate_heaped(&memory_handoff, data_size);
-        if (data == NULL) {
+        if (data == nullptr) {
             status = EFI_OUT_OF_RESOURCES;
         }
     }

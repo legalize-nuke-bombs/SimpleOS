@@ -15,7 +15,7 @@ static ssize_t write_file(int fd, const void *buffer, uint64_t size);
 
 int open(const char *path, const int flags, ...)
 {
-    if (path == NULL) {
+    if (path == nullptr) {
         errno = EFAULT;
         return -1;
     }
@@ -83,7 +83,7 @@ ssize_t read(const int fd, void *buffer, const size_t size)
         errno = EBADF;
         return -1;
     }
-    if ((buffer == NULL && size) || size > INT64_MAX) {
+    if ((buffer == nullptr && size) || size > INT64_MAX) {
         errno = EFAULT;
         return -1;
     }
@@ -103,7 +103,7 @@ ssize_t write(const int fd, const void *buffer, const size_t size)
         errno = EBADF;
         return -1;
     }
-    if ((buffer == NULL && size) || size > INT64_MAX) {
+    if ((buffer == nullptr && size) || size > INT64_MAX) {
         errno = EFAULT;
         return -1;
     }
@@ -145,7 +145,7 @@ off_t lseek(const int fd, const off_t offset, const int whence)
 
 int pipe(int fds[2])
 {
-    if (fds == NULL) {
+    if (fds == nullptr) {
         errno = EFAULT;
         return -1;
     }

@@ -31,7 +31,7 @@ void console_execute() {
 
 
 static bool console_read_line(char *line, const uint64_t capacity) {
-    if (line == NULL || capacity == 0) {
+    if (line == nullptr || capacity == 0) {
         return false;
     }
     line[0] = '\0';

@@ -41,20 +41,20 @@ static void integrity_module_on_create() {
 static void integrity_module_on_destroy() {
     signatures_iterator iterator = signatures_begin(&integrity_module.signatures);
     char **value;
-    while (signatures_next(&integrity_module.signatures, &iterator, NULL, &value)) {
+    while (signatures_next(&integrity_module.signatures, &iterator, nullptr, &value)) {
         heap_module_free(*value);
     }
     signatures_destroy(&integrity_module.signatures);
 }
 
 const char *integrity_module_check(const void *content, const uint64_t content_size) {
-    if (content == NULL && content_size > 0) {
-        return NULL;
+    if (content == nullptr && content_size > 0) {
+        return nullptr;
     }
     uint512_t hash;
     crypto_blake2b((uint8_t*)&hash, sizeof(hash), content, content_size);
     char **name = signatures_get_ptr(&integrity_module.signatures, &hash);
-    return name != NULL ? *name : NULL;
+    return name != nullptr ? *name : nullptr;
 }
 
 static int32_t integrity_module_hex_char_to_val(const char c) {
@@ -64,7 +64,7 @@ static int32_t integrity_module_hex_char_to_val(const char c) {
     return -1;
 }
 static bool integrity_module_try_parse_blake2b512(const char* string, uint512_t *output) {
-    if (string == NULL || output == NULL) {
+    if (string == nullptr || output == nullptr) {
         return false;
     }
 
@@ -93,13 +93,13 @@ static int32_t integrity_module_handle_signature_entry(void* user, const char* s
         LOG(WARN, "Integrity module failed to parse hash: %s", key);
         return 1;
     }
-    if (signatures_get_ptr(&integrity_module.signatures, &hash) != NULL) {
+    if (signatures_get_ptr(&integrity_module.signatures, &hash) != nullptr) {
         LOG(WARN, "Integrity module ignored duplicate hash %s", key);
         return 1;
     }
 
     char* desc = strdup(value, heap_module_allocate);
-    if (desc == NULL) {
+    if (desc == nullptr) {
         LOG(WARN, "Integrity module failed to allocate memory for description");
         return 1;
     }
@@ -112,8 +112,8 @@ static int32_t integrity_module_handle_signature_entry(void* user, const char* s
     return 1;
 }
 static void integrity_module_parse_signatures() {
-    file *f = disk_module_file_open("A:/signatures.ini", (file_mode){.access = file_access_read_only}, NULL);
-    if (f == NULL) {
+    file *f = disk_module_file_open("A:/signatures.ini", (file_mode){.access = file_access_read_only}, nullptr);
+    if (f == nullptr) {
         LOG(WARN, "Integrity module failed to open signatures file");
         return;
     }
@@ -127,13 +127,13 @@ static void integrity_module_parse_signatures() {
     const uint64_t f_size = (uint64_t)opened_size;
 
     const void* buf = file_direct_read(f);
-    if (buf == NULL) {
+    if (buf == nullptr) {
         LOG(WARN, "Integrity module failed to read signatures file");
         file_close(f);
         return;
     }
 
-    const int32_t err = ini_parse_buffer(buf, f_size, integrity_module_handle_signature_entry, NULL);
+    const int32_t err = ini_parse_buffer(buf, f_size, integrity_module_handle_signature_entry, nullptr);
     if (err) {
         LOG(WARN, "Integrity module failed to parse signatures.ini at line %d", err);
     }

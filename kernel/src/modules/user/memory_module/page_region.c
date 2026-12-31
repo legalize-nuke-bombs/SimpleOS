@@ -4,22 +4,21 @@
 
 #include "page_region.h"
 #include "buddy_alloc/buddy.h"
-#include <shared/limits.h>
 #include <kernel/memory/page_size.h>
 
 
-static bool page_region_request_size(const uint64_t pages_num, uint64_t *size);
+static bool page_region_request_size(uint64_t pages_num, uint64_t *size);
 
 
 bool page_region_try_create(page_region *this, void *buffer, const uint64_t pages_num) {
     uint64_t size;
-    if (buffer == NULL || (uint64_t)buffer % MEMORY_PAGE_SIZE ||
+    if (buffer == nullptr || (uint64_t)buffer % MEMORY_PAGE_SIZE ||
         !page_region_request_size(pages_num, &size)) {
         return false;
     }
 
     struct buddy *buddy = buddy_embed_alignment(buffer, size, MEMORY_PAGE_SIZE);
-    if (buddy == NULL) {
+    if (buddy == nullptr) {
         return false;
     }
 
@@ -34,13 +33,13 @@ bool page_region_try_create(page_region *this, void *buffer, const uint64_t page
 
 void* page_region_reserve_pages(page_region *this, const uint64_t pages_num, uint64_t *allocated_size) {
     uint64_t size;
-    if (allocated_size == NULL || !page_region_request_size(pages_num, &size)) {
-        return NULL;
+    if (allocated_size == nullptr || !page_region_request_size(pages_num, &size)) {
+        return nullptr;
     }
 
     void *pointer = buddy_malloc(this->buddy, size);
-    if (pointer == NULL) {
-        return NULL;
+    if (pointer == nullptr) {
+        return nullptr;
     }
 
     *allocated_size = buddy_alloc_size(this->buddy, pointer);

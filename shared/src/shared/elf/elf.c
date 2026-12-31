@@ -1,6 +1,5 @@
 #include "elf.h"
 
-#include "../limits.h"
 #include "../memory.h"
 
 
@@ -111,11 +110,11 @@ static enum elf_status elf_image_apply_relocations(const struct elf_parse_view *
 
 
 enum elf_status elf_image_create(struct elf_image *image, const void *data, const uint64_t size, const uint64_t alignment, const struct elf_allocator allocator) {
-    if (image == NULL) {
+    if (image == nullptr) {
         return elf_status_invalid_argument;
     }
     *image = (struct elf_image){0};
-    if (allocator.allocate == NULL || allocator.free == NULL) {
+    if (allocator.allocate == nullptr || allocator.free == nullptr) {
         return elf_status_invalid_argument;
     }
     if (alignment == 0 || (alignment & (alignment - 1)) != 0) {
@@ -134,7 +133,7 @@ enum elf_status elf_image_create(struct elf_image *image, const void *data, cons
     }
     const uint64_t allocation_size = memory_size + alignment - 1;
     void *allocation = allocator.allocate(allocation_size);
-    if (allocation == NULL) {
+    if (allocation == nullptr) {
         return elf_status_memory_error;
     }
 
@@ -161,28 +160,28 @@ enum elf_status elf_image_create(struct elf_image *image, const void *data, cons
     return elf_status_ok;
 }
 void* elf_image_entry(const struct elf_image *image) {
-    if (image == NULL || image->memory == NULL) {
-        return NULL;
+    if (image == nullptr || image->memory == nullptr) {
+        return nullptr;
     }
     return image->memory + image->entry_offset;
 }
 void elf_image_run(const struct elf_image *image, const void *args) {
     typedef void (*elf_entry)(const void *args) __attribute__((sysv_abi));
     const elf_entry entry = (elf_entry)elf_image_entry(image);
-    if (entry == NULL) {
+    if (entry == nullptr) {
         return;
     }
     entry(args);
 }
 void elf_image_move(struct elf_image *destination, struct elf_image *source) {
-    if (destination == NULL || source == NULL || destination == source) {
+    if (destination == nullptr || source == nullptr || destination == source) {
         return;
     }
     *destination = *source;
     *source = (struct elf_image){0};
 }
 void elf_image_destroy(struct elf_image *image) {
-    if (image == NULL) {
+    if (image == nullptr) {
         return;
     }
     if (image->allocation && image->allocator.free) {
@@ -198,7 +197,7 @@ static enum elf_status elf_image_parse(struct elf_parse_view *view, const void *
         .size = size
     };
 
-    if (data == NULL || size < sizeof(struct elf64_header)) {
+    if (data == nullptr || size < sizeof(struct elf64_header)) {
         return elf_status_invalid_image;
     }
 

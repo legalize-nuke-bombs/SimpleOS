@@ -7,12 +7,12 @@
 
 
 void* dlmalloc_backend_mmap(size_t *size) {
-    if (size == NULL || *size == 0 || *size % MEMORY_PAGE_SIZE) {
+    if (size == nullptr || *size == 0 || *size % MEMORY_PAGE_SIZE) {
         return (void*)-1;
     }
 
     void *pointer = memory_module_allocate_pages(*size / MEMORY_PAGE_SIZE, true);
-    if (pointer == NULL) {
+    if (pointer == nullptr) {
         return (void*)-1;
     }
 
@@ -26,7 +26,7 @@ void* dlmalloc_backend_mmap(size_t *size) {
     return pointer;
 }
 int dlmalloc_backend_munmap(void *pointer, const size_t size) {
-    if (pointer == NULL || size == 0 || size % MEMORY_PAGE_SIZE) {
+    if (pointer == nullptr || size == 0 || size % MEMORY_PAGE_SIZE) {
         return -1;
     }
     return memory_module_free_pages_range(pointer, size) ? 0 : -1;

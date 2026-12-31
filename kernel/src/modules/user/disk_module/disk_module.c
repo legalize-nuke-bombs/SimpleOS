@@ -31,21 +31,21 @@ static void disk_module_add_fs(uint64_t index, const filesystem_vtable *fs_vtabl
 
 static void disk_module_on_create() {
     for (uint64_t i = 0; i < DISK_MODULE_FS_COUNT; i++) {
-        disk_module.fss[i] = NULL;
+        disk_module.fss[i] = nullptr;
     }
     disk_module_add_fs(0, &initramfs_vtable);
 }
 static void disk_module_on_destroy() {
     for (uint64_t i = 0; i < DISK_MODULE_FS_COUNT; i++) {
         filesystem_destroy(disk_module.fss[i]);
-        disk_module.fss[i] = NULL;
+        disk_module.fss[i] = nullptr;
     }
 }
 
 // TODO: Reduce interrupt-disabled file I/O latency.
 file* disk_module_file_open(const char *path, const file_mode mode, file_error *error) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    file *result = NULL;
+    file *result = nullptr;
     file_error open_error = file_error_invalid_argument;
     disk_path parsed;
     if (!disk_path_parse(path, &parsed)) {
@@ -57,7 +57,7 @@ file* disk_module_file_open(const char *path, const file_mode mode, file_error *
     }
 
     filesystem *fs = disk_module.fss[parsed.disk];
-    if (fs == NULL) {
+    if (fs == nullptr) {
         open_error = file_error_not_found;
         goto done;
     }
@@ -72,17 +72,17 @@ done:
 }
 
 static void disk_module_add_fs(const uint64_t index, const filesystem_vtable *fs_vtable) {
-    if (index >= DISK_MODULE_FS_COUNT || fs_vtable == NULL) {
+    if (index >= DISK_MODULE_FS_COUNT || fs_vtable == nullptr) {
         LOG(WARN, "Disk module failed to add fs: invalid registration");
         return;
     }
-    const char* name = fs_vtable->name ? fs_vtable->name : "NULL";
+    const char* name = fs_vtable->name ? fs_vtable->name : "nullptr";
     filesystem_init_context context = {
         .initramfs = &engine_get_boot_context()->info->initramfs,
     };
 
     filesystem *filesystem = filesystem_create(fs_vtable, &context);
-    if (filesystem == NULL) {
+    if (filesystem == nullptr) {
         LOG(WARN, "Disk module failed to create %s", name);
         return;
     }

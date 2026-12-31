@@ -90,8 +90,8 @@ bool engine_mark_stop(const uint32_t reset_type) {
 static _Noreturn void engine_reset_system() {
     LOG(INFO, "Engine is resetting...");
     const boot_reset_system reset_system = engine.boot_context->info->runtime.reset_system;
-    if (reset_system != NULL) {
-        reset_system(engine.reset_type, 0, 0, NULL);
+    if (reset_system != nullptr) {
+        reset_system(engine.reset_type, 0, 0, nullptr);
     }
     PANIC(engine.name, "ResetSystem failed");
 }

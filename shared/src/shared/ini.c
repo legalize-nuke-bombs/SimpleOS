@@ -3,7 +3,7 @@
 
 
 int32_t ini_parse_buffer(const char *buffer, const uint64_t size, ini_handler_t handler, void *user) {
-    if (handler == NULL || (buffer == NULL && size > 0)) {
+    if (handler == nullptr || (buffer == nullptr && size > 0)) {
         return -1;
     }
     if (size == 0) {

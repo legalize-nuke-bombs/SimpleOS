@@ -4,7 +4,6 @@
 
 #include "pic_module.h"
 #include <shared/cpu.h>
-#include <shared/limits.h>
 #include <shared/saction.h>
 #include "modules/core/interruption_handler_module/interruption_handler_module.h"
 #include "modules/core/logger_module/logger_module.h"

@@ -23,20 +23,20 @@ struct heap_module {
 
 static void heap_module_on_create() {
     heap_module.space = create_mspace(0, 0);
-    if (heap_module.space == NULL) {
+    if (heap_module.space == nullptr) {
         PANIC(heap_module_vtable.base.name, "Failed to create heap space");
     }
     mspace_track_large_chunks(heap_module.space, 1);
 }
 static void heap_module_on_destroy() {
     destroy_mspace(heap_module.space);
-    heap_module.space = NULL;
+    heap_module.space = nullptr;
 }
 
 
 void* heap_module_allocate(const uint64_t size) {
     if (size == 0) {
-        return NULL;
+        return nullptr;
     }
 
     const uint64_t interrupt_flags = cpu_interrupts_disable();
@@ -46,7 +46,7 @@ void* heap_module_allocate(const uint64_t size) {
 }
 void* heap_module_allocate0(const uint64_t size) {
     if (size == 0) {
-        return NULL;
+        return nullptr;
     }
 
     const uint64_t interrupt_flags = cpu_interrupts_disable();
@@ -55,7 +55,7 @@ void* heap_module_allocate0(const uint64_t size) {
     return pointer;
 }
 void heap_module_free(void *pointer) {
-    if (pointer == NULL) {
+    if (pointer == nullptr) {
         return;
     }
 

@@ -44,7 +44,7 @@ void file_offers_create() {
 void file_offers_destroy() {
     file_offer_dict_iterator iterator = file_offer_dict_begin(&registry.offers);
     file_offer *offer;
-    while (file_offer_dict_next(&registry.offers, &iterator, NULL, &offer)) {
+    while (file_offer_dict_next(&registry.offers, &iterator, nullptr, &offer)) {
         file_offer_destroy_files(offer);
     }
     file_offer_dict_destroy(&registry.offers);
@@ -57,7 +57,7 @@ void file_offers_destroy_task(const uint64_t pid) {
 
 
 bool file_offers_add(const uint64_t source_pid, const uint64_t target_pid, const task_files *source_files, const uint64_t count, const uint64_t *fds) {
-    if (source_pid == 0 || target_pid == 0 || source_files == NULL || fds == NULL || count == 0 || count > FILE_SHARE_MAX_FILES || registry.next_id == 0 || file_offer_dict_count(&registry.offers) >= FILE_OFFER_MAX_PENDING) {
+    if (source_pid == 0 || target_pid == 0 || source_files == nullptr || fds == nullptr || count == 0 || count > FILE_SHARE_MAX_FILES || registry.next_id == 0 || file_offer_dict_count(&registry.offers) >= FILE_OFFER_MAX_PENDING) {
         return false;
     }
 
@@ -69,12 +69,12 @@ bool file_offers_add(const uint64_t source_pid, const uint64_t target_pid, const
     };
     for (uint64_t i = 0; i < count; i++) {
         file *source = task_files_get_file(source_files, fds[i]);
-        if (source == NULL || source->vtable->clone == NULL) {
+        if (source == nullptr || source->vtable->clone == nullptr) {
             file_offer_destroy_files(&offer);
             return false;
         }
         offer.files[i] = file_clone(source);
-        if (offer.files[i] == NULL) {
+        if (offer.files[i] == nullptr) {
             file_offer_destroy_files(&offer);
             return false;
         }
@@ -88,19 +88,19 @@ bool file_offers_add(const uint64_t source_pid, const uint64_t target_pid, const
     return true;
 }
 file_share_result file_offers_next(const uint64_t target_pid, file_offer_inbox_entry *entry) {
-    if (target_pid == 0 || entry == NULL) {
+    if (target_pid == 0 || entry == nullptr) {
         return file_share_invalid_argument;
     }
 
-    file_offer *selected = NULL;
+    file_offer *selected = nullptr;
     file_offer_dict_iterator iterator = file_offer_dict_begin(&registry.offers);
     file_offer *offer;
-    while (file_offer_dict_next(&registry.offers, &iterator, NULL, &offer)) {
-        if (offer->target_pid == target_pid && !offer->delivered && (selected == NULL || offer->id < selected->id)) {
+    while (file_offer_dict_next(&registry.offers, &iterator, nullptr, &offer)) {
+        if (offer->target_pid == target_pid && !offer->delivered && (selected == nullptr || offer->id < selected->id)) {
             selected = offer;
         }
     }
-    if (selected == NULL) {
+    if (selected == nullptr) {
         return file_share_empty;
     }
 
@@ -116,18 +116,18 @@ file_share_result file_offers_next(const uint64_t target_pid, file_offer_inbox_e
     return file_share_received;
 }
 bool file_offers_accept(const uint64_t target_pid, const uint64_t source_pid, const uint64_t offer_id, const uint64_t count, task_files *target_files, uint64_t *fds) {
-    if (target_pid == 0 || source_pid == 0 || offer_id == 0 || target_files == NULL || fds == NULL) {
+    if (target_pid == 0 || source_pid == 0 || offer_id == 0 || target_files == nullptr || fds == nullptr) {
         return false;
     }
     file_offer *offer = file_offer_dict_get_ptr(&registry.offers, &offer_id);
-    if (offer == NULL || offer->source_pid != source_pid || offer->target_pid != target_pid || !offer->delivered || offer->count != count) {
+    if (offer == nullptr || offer->source_pid != source_pid || offer->target_pid != target_pid || !offer->delivered || offer->count != count) {
         return false;
     }
     if (!task_files_install_group(target_files, count, offer->files, fds)) {
         return false;
     }
     for (uint64_t i = 0; i < count; i++) {
-        offer->files[i] = NULL;
+        offer->files[i] = nullptr;
     }
     return file_offer_dict_remove(&registry.offers, &offer_id);
 }
@@ -136,7 +136,7 @@ bool file_offers_reject(const uint64_t target_pid, const uint64_t source_pid, co
         return false;
     }
     file_offer *stored = file_offer_dict_get_ptr(&registry.offers, &offer_id);
-    if (stored == NULL || stored->source_pid != source_pid || stored->target_pid != target_pid) {
+    if (stored == nullptr || stored->source_pid != source_pid || stored->target_pid != target_pid) {
         return false;
     }
 
@@ -153,14 +153,14 @@ static void file_offer_destroy_files(file_offer *offer) {
     for (uint64_t i = 0; i < offer->count; i++) {
         if (offer->files[i]) {
             file_close(offer->files[i]);
-            offer->files[i] = NULL;
+            offer->files[i] = nullptr;
         }
     }
 }
 static bool file_offers_remove_one_for_task(const uint64_t pid) {
     file_offer_dict_iterator iterator = file_offer_dict_begin(&registry.offers);
     file_offer *offer;
-    while (file_offer_dict_next(&registry.offers, &iterator, NULL, &offer)) {
+    while (file_offer_dict_next(&registry.offers, &iterator, nullptr, &offer)) {
         if (offer->source_pid != pid && offer->target_pid != pid) {
             continue;
         }

@@ -7,7 +7,6 @@
 #include "modules/core/logger_module/logger_module.h"
 #include "modules/core/panic_module/panic_module.h"
 #include <shared/algorithms.h>
-#include <shared/limits.h>
 #include "page_region.h"
 #include <kernel/memory/page_size.h>
 #include <shared/string.h>
@@ -63,7 +62,7 @@ static void memory_module_on_destroy() {
 
 void* memory_module_allocate_pages(const uint64_t pages_num, const bool wipe) {
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    void *result = NULL;
+    void *result = nullptr;
     uint64_t size = 0;
     if (memory_module.uregions_num == 0 || pages_num == 0) {
         goto done;
@@ -71,7 +70,7 @@ void* memory_module_allocate_pages(const uint64_t pages_num, const bool wipe) {
     for (uint64_t i = 0; i < memory_module.uregions_num; i++) {
         page_region *region = &memory_module.uregions[i];
         result = page_region_reserve_pages(region, pages_num, &size);
-        if (result == NULL) {
+        if (result == nullptr) {
             continue;
         }
         memory_module.allocated_pages += size / MEMORY_PAGE_SIZE;
@@ -80,7 +79,7 @@ void* memory_module_allocate_pages(const uint64_t pages_num, const bool wipe) {
 
 done:
     cpu_interrupts_restore(interrupt_flags);
-    if (result != NULL && wipe) {
+    if (result != nullptr && wipe) {
         memset(result, 0, size);
     }
     return result;
@@ -132,7 +131,7 @@ uint64_t memory_module_get_allocation_size(void *ptr) {
     return result;
 }
 void memory_module_get_stats(uint64_t *used, uint64_t *total_available, uint64_t *total_all) {
-    if (used == NULL && total_available == NULL && total_all == NULL) {
+    if (used == nullptr && total_available == nullptr && total_all == nullptr) {
         return;
     }
     const uint64_t interrupt_flags = cpu_interrupts_disable();
@@ -142,13 +141,13 @@ void memory_module_get_stats(uint64_t *used, uint64_t *total_available, uint64_t
         u += page_region_used(region);
         available += page_region_size(region);
     }
-    if (used != NULL) {
+    if (used != nullptr) {
         *used = u;
     }
-    if (total_available != NULL) {
+    if (total_available != nullptr) {
         *total_available = available;
     }
-    if (total_all != NULL) {
+    if (total_all != nullptr) {
         *total_all = memory_module.total_all;
     }
     cpu_interrupts_restore(interrupt_flags);
@@ -167,11 +166,11 @@ static int32_t memory_module_uregions_comparator(const void *a, const void *b) {
 }
 static void memory_module_parse_memory_map() {
     const struct engine_boot_context *context = engine_get_boot_context();
-    if (context == NULL || context->info == NULL) {
+    if (context == nullptr || context->info == nullptr) {
         PANIC(memory_module_vtable.base.name, "Boot context is null");
     }
     const boot_memory_map *map = &context->info->memory_map;
-    if ((map->descriptors == NULL && map->descriptors_num) || map->descriptors_num > MEMORY_MODULE_REGIONS_MAX_NUM) {
+    if ((map->descriptors == nullptr && map->descriptors_num) || map->descriptors_num > MEMORY_MODULE_REGIONS_MAX_NUM) {
         PANIC(memory_module_vtable.base.name, "Invalid memory map");
     }
 
@@ -260,7 +259,7 @@ static void memory_module_parse_memory_map() {
 
 
 static uint64_t memory_module_allocation_size(void *ptr) {
-    if (memory_module.uregions_num == 0 || ptr == NULL) {
+    if (memory_module.uregions_num == 0 || ptr == nullptr) {
         return 0;
     }
 
@@ -276,7 +275,7 @@ static uint64_t memory_module_allocation_size(void *ptr) {
     return 0;
 }
 static uint64_t memory_module_free_pages_internal(void *ptr) {
-    if (memory_module.uregions_num == 0 || ptr == NULL) {
+    if (memory_module.uregions_num == 0 || ptr == nullptr) {
         return 0;
     }
 

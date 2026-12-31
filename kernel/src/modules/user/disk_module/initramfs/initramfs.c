@@ -24,19 +24,19 @@ static const file_vtable initramfs_open_file_vtable;
 
 
 static const boot_initramfs_file *initramfs_try_find_file(const initramfs *this, const char *name) {
-    if (name == NULL) {
-        return NULL;
+    if (name == nullptr) {
+        return nullptr;
     }
     for (uint64_t i = 0; i < this->initramfs->files_num; i++) {
         if (strcmp(this->initramfs->files[i].name, name) == 0) {
             return &this->initramfs->files[i];
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 static bool initramfs_on_create(filesystem *base, filesystem_init_context *context) {
-    if (context == NULL || context->initramfs == NULL) {
+    if (context == nullptr || context->initramfs == nullptr) {
         return false;
     }
     initramfs *this = (initramfs*)base;
@@ -46,7 +46,7 @@ static bool initramfs_on_create(filesystem *base, filesystem_init_context *conte
 }
 
 static bool initramfs_open_file_on_create(file *base, void *context) {
-    if (context == NULL) {
+    if (context == nullptr) {
         return false;
     }
     ((initramfs_file*)base)->record = context;
@@ -55,31 +55,31 @@ static bool initramfs_open_file_on_create(file *base, void *context) {
 
 static file* initramfs_file_open(filesystem *base, const char *path, const file_mode mode, file_error *error) {
     const boot_initramfs_file *record = initramfs_try_find_file((const initramfs*)base, path);
-    if (mode.existence == file_must_be_new && record != NULL) {
+    if (mode.existence == file_must_be_new && record != nullptr) {
         if (error) {
             *error = file_error_already_exists;
         }
-        return NULL;
+        return nullptr;
     }
     if (mode.access != file_access_read_only || mode.initial_content != file_content_preserve || mode.append) {
         if (error) {
             *error = file_error_read_only;
         }
-        return NULL;
+        return nullptr;
     }
-    if (record == NULL) {
+    if (record == nullptr) {
         if (error) {
             *error = mode.existence == file_must_exist ? file_error_not_found : file_error_read_only;
         }
-        return NULL;
+        return nullptr;
     }
 
     file *opened = file_create(&initramfs_open_file_vtable, mode.access, (void*)record);
-    if (opened == NULL) {
+    if (opened == nullptr) {
         if (error) {
             *error = file_error_memory;
         }
-        return NULL;
+        return nullptr;
     }
     if (error) {
         *error = file_error_ok;

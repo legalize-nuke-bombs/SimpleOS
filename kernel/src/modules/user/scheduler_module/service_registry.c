@@ -36,7 +36,7 @@ void service_registry_create() {
 void service_registry_destroy() {
     service_owners_iterator iterator = service_owners_begin(&registry.owners);
     char **value;
-    while (service_owners_next(&registry.owners, &iterator, NULL, &value)) {
+    while (service_owners_next(&registry.owners, &iterator, nullptr, &value)) {
         heap_module_free(*value);
     }
     service_names_destroy(&registry.names);
@@ -45,12 +45,12 @@ void service_registry_destroy() {
 
 
 bool service_registry_reserve(const uint64_t pid, const char *name) {
-    if (pid == 0 || name == NULL || name[0] == '\0' || service_owners_get_ptr(&registry.owners, &pid) != NULL || service_names_get_ptr(&registry.names, &name) != NULL) {
+    if (pid == 0 || name == nullptr || name[0] == '\0' || service_owners_get_ptr(&registry.owners, &pid) != nullptr || service_names_get_ptr(&registry.names, &name) != nullptr) {
         return false;
     }
 
     char *copy = strdup(name, heap_module_allocate);
-    if (copy == NULL) {
+    if (copy == nullptr) {
         return false;
     }
     if (!service_owners_try_add(&registry.owners, &pid, copy)) {
@@ -72,7 +72,7 @@ bool service_registry_release(const uint64_t pid) {
     }
 
     char **owner = service_owners_get_ptr(&registry.owners, &pid);
-    if (owner == NULL) {
+    if (owner == nullptr) {
         return false;
     }
     char *name = *owner;
@@ -84,9 +84,9 @@ bool service_registry_release(const uint64_t pid) {
     return true;
 }
 uint64_t service_registry_find(const char *name) {
-    if (name == NULL) {
+    if (name == nullptr) {
         return 0;
     }
     const uint64_t *pid = service_names_get_ptr(&registry.names, &name);
-    return pid == NULL ? 0 : *pid;
+    return pid == nullptr ? 0 : *pid;
 }

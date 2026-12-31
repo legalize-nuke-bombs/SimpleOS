@@ -15,9 +15,9 @@ static bool execute_line(char *line);
 static bool read_file(const char *path, char **out_data, uint64_t *out_size);
 
 int main() {
-    char *config = NULL;
+    char *config = nullptr;
     uint64_t config_size;
-    if (!read_file(CONFIG_PATH, &config, &config_size) || memchr(config, '\0', config_size) != NULL) {
+    if (!read_file(CONFIG_PATH, &config, &config_size) || memchr(config, '\0', config_size) != nullptr) {
         free(config);
         return 1;
     }
@@ -29,32 +29,32 @@ int main() {
 
 static bool execute_config(char *config) {
     bool result = true;
-    char *save = NULL;
+    char *save = nullptr;
     char *line = strtok_r(config, "\n", &save);
-    while (line != NULL) {
+    while (line != nullptr) {
         if (!execute_line(line)) {
             result = false;
         }
-        line = strtok_r(NULL, "\n", &save);
+        line = strtok_r(nullptr, "\n", &save);
     }
     return result;
 }
 
 static bool execute_line(char *line) {
-    char *save = NULL;
+    char *save = nullptr;
     char *path = strtok_r(line, " \t\r", &save);
-    if (path == NULL) {
+    if (path == nullptr) {
         return true;
     }
 
     char *user_args[MAX_ARGS];
     uint64_t user_args_num = 0;
-    char *token = strtok_r(NULL, " \t\r", &save);
-    while (token != NULL && user_args_num < MAX_ARGS) {
+    char *token = strtok_r(nullptr, " \t\r", &save);
+    while (token != nullptr && user_args_num < MAX_ARGS) {
         user_args[user_args_num++] = token;
-        token = strtok_r(NULL, " \t\r", &save);
+        token = strtok_r(nullptr, " \t\r", &save);
     }
-    if (token != NULL) {
+    if (token != nullptr) {
         return false;
     }
 
@@ -64,18 +64,18 @@ static bool execute_line(char *line) {
         return false;
     }
 
-    const task_execute_result result = state.api->execute(path, data, data_size, false, NULL, user_args_num, (const char **)user_args);
+    const task_execute_result result = state.api->execute(path, data, data_size, false, nullptr, user_args_num, (const char **)user_args);
     free(data);
     return result.ok;
 }
 
 static bool read_file(const char *path, char **out_data, uint64_t *out_size) {
-    if (path == NULL || out_data == NULL) {
+    if (path == nullptr || out_data == nullptr) {
         return false;
     }
 
     FILE *f = fopen(path, "rb");
-    if (f == NULL) {
+    if (f == nullptr) {
         return false;
     }
     if (fseek(f, 0, SEEK_END) != 0) {
@@ -91,7 +91,7 @@ static bool read_file(const char *path, char **out_data, uint64_t *out_size) {
     rewind(f);
 
     char *buffer = malloc((uint64_t)size + 1);
-    if (buffer == NULL) {
+    if (buffer == nullptr) {
         fclose(f);
         return false;
     }

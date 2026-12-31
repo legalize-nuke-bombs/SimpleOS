@@ -3,14 +3,14 @@
 
 
 bool disk_path_parse(const char *text, disk_path *path) {
-    if (text == NULL || path == NULL) {
+    if (text == nullptr || path == nullptr) {
         return false;
     }
 
     const char *cursor = text;
     uint64_t device_size;
     const char *device = string_next_word(&cursor, ":", &device_size);
-    if (device == NULL || device != text || device[device_size] != ':' || cursor[0] != '/') {
+    if (device == nullptr || device != text || device[device_size] != ':' || cursor[0] != '/') {
         return false;
     }
 

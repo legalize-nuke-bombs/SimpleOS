@@ -20,7 +20,7 @@ static const efi_rt_properties_table* runtime_loader_properties(const efi_contex
 bool runtime_loader_execute(const efi_context *efi_context, boot_runtime *runtime) {
     *runtime = (boot_runtime){0};
     const EFI_RUNTIME_SERVICES *services = efi_context->system_table->RuntimeServices;
-    if (services == NULL || services->GetTime == NULL || services->ResetSystem == NULL) {
+    if (services == nullptr || services->GetTime == nullptr || services->ResetSystem == nullptr) {
         printer_printf("Boot failed: firmware GetTime or ResetSystem is missing.\n");
         return false;
     }
@@ -31,11 +31,11 @@ bool runtime_loader_execute(const efi_context *efi_context, boot_runtime *runtim
         printer_printf("Boot failed: invalid firmware runtime properties table.\n");
         return false;
     }
-    if (properties != NULL && (properties->runtime_services_supported & EFI_RT_SUPPORTED_GET_TIME) == 0) {
+    if (properties != nullptr && (properties->runtime_services_supported & EFI_RT_SUPPORTED_GET_TIME) == 0) {
         printer_printf("Boot failed: firmware GetTime is unsupported after ExitBootServices.\n");
         return false;
     }
-    if (properties != NULL && (properties->runtime_services_supported & EFI_RT_SUPPORTED_RESET_SYSTEM) == 0) {
+    if (properties != nullptr && (properties->runtime_services_supported & EFI_RT_SUPPORTED_RESET_SYSTEM) == 0) {
         printer_printf("Boot failed: firmware ResetSystem is unsupported after ExitBootServices.\n");
         return false;
     }
@@ -57,12 +57,12 @@ static const efi_rt_properties_table* runtime_loader_properties(const efi_contex
             continue;
         }
         const efi_rt_properties_table *properties = entry->VendorTable;
-        if (properties == NULL || properties->version != EFI_RT_PROPERTIES_VERSION ||
+        if (properties == nullptr || properties->version != EFI_RT_PROPERTIES_VERSION ||
             properties->length < sizeof(efi_rt_properties_table)) {
             *valid = false;
-            return NULL;
+            return nullptr;
         }
         return properties;
     }
-    return NULL;
+    return nullptr;
 }

@@ -12,12 +12,12 @@ void SDL_GetSystemTimeLocalePreferences(SDL_DateFormat *df, SDL_TimeFormat *tf) 
     // SDL core supplies ISO dates and 24-hour time before this hook.
 }
 bool SDL_GetCurrentTime(SDL_Time *ticks) {
-    if (ticks == NULL) {
+    if (ticks == nullptr) {
         return SDL_InvalidParamError("ticks");
     }
 
     struct timeval time;
-    if (gettimeofday(&time, NULL) != 0) {
+    if (gettimeofday(&time, nullptr) != 0) {
         return SDL_SetError("Failed to retrieve SimpleOS system time (%i)", errno);
     }
     time.tv_sec = SDL_min(time.tv_sec, SDL_NS_TO_SECONDS(SDL_MAX_TIME) - 1);
@@ -25,7 +25,7 @@ bool SDL_GetCurrentTime(SDL_Time *ticks) {
     return true;
 }
 bool SDL_TimeToDateTime(SDL_Time ticks, SDL_DateTime *dt, const bool localTime) {
-    if (dt == NULL) {
+    if (dt == nullptr) {
         return SDL_InvalidParamError("dt");
     }
 
@@ -49,7 +49,7 @@ bool SDL_TimeToDateTime(SDL_Time ticks, SDL_DateTime *dt, const bool localTime) 
 
     const time_t seconds = (time_t)whole_seconds + utc_offset;
     struct tm value;
-    if (gmtime_r(&seconds, &value) == NULL) {
+    if (gmtime_r(&seconds, &value) == nullptr) {
         return SDL_SetError("Failed to convert SimpleOS system time");
     }
     dt->year = value.tm_year + 1900;

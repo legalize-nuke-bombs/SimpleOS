@@ -1,6 +1,5 @@
 #include "task_frame.h"
 #include <shared/cpu.h>
-#include <shared/limits.h>
 #include <shared/memory.h>
 
 
@@ -89,13 +88,13 @@ static void task_frame_write(void *frame, const struct task_register_values *val
 
 
 void *task_frame_create(void *stack, const uint64_t stack_size, const uint64_t entry, const struct task_start_args *start_args) {
-    if (stack == NULL || entry == 0 || start_args == NULL) {
-        return NULL;
+    if (stack == nullptr || entry == 0 || start_args == nullptr) {
+        return nullptr;
     }
 
     const uint64_t stack_begin = (uint64_t)stack;
     if (stack_size > UINT64_MAX - stack_begin) {
-        return NULL;
+        return nullptr;
     }
 
     const uint64_t stack_end = stack_begin + stack_size;
@@ -103,7 +102,7 @@ void *task_frame_create(void *stack, const uint64_t stack_size, const uint64_t e
     const uint64_t initial_frame_size = task_frame_slots_num * sizeof(uint64_t);
     const uint64_t start_args_size = (sizeof(*start_args) + TASK_STACK_ALIGNMENT - 1) / TASK_STACK_ALIGNMENT * TASK_STACK_ALIGNMENT;
     if (stack_top < stack_begin || stack_top - stack_begin < start_args_size + initial_frame_size) {
-        return NULL;
+        return nullptr;
     }
 
     const uint64_t start_args_address = stack_top - start_args_size;
@@ -122,5 +121,5 @@ void *task_frame_create(void *stack, const uint64_t stack_size, const uint64_t e
 
 
 struct task_start_args* task_frame_start_args(void *frame) {
-    return frame == NULL ? NULL : (struct task_start_args*)((uint8_t*)frame + task_frame_slots_num * sizeof(uint64_t));
+    return frame == nullptr ? nullptr : (struct task_start_args*)((uint8_t*)frame + task_frame_slots_num * sizeof(uint64_t));
 }

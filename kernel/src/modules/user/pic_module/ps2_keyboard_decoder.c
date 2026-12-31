@@ -12,13 +12,13 @@ static bool ps2_keyboard_decoder_key_code_valid(uint8_t key_code);
 
 
 void ps2_keyboard_decoder_create(ps2_keyboard_decoder *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return;
     }
     *this = (ps2_keyboard_decoder){0};
 }
 void ps2_keyboard_decoder_destroy(ps2_keyboard_decoder *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return;
     }
     *this = (ps2_keyboard_decoder){0};
@@ -26,7 +26,7 @@ void ps2_keyboard_decoder_destroy(ps2_keyboard_decoder *this) {
 
 
 bool ps2_keyboard_decoder_decode(ps2_keyboard_decoder *this, const uint8_t raw_code, ps2_keyboard_event *event) {
-    if (this == NULL || event == NULL) {
+    if (this == nullptr || event == nullptr) {
         return false;
     }
     if (this->pause_bytes_remaining) {

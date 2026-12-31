@@ -6,7 +6,6 @@
 #include "core/engine.h"
 #include "core/engine_boot_context.h"
 #include <shared/cpu.h>
-#include <shared/limits.h>
 
 
 #define TSC_FREQUENCY_MIN ((uint64_t)1000000)
@@ -43,16 +42,16 @@ static void clock_smart_module_on_create() {
     }
 
     const boot_get_time get_time = info->runtime.get_time;
-    if (get_time == NULL) {
+    if (get_time == nullptr) {
         PANIC(clock_smart_module_vtable.base.name, "Firmware GetTime is unavailable");
     }
 
     uint64_t tsc_before;
     uint64_t tsc_after;
     boot_time firmware = {0};
-    cpu_rdtscp(&tsc_before, NULL);
-    const uint64_t status = get_time(&firmware, NULL);
-    cpu_rdtscp(&tsc_after, NULL);
+    cpu_rdtscp(&tsc_before, nullptr);
+    const uint64_t status = get_time(&firmware, nullptr);
+    cpu_rdtscp(&tsc_after, nullptr);
     if (status) {
         PANIC(clock_smart_module_vtable.base.name, "Firmware GetTime failed status=%llu", (unsigned long long)status);
     }
@@ -99,7 +98,7 @@ static bool clock_smart_get_ns(uint64_t *output) {
 
 static uint64_t clock_smart_elapsed_nanoseconds() {
     uint64_t now;
-    cpu_rdtscp(&now, NULL);
+    cpu_rdtscp(&now, nullptr);
     const uint64_t cycles = now - clock_smart_module.start_tsc;
     const uint64_t seconds = cycles / clock_smart_module.tsc_frequency;
     const uint64_t remaining_cycles = cycles % clock_smart_module.tsc_frequency;

@@ -44,8 +44,8 @@ static inline bool NAME##_internal_allocate_values(NAME *this, uint32_t bucket_s
 static inline int32_t NAME##_internal_take_value(NAME *this); \
 \
 static inline void NAME##_create(NAME *this) { \
-    this->values = NULL; \
-    this->buckets = NULL; \
+    this->values = nullptr; \
+    this->buckets = nullptr; \
     this->values_capacity = 0; \
     this->values_used = 0; \
     this->count = 0; \
@@ -57,8 +57,8 @@ static inline void NAME##_destroy(NAME *this) { \
     if (this->values) { \
         FREE_FN(this->values); \
     } \
-    this->values = NULL; \
-    this->buckets = NULL; \
+    this->values = nullptr; \
+    this->buckets = nullptr; \
     this->values_capacity = 0; \
     this->values_used = 0; \
     this->count = 0; \
@@ -93,7 +93,7 @@ static inline bool NAME##_try_add(NAME *this, KEY_T const *key, VAL_T const valu
 \
 static inline VAL_T* NAME##_get_ptr(const NAME *this, KEY_T const *key) { \
     const int32_t bucket = NAME##_internal_find_bucket(this, key, HASH_FN(key)); \
-    return bucket == TDICT_NONE ? NULL : &this->values[this->buckets[bucket]].value; \
+    return bucket == TDICT_NONE ? nullptr : &this->values[this->buckets[bucket]].value; \
 } \
 \
 static inline bool NAME##_remove(NAME *this, KEY_T const *key) { \
@@ -134,10 +134,10 @@ static inline bool NAME##_next(const NAME *this, NAME##_iterator *iterator, KEY_
     while (iterator->value_index < this->values_used) { \
         NAME##_stored_value *stored_value = &this->values[iterator->value_index++]; \
         if (stored_value->occupied) { \
-            if (key != NULL) { \
+            if (key != nullptr) { \
                 *key = &stored_value->key; \
             } \
-            if (value != NULL) { \
+            if (value != nullptr) { \
                 *value = &stored_value->value; \
             } \
             return true; \
@@ -156,7 +156,7 @@ static inline void NAME##_internal_reset_buckets(NAME *this) { \
     memset32(this->buckets, (uint32_t)TDICT_NONE, NAME##_internal_bucket_count(this)); \
 } \
 static inline int32_t NAME##_internal_find_bucket(const NAME *this, KEY_T const *key, const uint64_t hash) { \
-    if (this->buckets == NULL) { \
+    if (this->buckets == nullptr) { \
         return TDICT_NONE; \
     } \
     const uint64_t mask = NAME##_internal_bucket_mask(this); \
@@ -182,7 +182,7 @@ static inline bool NAME##_internal_allocate_values(NAME *this, const uint32_t bu
     NAME##_stored_value *values = ALLOC_FN( \
         sizeof(NAME##_stored_value) * values_capacity + sizeof(int32_t) * bucket_count \
     ); \
-    if (values == NULL) { \
+    if (values == nullptr) { \
         return false; \
     } \
     if (this->values_used > 0) { \
@@ -209,7 +209,7 @@ static inline int32_t NAME##_internal_take_value(NAME *this) { \
         this->free_value_index = this->values[value_index].next_free_value_index; \
         return value_index; \
     } \
-    if (this->values == NULL) { \
+    if (this->values == nullptr) { \
         if (!NAME##_internal_allocate_values(this, this->bucket_shift)) { \
             return TDICT_NONE; \
         } \

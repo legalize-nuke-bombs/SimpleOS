@@ -1,7 +1,6 @@
 #include "pipefs.h"
 #include "pipe_buffer.h"
 #include "modules/user/heap_module/heap_module.h"
-#include <shared/limits.h>
 
 
 typedef struct pipe_record {
@@ -35,11 +34,11 @@ file* pipefs_create(const uint64_t capacity, const uint64_t record_size, file_er
         *error = file_error_invalid_argument;
     }
     if (capacity == 0 || capacity > INT64_MAX || record_size > capacity || (record_size && capacity % record_size)) {
-        return NULL;
+        return nullptr;
     }
 
     pipe_record *record = heap_module_allocate0(sizeof(pipe_record));
-    if (record == NULL) {
+    if (record == nullptr) {
         goto memory_error;
     }
     record->record_size = record_size;
@@ -50,7 +49,7 @@ file* pipefs_create(const uint64_t capacity, const uint64_t record_size, file_er
     }
 
     file *result = file_create(&pipe_write_file_vtable, file_access_write_only, record);
-    if (result == NULL) {
+    if (result == nullptr) {
         pipe_buffer_destroy(&record->buffer);
         heap_module_free(record);
         goto memory_error;
@@ -64,36 +63,36 @@ memory_error:
     if (error) {
         *error = file_error_memory;
     }
-    return NULL;
+    return nullptr;
 }
 file* pipefs_open(file *source, const file_access access, file_error *error) {
     if (error) {
         *error = file_error_invalid_argument;
     }
     pipe_record *record = pipefs_get_record(source);
-    if (record == NULL) {
+    if (record == nullptr) {
         if (error) {
             *error = file_error_bad_descriptor;
         }
-        return NULL;
+        return nullptr;
     }
     if (access != file_access_read_only && access != file_access_write_only) {
-        return NULL;
+        return nullptr;
     }
     if ((access == file_access_read_only ? record->readers : record->writers) == UINT64_MAX) {
         if (error) {
             *error = file_error_no_resources;
         }
-        return NULL;
+        return nullptr;
     }
 
     const file_vtable *vtable = access == file_access_read_only ? &pipe_read_file_vtable : &pipe_write_file_vtable;
     file *result = file_create(vtable, access, record);
-    if (result == NULL) {
+    if (result == nullptr) {
         if (error) {
             *error = file_error_memory;
         }
-        return NULL;
+        return nullptr;
     }
     if (error) {
         *error = file_error_ok;
@@ -103,8 +102,8 @@ file* pipefs_open(file *source, const file_access access, file_error *error) {
 
 
 static pipe_record* pipefs_get_record(file *source) {
-    if (source == NULL || (source->vtable != &pipe_read_file_vtable && source->vtable != &pipe_write_file_vtable)) {
-        return NULL;
+    if (source == nullptr || (source->vtable != &pipe_read_file_vtable && source->vtable != &pipe_write_file_vtable)) {
+        return nullptr;
     }
     return ((pipe_file*)source)->record;
 }

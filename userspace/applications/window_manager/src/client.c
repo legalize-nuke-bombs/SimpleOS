@@ -23,7 +23,7 @@ void client_destroy(client *this) {
 }
 
 bool client_take_files(client *this, const file_offer_inbox_entry *files) {
-    if (this->pid || files == NULL || files->source_pid == 0 || files->count != WM_FILE_COUNT) {
+    if (this->pid || files == nullptr || files->source_pid == 0 || files->count != WM_FILE_COUNT) {
         return false;
     }
 
@@ -38,7 +38,7 @@ bool client_take_files(client *this, const file_offer_inbox_entry *files) {
     return true;
 }
 void client_reject_files(const file_offer_inbox_entry *files) {
-    if (files == NULL || files->source_pid == 0) {
+    if (files == nullptr || files->source_pid == 0) {
         return;
     }
     if (files->count == WM_FILE_COUNT) {
@@ -134,12 +134,12 @@ static bool client_handle_connect(client *this, const wm_connect *connect) {
     }
 
     this->pixels = state.api->file_direct_read(this->framebuffer_fd);
-    if (this->pixels == NULL) {
+    if (this->pixels == nullptr) {
         client_send(this, wm_server_message_rejected);
         return false;
     }
     this->connected = true;
     bool visible;
-    state.api->display_get_current_tab(&visible, NULL);
+    state.api->display_get_current_tab(&visible, nullptr);
     return client_send(this, wm_server_message_accepted) && client_send_visibility(this, visible);
 }

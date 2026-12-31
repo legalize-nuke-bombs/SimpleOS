@@ -63,7 +63,7 @@ static const uint64_t commands_num = sizeof(commands) / sizeof(commands[0]);
 
 
 bool commands_execute(const char *line) {
-    if (line == NULL) {
+    if (line == nullptr) {
         return false;
     }
 
@@ -73,7 +73,7 @@ bool commands_execute(const char *line) {
     while (words_num < COMMANDS_WORDS_CAPACITY) {
         uint64_t word_size = 0;
         const char *word = string_next_word(&cursor, " \t\r\n", &word_size);
-        if (word == NULL) {
+        if (word == nullptr) {
             break;
         }
         words[words_num++] = (command_argument){
@@ -109,7 +109,7 @@ static bool commands_help(const command_argument *args) {
 
 
 static bool commands_ls(const command_argument *args) {
-    const EFI_STATUS status = disk_directory_for_each(commands_ls_file, NULL);
+    const EFI_STATUS status = disk_directory_for_each(commands_ls_file, nullptr);
     if (EFI_ERROR(status)) {
         printer_printf("Failed to list boot files, status=0x%llX.\n", (unsigned long long)status);
     }
@@ -123,7 +123,7 @@ static bool commands_cat(const command_argument *args) {
         return false;
     }
 
-    void *data = NULL;
+    void *data = nullptr;
     uint64_t size = 0;
     EFI_STATUS status = disk_file_get_size(file_name, &size);
     if (!EFI_ERROR(status) && size >= TEXT_FILE_CAPACITY) {
@@ -132,7 +132,7 @@ static bool commands_cat(const command_argument *args) {
     }
     if (!EFI_ERROR(status) && size > 0) {
         data = memory_allocate_heaped(&memory_loader, size);
-        if (data == NULL) {
+        if (data == nullptr) {
             status = EFI_OUT_OF_RESOURCES;
         }
     }
@@ -141,10 +141,10 @@ static bool commands_cat(const command_argument *args) {
         status = disk_file_read(file_name, data, capacity, &size);
     }
     if (EFI_ERROR(status)) {
-        if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
+        if (data != nullptr && !memory_free_heaped(&memory_loader, data)) {
             printer_printf("Failed to release file buffer.\n");
         }
-        commands_print_disk_error("Failed to read file", file_name, NULL, status);
+        commands_print_disk_error("Failed to read file", file_name, nullptr, status);
         return false;
     }
 
@@ -168,7 +168,7 @@ static bool commands_cat(const command_argument *args) {
             printer_put_char('\n');
         }
     }
-    if (data != NULL && !memory_free_heaped(&memory_loader, data)) {
+    if (data != nullptr && !memory_free_heaped(&memory_loader, data)) {
         printer_printf("Failed to release file buffer.\n");
     }
     return false;
@@ -192,7 +192,7 @@ static bool commands_touch(const command_argument *args) {
     }
     const EFI_STATUS status = disk_file_create_empty(file_name);
     if (EFI_ERROR(status)) {
-        commands_print_disk_error("Failed to create file", file_name, NULL, status);
+        commands_print_disk_error("Failed to create file", file_name, nullptr, status);
     }
     return false;
 }
@@ -233,7 +233,7 @@ static bool commands_rm(const command_argument *args) {
     }
     const EFI_STATUS status = disk_file_delete(file_name);
     if (status != EFI_SUCCESS) {
-        commands_print_disk_error("Failed to delete file", file_name, NULL, status);
+        commands_print_disk_error("Failed to delete file", file_name, nullptr, status);
     }
     return false;
 }
@@ -314,7 +314,7 @@ static const char* commands_disk_error_message(const EFI_STATUS status) {
         case EFI_WARN_DELETE_FAILURE:
             return "Firmware could not delete the file";
         default:
-            return NULL;
+            return nullptr;
     }
 }
 static void commands_print_disk_error(const char *action, const char16_t *source, const char16_t *destination, const EFI_STATUS status) {

@@ -1,6 +1,5 @@
 #include "task_memory.h"
 #include "modules/user/memory_module/memory_module.h"
-#include <shared/limits.h>
 
 
 void task_memory_create(task_memory *this) {
@@ -21,12 +20,12 @@ static void task_memory_remove_allocation(task_memory *this, uint64_t index);
 void* task_memory_allocate_pages(task_memory *this, const uint64_t pages_num) {
     // User allocations are always zeroed before becoming visible to the task.
     void *ptr = memory_module_allocate_pages(pages_num, true);
-    if (ptr == NULL) {
-        return NULL;
+    if (ptr == nullptr) {
+        return nullptr;
     }
     if (!task_allocations_add(&this->allocations, ptr)) {
         memory_module_free_pages(ptr);
-        return NULL;
+        return nullptr;
     }
     return ptr;
 }

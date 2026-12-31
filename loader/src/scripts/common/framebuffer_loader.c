@@ -13,7 +13,7 @@ bool framebuffer_loader_execute(const efi_context *efi_context, boot_framebuffer
     *framebuffer = (boot_framebuffer){0};
     EFI_STATUS status = EFI_SUCCESS;
     EFI_GRAPHICS_OUTPUT_PROTOCOL *graphics_output = framebuffer_loader_acquire(efi_context, &status);
-    if (graphics_output == NULL || graphics_output->Mode == NULL || graphics_output->Mode->Info == NULL) {
+    if (graphics_output == nullptr || graphics_output->Mode == nullptr || graphics_output->Mode->Info == nullptr) {
         printer_printf("Boot failed: failed to acquire framebuffer, status=0x%llX.\n", (unsigned long long)status);
         return false;
     }
@@ -49,22 +49,22 @@ bool framebuffer_loader_execute(const efi_context *efi_context, boot_framebuffer
 static EFI_GRAPHICS_OUTPUT_PROTOCOL* framebuffer_loader_acquire(const efi_context *efi_context, EFI_STATUS *status) {
     EFI_GUID graphics_output_guid = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;
     const EFI_BOOT_SERVICES *boot_services = efi_context->system_table->BootServices;
-    void *protocol = NULL;
+    void *protocol = nullptr;
     *status = boot_services->HandleProtocol(
         efi_context->system_table->ConsoleOutHandle,
         &graphics_output_guid,
         &protocol
     );
-    if (!EFI_ERROR(*status) && protocol != NULL) {
+    if (!EFI_ERROR(*status) && protocol != nullptr) {
         return protocol;
     }
 
-    protocol = NULL;
-    *status = boot_services->LocateProtocol(&graphics_output_guid, NULL, &protocol);
+    protocol = nullptr;
+    *status = boot_services->LocateProtocol(&graphics_output_guid, nullptr, &protocol);
     if (EFI_ERROR(*status)) {
-        return NULL;
+        return nullptr;
     }
-    if (protocol == NULL) {
+    if (protocol == nullptr) {
         *status = EFI_DEVICE_ERROR;
     }
     return protocol;

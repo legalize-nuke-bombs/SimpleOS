@@ -1,7 +1,6 @@
 #include "shmfs.h"
 #include "modules/user/heap_module/heap_module.h"
 #include <shared/memory.h>
-#include <shared/limits.h>
 
 
 typedef struct shm_record {
@@ -37,22 +36,22 @@ file* shmfs_create(const uint64_t size, file_error *error) {
         *error = file_error_invalid_argument;
     }
     if (size == 0 || size > INT64_MAX) {
-        return NULL;
+        return nullptr;
     }
 
     shm_record *record = heap_module_allocate0(sizeof(shm_record));
-    if (record == NULL) {
+    if (record == nullptr) {
         goto memory_error;
     }
     record->data = heap_module_allocate0(size);
-    if (record->data == NULL) {
+    if (record->data == nullptr) {
         heap_module_free(record);
         goto memory_error;
     }
     record->size = size;
 
     file *result = file_create(&shm_file_vtable, file_access_write_only, record);
-    if (result == NULL) {
+    if (result == nullptr) {
         shm_record_destroy(record);
         goto memory_error;
     }
@@ -65,20 +64,20 @@ memory_error:
     if (error) {
         *error = file_error_memory;
     }
-    return NULL;
+    return nullptr;
 }
 file* shmfs_open(file *source, const file_access access, file_error *error) {
     if (error) {
         *error = file_error_invalid_argument;
     }
-    if (source == NULL || source->vtable != &shm_file_vtable) {
+    if (source == nullptr || source->vtable != &shm_file_vtable) {
         if (error) {
             *error = file_error_bad_descriptor;
         }
-        return NULL;
+        return nullptr;
     }
     if (access != file_access_read_only && access != file_access_write_only) {
-        return NULL;
+        return nullptr;
     }
 
     shm_record *record = ((shm_file*)source)->record;
@@ -86,14 +85,14 @@ file* shmfs_open(file *source, const file_access access, file_error *error) {
         if (error) {
             *error = file_error_no_resources;
         }
-        return NULL;
+        return nullptr;
     }
     file *result = file_create(&shm_file_vtable, access, record);
-    if (result == NULL) {
+    if (result == nullptr) {
         if (error) {
             *error = file_error_memory;
         }
-        return NULL;
+        return nullptr;
     }
     if (error) {
         *error = file_error_ok;

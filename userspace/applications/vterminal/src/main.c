@@ -26,7 +26,7 @@ int main(const int argc, char **argv) {
     }
 
     terminal *term = terminal_create(tab);
-    if (term == NULL) {
+    if (term == nullptr) {
         state.api->display_release_tab(tab);
         return 1;
     }
@@ -39,12 +39,12 @@ int main(const int argc, char **argv) {
 
 
 static bool parse_tab(const char *text, uint64_t *output) {
-    if (text == NULL) {
+    if (text == nullptr) {
         return false;
     }
 
     errno = 0;
-    char *end = NULL;
+    char *end = nullptr;
     const uint64_t tab = strtoull(text, &end, 10);
     if (errno == ERANGE || end == text || *end != '\0' || tab >= DISPLAY_MODULE_TABS_NUM || tab == DISPLAY_MODULE_KERNEL_TAB) {
         return false;

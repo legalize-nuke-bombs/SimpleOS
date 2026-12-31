@@ -12,7 +12,7 @@ uint64_t hash_u64(uint64_t value) {
 
 
 uint64_t hash_string(const char *value) {
-    if (value == NULL) {
+    if (value == nullptr) {
         return 0;
     }
     uint64_t hash = 14695981039346656037ULL;

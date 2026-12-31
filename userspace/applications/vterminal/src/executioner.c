@@ -51,12 +51,12 @@ bool executioner_active(const executioner *this) {
     return this->pid || this->stdin_fd != FD_INVALID || this->stdout_fd != FD_INVALID || this->stderr_fd != FD_INVALID || this->input_size;
 }
 bool executioner_start(executioner *this, const char *command) {
-    if (executioner_active(this) || command == NULL) {
+    if (executioner_active(this) || command == nullptr) {
         return false;
     }
 
     char *copy = strdup(command);
-    if (copy == NULL) {
+    if (copy == nullptr) {
         printer_println(this->printer, "out of memory");
         printer_flush(this->printer);
         return false;
@@ -136,7 +136,7 @@ bool executioner_queue_input(executioner *this, const char *line) {
     if (this->stdin_fd == FD_INVALID) {
         return true;
     }
-    if (line == NULL || this->input_size) {
+    if (line == nullptr || this->input_size) {
         return false;
     }
 
@@ -180,24 +180,24 @@ bool executioner_finished(executioner *this, child_exit *exit) {
 
 static int executioner_parse_args(char *command, char **argv, const int max_args) {
     int argc = 0;
-    char *save = NULL;
+    char *save = nullptr;
     char *token = strtok_r(command, " \t\r", &save);
-    while (token != NULL && argc < max_args - 1) {
+    while (token != nullptr && argc < max_args - 1) {
         argv[argc++] = token;
-        token = strtok_r(NULL, " \t\r", &save);
+        token = strtok_r(nullptr, " \t\r", &save);
     }
-    if (token != NULL) {
+    if (token != nullptr) {
         return -1;
     }
-    argv[argc] = NULL;
+    argv[argc] = nullptr;
     return argc;
 }
 static bool executioner_read_file(const char *path, char **out_data, uint64_t *out_size) {
-    if (path == NULL || out_data == NULL || out_size == NULL) {
+    if (path == nullptr || out_data == nullptr || out_size == nullptr) {
         return false;
     }
     FILE *file = fopen(path, "rb");
-    if (file == NULL) {
+    if (file == nullptr) {
         return false;
     }
     if (fseek(file, 0, SEEK_END) != 0) {
@@ -213,7 +213,7 @@ static bool executioner_read_file(const char *path, char **out_data, uint64_t *o
 
     const uint64_t size = (uint64_t)signed_size;
     char *data = malloc(size + 1);
-    if (data == NULL) {
+    if (data == nullptr) {
         fclose(file);
         return false;
     }

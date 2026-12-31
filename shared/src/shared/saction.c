@@ -26,7 +26,7 @@ void saction_invoke(struct saction *this, void *context) {
 
 
 bool saction_try_subscribe(struct saction *this, void *listener, void (*callback)(void *listener, void *context)) {
-    if (this->invoking || callback == NULL) {
+    if (this->invoking || callback == nullptr) {
         return false;
     }
     for (uint16_t i = 0; i < this->methods_count; i++) {

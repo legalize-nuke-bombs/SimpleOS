@@ -30,7 +30,7 @@ static const char* editor_disk_error_message(EFI_STATUS status);
 
 
 void editor_open(const char16_t *file_name) {
-    if (file_name == NULL) {
+    if (file_name == nullptr) {
         printer_printf("Invalid file name.\n");
         return;
     }
@@ -51,7 +51,7 @@ void editor_open(const char16_t *file_name) {
     }
 
     editor_document *document = editor_document_create(&memory_loader);
-    if (document == NULL) {
+    if (document == nullptr) {
         printer_printf("Not enough memory for the editor document.\n");
         return;
     }
@@ -72,11 +72,11 @@ void editor_open(const char16_t *file_name) {
 
 
 static bool editor_load(editor_document *document, const char16_t *file_name) {
-    void *data = NULL;
+    void *data = nullptr;
     uint64_t size = 0;
     EFI_STATUS status = disk_file_get_size(file_name, &size);
     if (status == EFI_NOT_FOUND) {
-        return editor_document_load(document, NULL, 0) == EDITOR_DOCUMENT_LOAD_OK;
+        return editor_document_load(document, nullptr, 0) == EDITOR_DOCUMENT_LOAD_OK;
     }
     if (!EFI_ERROR(status) && size >= EDITOR_DOCUMENT_CAPACITY) {
         printer_printf("File must be smaller than 64 KiB.\n");
@@ -84,7 +84,7 @@ static bool editor_load(editor_document *document, const char16_t *file_name) {
     }
     if (!EFI_ERROR(status) && size > 0) {
         data = memory_allocate_heaped(&memory_loader, size);
-        if (data == NULL) {
+        if (data == nullptr) {
             status = EFI_OUT_OF_RESOURCES;
         }
     }
@@ -244,7 +244,7 @@ static void editor_render(editor_session *session, const char16_t *file_name) {
 }
 static void editor_render_status(const editor_session *session, const char16_t *file_name) {
     char status[EDITOR_STATUS_SIZE];
-    const char *message = NULL;
+    const char *message = nullptr;
     if (session->quit_pending) {
         message = "Unsaved changes. Press Esc again to quit.";
     }
@@ -336,6 +336,6 @@ static const char* editor_disk_error_message(const EFI_STATUS status) {
         case EFI_VOLUME_CORRUPTED:
             return "Filesystem data is corrupted";
         default:
-            return NULL;
+            return nullptr;
     }
 }

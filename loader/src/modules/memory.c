@@ -17,14 +17,14 @@ void memory_create(const efi_context *efi_context) {
     memory_handoff = (memory_scope){0};
 }
 bool memory_destroy() {
-    memory.boot_services = NULL;
+    memory.boot_services = nullptr;
     return memory_loader.allocated_pages == memory_loader.released_pages &&
            memory_loader.allocations_heap == memory_loader.frees_heap;
 }
 
 void* memory_allocate_paged(memory_scope *scope, const uint64_t size) {
-    if (scope == NULL || size == 0 || memory.boot_services == NULL) {
-        return NULL;
+    if (scope == nullptr || size == 0 || memory.boot_services == nullptr) {
+        return nullptr;
     }
     const uint64_t pages = (size / EFI_PAGE_SIZE) + (size % EFI_PAGE_SIZE > 0);
     EFI_PHYSICAL_ADDRESS addr = 0;
@@ -35,13 +35,13 @@ void* memory_allocate_paged(memory_scope *scope, const uint64_t size) {
         &addr
     );
     if (EFI_ERROR(status)) {
-        return NULL;
+        return nullptr;
     }
     scope->allocated_pages += pages;
     return (void*)addr;
 }
 bool memory_free_paged(memory_scope *scope, void *ptr, const uint64_t size) {
-    if (scope == NULL || ptr == NULL || size == 0 || memory.boot_services == NULL) {
+    if (scope == nullptr || ptr == nullptr || size == 0 || memory.boot_services == nullptr) {
         return false;
     }
     const uint64_t pages = (size / EFI_PAGE_SIZE) + (size % EFI_PAGE_SIZE > 0);
@@ -54,23 +54,23 @@ bool memory_free_paged(memory_scope *scope, void *ptr, const uint64_t size) {
 }
 
 void *memory_allocate_heaped(memory_scope *scope, const uint64_t size) {
-    if (scope == NULL || size == 0 || memory.boot_services == NULL) {
-        return NULL;
+    if (scope == nullptr || size == 0 || memory.boot_services == nullptr) {
+        return nullptr;
     }
-    void *ptr = NULL;
+    void *ptr = nullptr;
     const EFI_STATUS status = memory.boot_services->AllocatePool(
         EfiLoaderData,
         (UINTN)size,
         &ptr
     );
     if (EFI_ERROR(status)) {
-        return NULL;
+        return nullptr;
     }
     scope->allocations_heap++;
     return ptr;
 }
 bool memory_free_heaped(memory_scope *scope, void *ptr) {
-    if (scope == NULL || ptr == NULL || memory.boot_services == NULL) {
+    if (scope == nullptr || ptr == nullptr || memory.boot_services == nullptr) {
         return false;
     }
     const EFI_STATUS status = memory.boot_services->FreePool(ptr);

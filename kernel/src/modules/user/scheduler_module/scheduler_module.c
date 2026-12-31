@@ -55,7 +55,7 @@ static void scheduler_module_resume_next(struct task *next, const struct timer_c
 
 
 static void scheduler_module_on_create() {
-    scheduler_module.api = NULL;
+    scheduler_module.api = nullptr;
     service_registry_create();
     tab_registry_create();
     file_offers_create();
@@ -72,7 +72,7 @@ static void scheduler_module_on_destroy() {
     timer_module_unsubscribe(&scheduler_module);
     tasks_iterator iterator = tasks_begin(&scheduler_module.tasks);
     struct task *task;
-    while (tasks_next(&scheduler_module.tasks, &iterator, NULL, &task)) {
+    while (tasks_next(&scheduler_module.tasks, &iterator, nullptr, &task)) {
         scheduler_module_detach_children(task);
         task_destroy(task);
     }
@@ -89,14 +89,14 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
     struct task task;
     bool task_ready = false;
     bool published = false;
-    if (data == NULL || size == 0 || scheduler_module.api == NULL) {
+    if (data == nullptr || size == 0 || scheduler_module.api == nullptr) {
         result.error = task_execute_error_invalid_argument;
         return result;
     }
     LOG(INFO, "Scheduler module is loading task name=%s...", name ? name : "(null)");
 
     const char *trusted_name = integrity_module_check(data, size);
-    if ((scheduler_module.block_untrusted || block_untrusted) && trusted_name == NULL) {
+    if ((scheduler_module.block_untrusted || block_untrusted) && trusted_name == nullptr) {
         LOG(INFO, "Schedule module blocked untrusted task %s", name ? name : "(null)");
         result.error = task_execute_error_untrusted;
         goto done;
@@ -127,8 +127,8 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
     task_ready = true;
 
     const uint64_t interrupt_flags = cpu_interrupts_disable();
-    struct task *parent = parent_pid ? tasks_get_ptr(&scheduler_module.tasks, &parent_pid) : NULL;
-    if (parent_pid && (parent == NULL || task_state_is_finished(parent->state))) {
+    struct task *parent = parent_pid ? tasks_get_ptr(&scheduler_module.tasks, &parent_pid) : nullptr;
+    if (parent_pid && (parent == nullptr || task_state_is_finished(parent->state))) {
         result.error = task_execute_error_invalid_parent;
     }
     else if (scheduler_module.tasks_counter == UINT64_MAX) {
@@ -183,7 +183,7 @@ done:
 
 static void scheduler_module_handle_tick(void *listener, void *context) {
     const struct timer_callback_args *args = context;
-    if (args->interrupted_frame == NULL) {
+    if (args->interrupted_frame == nullptr) {
         PANIC(scheduler_module_vtable.base.name, "Timer tick has no interrupted frame");
     }
 
@@ -200,7 +200,7 @@ static void scheduler_module_save_current(void *interrupted_frame) {
     }
 
     struct task *current = tasks_get_ptr(&scheduler_module.tasks, &scheduler_module.current_pid);
-    if (current == NULL) {
+    if (current == nullptr) {
         PANIC(scheduler_module_vtable.base.name, "Current task not found");
     }
 
@@ -227,7 +227,7 @@ static void scheduler_module_detach_children(struct task *task) {
 static void scheduler_module_reap_done() {
     tasks_iterator iterator = tasks_begin(&scheduler_module.tasks);
     struct task *task;
-    while (tasks_next(&scheduler_module.tasks, &iterator, NULL, &task)) {
+    while (tasks_next(&scheduler_module.tasks, &iterator, nullptr, &task)) {
         if (task->state != task_state_finished || task->pid == scheduler_module.current_pid) {
             continue;
         }
@@ -238,7 +238,7 @@ static void scheduler_module_reap_done() {
             struct task *parent = tasks_get_ptr(&scheduler_module.tasks, &task->parent_pid);
             if (parent) {
                 child_record *record = child_records_get_ptr(&parent->children, &task_pid);
-                if (record == NULL) {
+                if (record == nullptr) {
                     PANIC(scheduler_module_vtable.base.name, "Child exit record not found");
                 }
                 record->exit_code = task_exit_code;
@@ -255,16 +255,16 @@ static void scheduler_module_reap_done() {
 // TODO: Use a ready queue for next-task selection.
 static struct task *scheduler_module_find_next() {
     if (!engine_is_running()) {
-        return NULL;
+        return nullptr;
     }
 
-    struct task *first = NULL;
+    struct task *first = nullptr;
     bool after_current = scheduler_module.current_pid == 0;
     uint64_t now = 0;
     bool now_valid = false;
     tasks_iterator iterator = tasks_begin(&scheduler_module.tasks);
     struct task *task;
-    while (tasks_next(&scheduler_module.tasks, &iterator, NULL, &task)) {
+    while (tasks_next(&scheduler_module.tasks, &iterator, nullptr, &task)) {
         if (task->state == task_state_sleeping) {
             if (!now_valid) {
                 now_valid = clock_dumb_get_ns(&now);
@@ -277,7 +277,7 @@ static struct task *scheduler_module_find_next() {
             if (after_current) {
                 return task;
             }
-            if (first == NULL) {
+            if (first == nullptr) {
                 first = task;
             }
         }
@@ -288,7 +288,7 @@ static struct task *scheduler_module_find_next() {
     return first;
 }
 static void scheduler_module_resume_next(struct task *next, const struct timer_callback_args *args) {
-    if (next == NULL) {
+    if (next == nullptr) {
         scheduler_module.current_pid = 0;
         *args->next_frame = scheduler_module.idle_frame;
         *args->next_frame_is_initial = false;
@@ -316,7 +316,7 @@ static void scheduler_module_elf_free(void *memory, const uint64_t size) {
 
 struct task* scheduler_module_current_task() {
     if (scheduler_module.current_pid == 0) {
-        return NULL;
+        return nullptr;
     }
     return tasks_get_ptr(&scheduler_module.tasks, &scheduler_module.current_pid);
 }
@@ -325,7 +325,7 @@ struct task *scheduler_module_get_task(const uint64_t pid) {
 }
 bool scheduler_module_push_input(const uint64_t pid, const input_event *event) {
     struct task *task = scheduler_module_get_task(pid);
-    if (task == NULL || task_state_is_finished(task->state) || event == NULL) {
+    if (task == nullptr || task_state_is_finished(task->state) || event == nullptr) {
         return false;
     }
     input_queue_push(&task->input, *event);
@@ -334,11 +334,11 @@ bool scheduler_module_push_input(const uint64_t pid, const input_event *event) {
 
 
 child_exit_result scheduler_module_take_any_child_exit(child_exit *exit) {
-    if (exit == NULL) {
+    if (exit == nullptr) {
         return child_exit_no_child;
     }
     struct task *parent = scheduler_module_current_task();
-    if (parent == NULL) {
+    if (parent == nullptr) {
         return child_exit_no_child;
     }
 
@@ -357,16 +357,16 @@ child_exit_result scheduler_module_take_any_child_exit(child_exit *exit) {
     return child_records_count(&parent->children) ? child_exit_not_ready : child_exit_no_child;
 }
 child_exit_result scheduler_module_take_specific_child_exit(const uint64_t pid, child_exit *exit) {
-    if (pid == 0 || exit == NULL) {
+    if (pid == 0 || exit == nullptr) {
         return child_exit_no_child;
     }
     struct task *parent = scheduler_module_current_task();
-    if (parent == NULL) {
+    if (parent == nullptr) {
         return child_exit_no_child;
     }
 
     child_record *record = child_records_get_ptr(&parent->children, &pid);
-    if (record == NULL) {
+    if (record == nullptr) {
         return child_exit_no_child;
     }
     if (!record->finished) {
@@ -390,7 +390,7 @@ bool scheduler_module_sleep(const uint64_t ns) {
 
     const uint64_t interrupt_flags = cpu_interrupts_disable();
     struct task *task = scheduler_module_current_task();
-    if (task == NULL) {
+    if (task == nullptr) {
         cpu_interrupts_restore(interrupt_flags);
         return false;
     }

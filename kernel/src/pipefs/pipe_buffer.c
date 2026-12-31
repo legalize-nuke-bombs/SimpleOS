@@ -1,23 +1,22 @@
 #include "pipe_buffer.h"
 #include "modules/user/heap_module/heap_module.h"
 #include <shared/memory.h>
-#include <shared/limits.h>
 
 
 bool pipe_buffer_create(pipe_buffer *this, const uint64_t capacity) {
-    if (this == NULL || capacity == 0 || capacity > INT64_MAX) {
+    if (this == nullptr || capacity == 0 || capacity > INT64_MAX) {
         return false;
     }
     *this = (pipe_buffer){0};
     this->data = heap_module_allocate(capacity);
-    if (this->data == NULL) {
+    if (this->data == nullptr) {
         return false;
     }
     this->capacity = capacity;
     return true;
 }
 void pipe_buffer_destroy(pipe_buffer *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return;
     }
     if (this->data) {
@@ -37,7 +36,7 @@ bool pipe_buffer_full(const pipe_buffer *this) {
     return this->count == this->capacity;
 }
 uint64_t pipe_buffer_read(pipe_buffer *this, const uint64_t size, void *output) {
-    if (this == NULL || (output == NULL && size)) {
+    if (this == nullptr || (output == nullptr && size)) {
         return 0;
     }
     const uint64_t result = size < this->count ? size : this->count;
@@ -61,7 +60,7 @@ uint64_t pipe_buffer_read(pipe_buffer *this, const uint64_t size, void *output) 
     return result;
 }
 uint64_t pipe_buffer_write(pipe_buffer *this, const uint64_t size, const void *input) {
-    if (this == NULL || size == 0 || input == NULL || pipe_buffer_full(this)) {
+    if (this == nullptr || size == 0 || input == nullptr || pipe_buffer_full(this)) {
         return 0;
     }
     const uint64_t available = this->capacity - this->count;

@@ -27,14 +27,14 @@ void printer_create(const efi_context *efi_context) {
 }
 void printer_destroy() {
     printer_flush();
-    printer.output = NULL;
+    printer.output = nullptr;
     printer.clean = false;
     printer.buffer_len = 0;
 }
 
 
 bool printer_clear() {
-    if (printer.output == NULL) {
+    if (printer.output == nullptr) {
         return false;
     }
     const bool flushed = printer_flush();
@@ -45,7 +45,7 @@ bool printer_clear() {
 
 
 bool printer_get_size(uint64_t *columns, uint64_t *rows) {
-    if (printer.output == NULL || printer.output->Mode == NULL || columns == NULL || rows == NULL) {
+    if (printer.output == nullptr || printer.output->Mode == nullptr || columns == nullptr || rows == nullptr) {
         return false;
     }
 
@@ -67,14 +67,14 @@ bool printer_get_size(uint64_t *columns, uint64_t *rows) {
 
 
 bool printer_set_cursor_position(const uint64_t column, const uint64_t row) {
-    if (printer.output == NULL || !printer_flush()) {
+    if (printer.output == nullptr || !printer_flush()) {
         return false;
     }
     const EFI_STATUS status = printer.output->SetCursorPosition(printer.output, column, row);
     return !EFI_ERROR(status);
 }
 bool printer_set_cursor_visible(const bool visible) {
-    if (printer.output == NULL || !printer_flush()) {
+    if (printer.output == nullptr || !printer_flush()) {
         return false;
     }
     const EFI_STATUS status = printer.output->EnableCursor(printer.output, visible);
@@ -83,7 +83,7 @@ bool printer_set_cursor_visible(const bool visible) {
 
 
 bool printer_flush() {
-    if (printer.output == NULL) {
+    if (printer.output == nullptr) {
         return false;
     }
     if (printer.buffer_len == 0) {
@@ -101,7 +101,7 @@ void printer_put_char(const char c) {
     printer_put_charw((char16_t)(uint8_t)c);
 }
 void printer_put_charw(const char16_t c) {
-    if (printer.output == NULL || c == u'\0') {
+    if (printer.output == nullptr || c == u'\0') {
         return;
     }
     if (!printer.clean) {
@@ -120,19 +120,19 @@ void printer_put_charw(const char16_t c) {
 
 
 void printer_printf(const char *fmt, ...) {
-    if (printer.output == NULL || fmt == NULL) {
+    if (printer.output == nullptr || fmt == nullptr) {
         return;
     }
 
     va_list args;
     va_start(args, fmt);
-    vfctprintf(printer_format_put_char, NULL, fmt, args);
+    vfctprintf(printer_format_put_char, nullptr, fmt, args);
     va_end(args);
 }
 
 
 void printer_printw(const char16_t *str) {
-    if (printer.output == NULL || str == NULL) {
+    if (printer.output == nullptr || str == nullptr) {
         return;
     }
     for (uint64_t i = 0; true; i++) {

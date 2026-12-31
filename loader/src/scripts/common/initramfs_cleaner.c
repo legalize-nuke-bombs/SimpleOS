@@ -11,13 +11,13 @@ bool initramfs_cleaner_execute(boot_initramfs *initramfs, const char *name) {
             continue;
         }
 
-        bool released = file->data == NULL || memory_free_heaped(&memory_handoff, (void*)file->data);
+        bool released = file->data == nullptr || memory_free_heaped(&memory_handoff, (void*)file->data);
         if (released) {
-            file->data = NULL;
+            file->data = nullptr;
         }
-        const bool name_released = file->name == NULL || memory_free_heaped(&memory_handoff, (void*)file->name);
+        const bool name_released = file->name == nullptr || memory_free_heaped(&memory_handoff, (void*)file->name);
         if (name_released) {
-            file->name = NULL;
+            file->name = nullptr;
         }
         released = released && name_released;
         if (!released) {

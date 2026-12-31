@@ -13,7 +13,7 @@ static uint32_t clock_time_days_in_month(uint16_t year, uint8_t month);
 
 
 bool clock_time_is_valid(const clock_time *time) {
-    if (time == NULL || time->year < CLOCK_TIME_YEAR_MIN || time->year > CLOCK_TIME_YEAR_MAX ||
+    if (time == nullptr || time->year < CLOCK_TIME_YEAR_MIN || time->year > CLOCK_TIME_YEAR_MAX ||
         time->month < 1 || time->month > 12 || time->day < 1 || time->hour > 23 || time->minute > 59 ||
         time->second > 59 || time->nanosecond >= NANOSECONDS_PER_SECOND) {
         return false;

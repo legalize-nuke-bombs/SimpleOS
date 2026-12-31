@@ -14,7 +14,7 @@ static void editor_session_delete(editor_session *this);
 
 
 editor_session_action editor_session_handle_input(editor_session *this, const editor_input input) {
-    if (this == NULL || this->document == NULL) {
+    if (this == nullptr || this->document == nullptr) {
         return EDITOR_SESSION_ACTION_NONE;
     }
     if (input.type == EDITOR_INPUT_NONE) {
@@ -95,7 +95,7 @@ editor_session_action editor_session_handle_input(editor_session *this, const ed
     return EDITOR_SESSION_ACTION_NONE;
 }
 void editor_session_save_finished(editor_session *this, const bool success) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return;
     }
 
@@ -108,7 +108,7 @@ void editor_session_save_finished(editor_session *this, const bool success) {
     }
 }
 editor_position editor_session_update_view(editor_session *this) {
-    if (this == NULL || this->document == NULL) {
+    if (this == nullptr || this->document == nullptr) {
         return (editor_position){0};
     }
 

@@ -33,7 +33,7 @@ void jitter_prepare(struct jitter *this, const uint64_t samples) {
     const uint64_t end = this->current_sample + minu64(samples, remaining);
     for (uint64_t i = this->current_sample; i < end; i++) {
         uint64_t l1;
-        cpu_rdtscp(&l1, NULL);
+        cpu_rdtscp(&l1, nullptr);
 
         uint64_t idx = sm64(l1) % JITTER_MEMORY_LEN;
         for (uint64_t j = 0; j < JITTER_SAMPLE_WORK_ITERATIONS; j++) {
@@ -48,7 +48,7 @@ void jitter_prepare(struct jitter *this, const uint64_t samples) {
         }
 
         uint64_t l2;
-        cpu_rdtscp(&l2, NULL);
+        cpu_rdtscp(&l2, nullptr);
 
         const JITTER_D1_WORD dl = (JITTER_D1_WORD)(l2 - l1);
         this->d1[i] = dl;

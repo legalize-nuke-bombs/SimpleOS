@@ -36,7 +36,7 @@ static void usermode_helper_module_on_create() {
     LOG(INFO, "Usermode helper init=%s", init);
 
     char *copy = strdup(init, heap_module_allocate);
-    if (copy == NULL) {
+    if (copy == nullptr) {
         LOG(WARN, "Usermode helper module failed to copy init command");
         return;
     }
@@ -47,7 +47,7 @@ static void usermode_helper_module_on_create() {
     while (words_num < USERMODE_HELPER_MAX_WORDS) {
         uint64_t word_size;
         const char *word = string_next_word(&cursor, " \t\r\n", &word_size);
-        if (word == NULL) {
+        if (word == nullptr) {
             break;
         }
         ((char*)word)[word_size] = '\0';
@@ -58,15 +58,15 @@ static void usermode_helper_module_on_create() {
         heap_module_free(copy);
         return;
     }
-    if (words_num == USERMODE_HELPER_MAX_WORDS && string_next_word(&cursor, " \t\r\n", NULL) != NULL) {
+    if (words_num == USERMODE_HELPER_MAX_WORDS && string_next_word(&cursor, " \t\r\n", nullptr) != nullptr) {
         LOG(WARN, "Usermode helper module init command has too many arguments");
         heap_module_free(copy);
         return;
     }
 
     const char *path = words[0];
-    file *file = disk_module_file_open(path, (file_mode){.access = file_access_read_only}, NULL);
-    if (file == NULL) {
+    file *file = disk_module_file_open(path, (file_mode){.access = file_access_read_only}, nullptr);
+    if (file == nullptr) {
         LOG(WARN, "Usermode helper module failed to open %s", path);
         heap_module_free(copy);
         return;
@@ -82,14 +82,14 @@ static void usermode_helper_module_on_create() {
     const uint64_t size = (uint64_t)opened_size;
 
     const void *data = file_direct_read(file);
-    if (data == NULL) {
+    if (data == nullptr) {
         LOG(WARN, "Usermode helper module failed to read %s", path);
         file_close(file);
         heap_module_free(copy);
         return;
     }
 
-    const task_execute_result result = scheduler_module_register_task(0, path, data, size, false, NULL, words_num - 1, words + 1);
+    const task_execute_result result = scheduler_module_register_task(0, path, data, size, false, nullptr, words_num - 1, words + 1);
     if (!result.ok) {
         LOG(WARN, "Usermode helper module failed to register init %s: error=%d", path, result.error);
     }

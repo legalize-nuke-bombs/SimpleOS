@@ -18,7 +18,7 @@ void console_destroy(console *this) {
 }
 
 bool console_notify_key_pressed(console *this, const char c, const char **line) {
-    *line = NULL;
+    *line = nullptr;
     if (c == '\0' || (c != '\b' && c != '\n' && this->line_len >= CONSOLE_LINE_MAX_LEN) || (c == '\b' && this->line_len == 0)) {
         return true;
     }

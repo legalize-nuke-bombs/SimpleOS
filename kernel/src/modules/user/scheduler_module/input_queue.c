@@ -18,5 +18,5 @@ void input_queue_push(input_queue *this, const input_event event) {
     input_event_queue_push(&this->events, &event);
 }
 bool input_queue_read(input_queue *this, input_event *event) {
-    return event != NULL && input_event_queue_read(&this->events, 1, event) == 1;
+    return event != nullptr && input_event_queue_read(&this->events, 1, event) == 1;
 }

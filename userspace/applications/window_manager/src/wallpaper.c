@@ -21,13 +21,13 @@ static const uint8_t PROTECTED_KEY[32] = {
 
 SDL_Surface* wallpaper_load(const char *path) {
     FILE *f = fopen(path, "rb");
-    if (f == NULL) {
+    if (f == nullptr) {
         fprintf(stderr, "failed to open file: %s\n", path);
-        return NULL;
+        return nullptr;
     }
 
-    uint8_t *buf = NULL;
-    SDL_Surface *surface = NULL;
+    uint8_t *buf = nullptr;
+    SDL_Surface *surface = nullptr;
     if (fseek(f, 0, SEEK_END) != 0) {
         fprintf(stderr, "failed to seek file: %s\n", path);
         goto cleanup;
@@ -44,7 +44,7 @@ SDL_Surface* wallpaper_load(const char *path) {
 
     const uint64_t fsize = (uint64_t)fsize_raw;
     buf = malloc(fsize);
-    if (buf == NULL) {
+    if (buf == nullptr) {
         fprintf(stderr, "out of memory\n");
         goto cleanup;
     }
@@ -63,7 +63,7 @@ SDL_Surface* wallpaper_load(const char *path) {
         nonce,
         png_data,
         png_size,
-        NULL,
+        nullptr,
         0,
         calculated_tag,
         br_chacha20_ct_run,
@@ -80,12 +80,12 @@ SDL_Surface* wallpaper_load(const char *path) {
     }
 
     SDL_IOStream *io = SDL_IOFromConstMem(png_data, png_size);
-    if (io == NULL) {
+    if (io == nullptr) {
         fprintf(stderr, "failed to create png input: %s\n", SDL_GetError());
         goto cleanup;
     }
     surface = SDL_LoadPNG_IO(io, true);
-    if (surface == NULL) {
+    if (surface == nullptr) {
         fprintf(stderr, "failed to decode png: %s\n", SDL_GetError());
     }
 

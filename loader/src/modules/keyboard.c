@@ -19,16 +19,16 @@ void keyboard_create(const efi_context *efi_context) {
     keyboard.input = efi_context->system_table->ConIn;
 }
 void keyboard_destroy() {
-    keyboard.boot_services = NULL;
-    keyboard.input = NULL;
+    keyboard.boot_services = nullptr;
+    keyboard.input = nullptr;
 }
 
 
 EFI_STATUS keyboard_wait_for_key(EFI_INPUT_KEY *out) {
-    if (out == NULL) {
+    if (out == nullptr) {
         return EFI_INVALID_PARAMETER;
     }
-    if (keyboard.boot_services == NULL || keyboard.input == NULL) {
+    if (keyboard.boot_services == nullptr || keyboard.input == nullptr) {
         return EFI_NOT_STARTED;
     }
 
@@ -54,10 +54,10 @@ EFI_STATUS keyboard_wait_for_key(EFI_INPUT_KEY *out) {
 
 
 EFI_STATUS keyboard_wait_for_key_timeout(const uint64_t ms, EFI_INPUT_KEY *out) {
-    if (out == NULL) {
+    if (out == nullptr) {
         return EFI_INVALID_PARAMETER;
     }
-    if (keyboard.boot_services == NULL || keyboard.input == NULL) {
+    if (keyboard.boot_services == nullptr || keyboard.input == nullptr) {
         return EFI_NOT_STARTED;
     }
 

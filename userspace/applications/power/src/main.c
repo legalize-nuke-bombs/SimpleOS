@@ -54,7 +54,7 @@ int main(const int argc, char *argv[]) {
 
 
 static bool parse_delay(const char *text, uint64_t *output) {
-    if (text == NULL || *text == '\0') {
+    if (text == nullptr || *text == '\0') {
         return false;
     }
     for (const char *cursor = text; *cursor; cursor++) {
@@ -64,7 +64,7 @@ static bool parse_delay(const char *text, uint64_t *output) {
     }
 
     errno = 0;
-    char *end = NULL;
+    char *end = nullptr;
     const uint64_t seconds = strtoull(text, &end, 10);
     if (errno == ERANGE || end == text || *end != '\0' || seconds > UINT64_MAX / 1000000000ULL) {
         return false;

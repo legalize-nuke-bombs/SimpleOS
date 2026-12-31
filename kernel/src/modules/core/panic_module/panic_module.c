@@ -26,7 +26,7 @@ _Noreturn void panic_module_panic(const char *module_name, const char *fmt, ...)
 
     char details[PANIC_DETAILS_SIZE];
     const char *details_safe = "(no details)";
-    if (fmt != NULL) {
+    if (fmt != nullptr) {
         va_list args;
         va_start(args, fmt);
         const int written = vsnprintf(details, sizeof(details), fmt, args);

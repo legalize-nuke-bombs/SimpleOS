@@ -174,12 +174,12 @@ static void SIMPLEOS_HandleMessage(SDL_Window *window, const wm_server_message *
 }
 
 void SIMPLEOS_PumpEvents(SDL_VideoDevice *_this) {
-    if (_this == NULL || _this->internal == NULL) {
+    if (_this == nullptr || _this->internal == nullptr) {
         return;
     }
     const SDL_VideoData *video = _this->internal;
     SDL_Window *window = video->window;
-    if (window == NULL || window->internal == NULL) {
+    if (window == nullptr || window->internal == nullptr) {
         return;
     }
 
@@ -204,7 +204,7 @@ void SIMPLEOS_PumpEvents(SDL_VideoDevice *_this) {
             return;
         }
         SIMPLEOS_HandleMessage(window, &message);
-        if (SIMPLEOS_CurrentWindow(window->id) == NULL) {
+        if (SIMPLEOS_CurrentWindow(window->id) == nullptr) {
             return;
         }
     }
@@ -213,11 +213,11 @@ void SIMPLEOS_PumpEvents(SDL_VideoDevice *_this) {
 
 static SDL_Window *SIMPLEOS_CurrentWindow(const SDL_WindowID id) {
     SDL_Window *window = SDL_GetWindowFromID(id);
-    return window != NULL && window->internal != NULL ? window : NULL;
+    return window != nullptr && window->internal != nullptr ? window : nullptr;
 }
 static void SIMPLEOS_ApplyVisibility(const SDL_WindowID id, const bool visible) {
     SDL_Window *window = SIMPLEOS_CurrentWindow(id);
-    if (window == NULL) {
+    if (window == nullptr) {
         return;
     }
     SDL_WindowData *data = window->internal;
@@ -228,7 +228,7 @@ static void SIMPLEOS_ApplyVisibility(const SDL_WindowID id, const bool visible) 
     data->visible = visible;
     SDL_SendWindowEvent(window, visible ? SDL_EVENT_WINDOW_EXPOSED : SDL_EVENT_WINDOW_OCCLUDED, 0, 0);
     window = SIMPLEOS_CurrentWindow(id);
-    if (window != NULL) {
-        SDL_SetKeyboardFocus(visible ? window : NULL);
+    if (window != nullptr) {
+        SDL_SetKeyboardFocus(visible ? window : nullptr);
     }
 }

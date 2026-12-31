@@ -15,8 +15,8 @@ typedef struct editor_document {
 
 editor_document* editor_document_create(memory_scope *scope) {
     editor_document *this = memory_allocate_heaped(scope, sizeof(editor_document));
-    if (this == NULL) {
-        return NULL;
+    if (this == nullptr) {
+        return nullptr;
     }
 
     this->scope = scope;
@@ -25,7 +25,7 @@ editor_document* editor_document_create(memory_scope *scope) {
     return this;
 }
 bool editor_document_destroy(editor_document *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return true;
     }
 
@@ -35,7 +35,7 @@ bool editor_document_destroy(editor_document *this) {
 
 
 editor_document_load_result editor_document_load(editor_document *this, const void *data, const uint64_t size) {
-    if (this == NULL || (data == NULL && size > 0)) {
+    if (this == nullptr || (data == nullptr && size > 0)) {
         return EDITOR_DOCUMENT_LOAD_INVALID_ARGUMENT;
     }
 
@@ -70,13 +70,13 @@ editor_document_load_result editor_document_load(editor_document *this, const vo
     return EDITOR_DOCUMENT_LOAD_OK;
 }
 const char* editor_document_content(const editor_document *this) {
-    if (this == NULL) {
-        return NULL;
+    if (this == nullptr) {
+        return nullptr;
     }
     return this->content;
 }
 uint64_t editor_document_length(const editor_document *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return 0;
     }
     return this->length;
@@ -84,7 +84,7 @@ uint64_t editor_document_length(const editor_document *this) {
 
 
 bool editor_document_insert_char(editor_document *this, const uint64_t offset, const char c) {
-    if (this == NULL || offset > this->length || (c != '\n' && (c < ' ' || c > '~')) ||
+    if (this == nullptr || offset > this->length || (c != '\n' && (c < ' ' || c > '~')) ||
         this->length >= EDITOR_DOCUMENT_MAX_SIZE) {
         return false;
     }
@@ -96,7 +96,7 @@ bool editor_document_insert_char(editor_document *this, const uint64_t offset, c
     return true;
 }
 bool editor_document_delete_char(editor_document *this, const uint64_t offset) {
-    if (this == NULL || offset >= this->length) {
+    if (this == nullptr || offset >= this->length) {
         return false;
     }
 
@@ -108,7 +108,7 @@ bool editor_document_delete_char(editor_document *this, const uint64_t offset) {
 
 
 editor_line_span editor_document_line_span(const editor_document *this, uint64_t offset) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return (editor_line_span){0};
     }
     if (offset > this->length) {
@@ -125,7 +125,7 @@ editor_line_span editor_document_line_span(const editor_document *this, uint64_t
     return span;
 }
 uint64_t editor_document_line_index(const editor_document *this, uint64_t offset) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return 0;
     }
     if (offset > this->length) {
@@ -141,7 +141,7 @@ uint64_t editor_document_line_index(const editor_document *this, uint64_t offset
     return line;
 }
 uint64_t editor_document_line_start(const editor_document *this, const uint64_t line) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return EDITOR_DOCUMENT_INVALID_OFFSET;
     }
     if (line == 0) {

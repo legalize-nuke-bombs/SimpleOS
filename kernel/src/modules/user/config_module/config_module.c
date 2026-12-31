@@ -38,7 +38,7 @@ struct config_module {
 
 setting_status config_module_get_bool(const char* key, const bool fallback, bool *output) {
     char **p = settings_get_ptr(&config_module.settings, &key);
-    if (p == NULL) {
+    if (p == nullptr) {
         *output = fallback;
         return setting_status_not_found;
     }
@@ -58,7 +58,7 @@ setting_status config_module_get_bool(const char* key, const bool fallback, bool
 
 setting_status config_module_get_u64(const char* key, const uint64_t fallback, uint64_t *output) {
     char **p = settings_get_ptr(&config_module.settings, &key);
-    if (p == NULL) {
+    if (p == nullptr) {
         *output = fallback;
         return setting_status_not_found;
     }
@@ -82,7 +82,7 @@ setting_status config_module_get_u64(const char* key, const uint64_t fallback, u
 
 setting_status config_module_get_string(const char* key, const char* fallback, const char **output) {
     char **p = settings_get_ptr(&config_module.settings, &key);
-    if (p == NULL) {
+    if (p == nullptr) {
         *output = fallback;
         return setting_status_not_found;
     }
@@ -114,14 +114,14 @@ static int32_t config_module_handle_entry(void *user, const char *section, const
         LOG(WARN, "Config module ignored setting %s from unsupported section %s", key, section);
         return 1;
     }
-    if (settings_get_ptr(&config_module.settings, &key) != NULL) {
+    if (settings_get_ptr(&config_module.settings, &key) != nullptr) {
         LOG(WARN, "Config module ignored duplicate setting %s", key);
         return 1;
     }
 
     const char *k = strdup(key, heap_module_allocate);
     char *v = strdup(value, heap_module_allocate);
-    if (k == NULL || v == NULL) {
+    if (k == nullptr || v == nullptr) {
         LOG(WARN, "Config module failed to allocate memory for setting %s", key);
         heap_module_free((void*)k);
         heap_module_free(v);
@@ -135,8 +135,8 @@ static int32_t config_module_handle_entry(void *user, const char *section, const
     return 1;
 }
 static void config_module_parse_config_file() {
-    file *f = disk_module_file_open("A:/config.ini", (file_mode){.access = file_access_read_only}, NULL);
-    if (f == NULL) {
+    file *f = disk_module_file_open("A:/config.ini", (file_mode){.access = file_access_read_only}, nullptr);
+    if (f == nullptr) {
         LOG(WARN, "Config module failed to open config file");
         return;
     }
@@ -150,13 +150,13 @@ static void config_module_parse_config_file() {
     const uint64_t size = (uint64_t)opened_size;
 
     const void *buf = file_direct_read(f);
-    if (buf == NULL) {
+    if (buf == nullptr) {
         LOG(WARN, "Config module failed to read config file");
         file_close(f);
         return;
     }
 
-    const int32_t err = ini_parse_buffer(buf, size, config_module_handle_entry, NULL);
+    const int32_t err = ini_parse_buffer(buf, size, config_module_handle_entry, nullptr);
     if (err) {
         LOG(WARN, "Config module failed to parse config.ini at line %d", err);
     }

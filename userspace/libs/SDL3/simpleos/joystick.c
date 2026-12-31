@@ -14,7 +14,7 @@ bool SDL_UpdateSteamVirtualGamepadInfo() {
 }
 
 const SDL_SteamVirtualGamepadInfo *SDL_GetSteamVirtualGamepadInfo(int slot) {
-    return NULL;
+    return nullptr;
 }
 
 void SDL_QuitSteamVirtualGamepadInfo() {

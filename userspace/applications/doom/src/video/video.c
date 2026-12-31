@@ -10,26 +10,26 @@ bool video_create(video *this) {
     }
 
     this->window = SDL_CreateWindow("DOOM", (int)state.api->graphics_width(), (int)state.api->graphics_height(), SDL_WINDOW_FULLSCREEN);
-    if (this->window == NULL) {
+    if (this->window == nullptr) {
         return false;
     }
     return true;
 }
 void video_destroy(video *this) {
-    if (this == NULL) {
+    if (this == nullptr) {
         return;
     }
-    if (this->doom_surface != NULL) {
+    if (this->doom_surface != nullptr) {
         SDL_DestroySurface(this->doom_surface);
     }
-    if (this->window != NULL) {
+    if (this->window != nullptr) {
         SDL_DestroyWindow(this->window);
     }
     *this = (video){0};
     SDL_Quit();
 }
 bool video_create_doom_surface(video *this) {
-    if (this == NULL || this->doom_surface != NULL) {
+    if (this == nullptr || this->doom_surface != nullptr) {
         return false;
     }
     this->doom_surface = SDL_CreateSurfaceFrom(
@@ -39,10 +39,10 @@ bool video_create_doom_surface(video *this) {
         DG_ScreenBuffer,
         DOOMGENERIC_RESX * sizeof(uint32_t)
     );
-    return this->doom_surface != NULL;
+    return this->doom_surface != nullptr;
 }
 bool video_draw(video *this) {
-    if (this == NULL || this->window == NULL || this->doom_surface == NULL) {
+    if (this == nullptr || this->window == nullptr || this->doom_surface == nullptr) {
         return false;
     }
     if (SDL_GetWindowFlags(this->window) & SDL_WINDOW_OCCLUDED) {
@@ -50,12 +50,12 @@ bool video_draw(video *this) {
     }
 
     SDL_Surface *window_surface = SDL_GetWindowSurface(this->window);
-    return window_surface != NULL &&
-        SDL_BlitSurfaceScaled(this->doom_surface, NULL, window_surface, NULL, SDL_SCALEMODE_NEAREST) &&
+    return window_surface != nullptr &&
+        SDL_BlitSurfaceScaled(this->doom_surface, nullptr, window_surface, nullptr, SDL_SCALEMODE_NEAREST) &&
         SDL_UpdateWindowSurface(this->window);
 }
 void video_set_title(video *this, const char *title) {
-    if (this != NULL && this->window != NULL && title != NULL) {
+    if (this != nullptr && this->window != nullptr && title != nullptr) {
         SDL_SetWindowTitle(this->window, title);
     }
 }

@@ -26,7 +26,7 @@ clock_t simpleos_elapsed_clock() {
     return (clock_t)(ns / (1000000000ULL / CLOCKS_PER_SEC));
 }
 int clock_gettime(const clockid_t clock_id, struct timespec *time) {
-    if (time == NULL) {
+    if (time == nullptr) {
         errno = EFAULT;
         return -1;
     }
@@ -67,7 +67,7 @@ int clock_getres(const clockid_t clock_id, struct timespec *resolution) {
     return 0;
 }
 int nanosleep(const struct timespec *duration, struct timespec *remaining) {
-    if (duration == NULL) {
+    if (duration == nullptr) {
         errno = EFAULT;
         return -1;
     }
@@ -101,7 +101,7 @@ int timespec_getres(struct timespec *resolution, const int base) {
 
 
 int gettimeofday(struct timeval *restrict time, void *restrict timezone) {
-    if (time == NULL) {
+    if (time == nullptr) {
         return 0;
     }
 
@@ -123,7 +123,7 @@ clock_t times(struct tms *buf) {
 
 
 static bool clock_time_to_unix(const clock_time *time, time_t *output) {
-    if (time == NULL || output == NULL || !clock_time_valid(time)) {
+    if (time == nullptr || output == nullptr || !clock_time_valid(time)) {
         return false;
     }
 
