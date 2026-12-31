@@ -1,8 +1,10 @@
 #include "process.h"
 #include <lauxlib.h>
 #include <simple_runtime.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/wait.h>
 
 
 #define PROCESS_MAX_ARGS 64
@@ -86,19 +88,16 @@ static bool process_execute(const char *path, const uint64_t user_args_num, cons
         return false;
     }
 
-    while (true) {
-        child_exit exit;
-        const child_exit_result result = state.api->take_specific_child_exit(executed.pid, &exit);
-        if (result == child_exit_taken) {
-            *out_exit_code = exit.exit_code;
-            return true;
-        }
-        if (result == child_exit_no_child) {
-            printf("failed to wait for process\n");
-            return false;
-        }
-        sleep_ns(1000000ULL);
+    int status;
+    const pid_t waited = waitpid((pid_t)executed.pid, &status, 0);
+    if (waited != (pid_t)executed.pid || !WIFEXITED(status)) {
+        printf("failed to wait for process\n");
+        return false;
     }
+
+    *out_exit_code = WEXITSTATUS(status);
+    printf("Process finished with exit code %" PRId64 "\n", *out_exit_code);
+    return true;
 }
 static void process_print_execute_error(const task_execute_error error) {
     const char *message = "failed to execute program";

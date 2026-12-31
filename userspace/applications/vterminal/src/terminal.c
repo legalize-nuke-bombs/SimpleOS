@@ -1,6 +1,5 @@
 #include "terminal.h"
 #include <simple_runtime.h>
-#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "console.h"
@@ -44,9 +43,9 @@ void terminal_destroy(terminal *this) {
 }
 
 
-bool terminal_run(terminal *this) {
+int terminal_run(terminal *this) {
     if (this == nullptr) {
-        return false;
+        return 1;
     }
 
     while (true) {
@@ -64,25 +63,28 @@ bool terminal_run(terminal *this) {
 
                 const char *line;
                 if (!console_notify_key_pressed(this->console, event.key.key, &line)) {
-                    return false;
+                    return 1;
                 }
                 if (line != nullptr && !process_queue_input(this->process, line)) {
-                    return false;
+                    return 1;
                 }
             }
         }
         if (!process_pump(this->process, &progress)) {
-            return false;
+            return 1;
         }
 
-        child_exit exit;
-        if (process_finished(this->process, &exit)) {
+        int exit_code;
+        if (process_finished(this->process, &exit_code)) {
             char message[64];
-            snprintf(message, sizeof(message), "\nProcess finished with exit code %" PRId64 "\n", exit.exit_code);
-            return printer_print(this->printer, message) && printer_flush(this->printer) && exit.exit_code == 0;
+            snprintf(message, sizeof(message), "\nProcess finished with exit code %d\n", exit_code);
+            if (!printer_print(this->printer, message) || !printer_flush(this->printer)) {
+                return 1;
+            }
+            return exit_code;
         }
         if (progress && !printer_flush(this->printer)) {
-            return false;
+            return 1;
         }
         if (!progress) {
             sleep_ns(1000000ULL);

@@ -152,13 +152,17 @@ static bool repl_is_blank(const char *const buffer) {
     return true;
 }
 static bool repl_run_buffer(lua_State *const state, const char *const buffer, const uint64_t size) {
-    int status = repl_load_expression(state, buffer, size);
+    bool statement_incomplete = false;
+    bool expression = false;
+    int status = luaL_loadbufferx(state, buffer, size, "=stdin", nullptr);
     if (status == LUA_ERRSYNTAX) {
+        statement_incomplete = repl_is_incomplete(state);
         lua_pop(state, 1);
-        status = luaL_loadbufferx(state, buffer, size, "=stdin", nullptr);
+        status = repl_load_expression(state, buffer, size);
+        expression = status == LUA_OK;
     }
     if (status != LUA_OK) {
-        if (status == LUA_ERRSYNTAX && repl_is_incomplete(state)) {
+        if (status == LUA_ERRSYNTAX && (statement_incomplete || repl_is_incomplete(state))) {
             lua_pop(state, 1);
             return false;
         }
@@ -167,7 +171,7 @@ static bool repl_run_buffer(lua_State *const state, const char *const buffer, co
         return true;
     }
 
-    status = lua_pcall(state, 0, LUA_MULTRET, 0);
+    status = lua_pcall(state, 0, expression ? LUA_MULTRET : 0, 0);
     if (status != LUA_OK) {
         repl_print_error(state);
         lua_pop(state, 1);
@@ -217,11 +221,10 @@ static bool repl_is_incomplete(lua_State *const state) {
 }
 static void repl_print_error(lua_State *const state) {
     const char *const message = lua_tostring(state, -1);
-    fprintf(stderr, "%s\n", message != nullptr ? message : "execution failed");
-    fflush(stderr);
+    fprintf(stdout, "%s\n", message != nullptr ? message : "execution failed");
+    fflush(stdout);
 }
 static int repl_help(lua_State *const state) {
-    puts("Code runs directly; unfinished blocks continue at >>.");
     puts("execute(path, ...) runs a program; exit([code]) exits.");
     return 0;
 }

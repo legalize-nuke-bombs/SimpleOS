@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
 
 
 #define PROCESS_INPUT_CAPACITY 1024
@@ -16,7 +17,7 @@
 struct process {
     printer *printer;
     uint64_t pid;
-    child_exit exit;
+    int exit_code;
     bool exit_taken;
 
     uint64_t stdin_fd;
@@ -140,11 +141,18 @@ bool process_pump(process *this, bool *progress) {
         process_pump_output(this, &this->stdout_fd, PROCESS_COLOR_STDOUT, progress) &&
         process_pump_output(this, &this->stderr_fd, PROCESS_COLOR_STDERR, progress);
 }
-bool process_finished(process *this, child_exit *exit) {
+bool process_finished(process *this, int *exit_code) {
     if (!this->exit_taken) {
-        if (this->pid == 0 || state.api->take_specific_child_exit(this->pid, &this->exit) != child_exit_taken) {
+        if (this->pid == 0) {
             return false;
         }
+
+        int status;
+        const pid_t waited = waitpid((pid_t)this->pid, &status, WNOHANG);
+        if (waited != (pid_t)this->pid || !WIFEXITED(status)) {
+            return false;
+        }
+        this->exit_code = WEXITSTATUS(status);
         this->exit_taken = true;
         if (this->stdin_fd != FD_INVALID) {
             state.api->file_close(this->stdin_fd);
@@ -156,8 +164,8 @@ bool process_finished(process *this, child_exit *exit) {
     if (this->stdout_fd != FD_INVALID || this->stderr_fd != FD_INVALID) {
         return false;
     }
-    if (exit) {
-        *exit = this->exit;
+    if (exit_code) {
+        *exit_code = this->exit_code;
     }
     return true;
 }

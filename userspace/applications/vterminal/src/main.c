@@ -31,10 +31,10 @@ int main(const int argc, char **argv) {
         return 1;
     }
 
-    const bool result = terminal_run(term);
+    const int result = terminal_run(term);
     terminal_destroy(term);
     state.api->display_release_tab(tab);
-    return result ? 0 : 1;
+    return result;
 }
 
 
