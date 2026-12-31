@@ -7,7 +7,11 @@
       <w>GBOOKINGS</w>
       <w>Initd</w>
       <w>Libс</w>
+      <w>MORECORE</w>
       <w>MPAGE</w>
+      <w>MREMAP</w>
+      <w>MSPACES</w>
+      <w>MUNMAP</w>
       <w>MXCSR</w>
       <w>Vterminal</w>
       <w>addf</w>
@@ -23,12 +27,14 @@
       <w>divf</w>
       <w>divi</w>
       <w>divu</w>
+      <w>dlmalloc's</w>
       <w>dvar</w>
       <w>endptr</w>
       <w>equalf</w>
       <w>equali</w>
       <w>equalu</w>
       <w>gbooking</w>
+      <w>getpagesize</w>
       <w>gettimeofday</w>
       <w>gpriority</w>
       <w>hgraphics</w>
@@ -41,6 +47,7 @@
       <w>lessu</w>
       <w>logl</w>
       <w>logln</w>
+      <w>mallopt</w>
       <w>maxu</w>
       <w>memcpy</w>
       <w>modi</w>
@@ -48,8 +55,10 @@
       <w>monocypher</w>
       <w>mpages</w>
       <w>mregion</w>
+      <w>mspace</w>
       <w>mulf</w>
       <w>mulu</w>
+      <w>munmap</w>
       <w>nequalf</w>
       <w>nequali</w>
       <w>nequalu</w>
