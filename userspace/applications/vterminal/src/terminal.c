@@ -18,7 +18,7 @@ struct terminal {
 };
 
 
-terminal *terminal_create(const uint64_t tab, const char *shell_path) {
+terminal *terminal_create(const uint64_t tab, const char *program_path) {
     terminal *this = calloc(1, sizeof(terminal));
     if (this == nullptr) {
         return nullptr;
@@ -27,7 +27,7 @@ terminal *terminal_create(const uint64_t tab, const char *shell_path) {
     this->printer = printer_create(tab);
     this->console = console_create(this->printer, tab);
     this->process = process_create(this->printer);
-    if (this->printer == nullptr || this->console == nullptr || this->process == nullptr || !process_start(this->process, shell_path)) {
+    if (this->printer == nullptr || this->console == nullptr || this->process == nullptr || !process_start(this->process, program_path)) {
         terminal_destroy(this);
         return nullptr;
     }
@@ -78,7 +78,7 @@ bool terminal_run(terminal *this) {
         child_exit exit;
         if (process_finished(this->process, &exit)) {
             char message[64];
-            snprintf(message, sizeof(message), "\nShell finished with exit code %" PRId64 "\n", exit.exit_code);
+            snprintf(message, sizeof(message), "\nProcess finished with exit code %" PRId64 "\n", exit.exit_code);
             return printer_print(this->printer, message) && printer_flush(this->printer) && exit.exit_code == 0;
         }
         if (progress && !printer_flush(this->printer)) {

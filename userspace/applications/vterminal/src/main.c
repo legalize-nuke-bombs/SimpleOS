@@ -11,7 +11,7 @@ static bool parse_tab(const char *text, uint64_t *output);
 
 int main(const int argc, char **argv) {
     if (argc != 3) {
-        fprintf(stderr, "usage: %s <tab> <shell_path>\n", argv[0]);
+        fprintf(stderr, "usage: %s <tab> <program_path>\n", argv[0]);
         return 1;
     }
 
