@@ -225,7 +225,8 @@ static void repl_print_error(lua_State *const state) {
     fflush(stdout);
 }
 static int repl_help(lua_State *const state) {
-    puts("execute(path, ...) runs a program; exit([code]) exits.");
+    puts("execute(path, ...) - Run a program and print its exit code");
+    puts("exit([code]) - Exit the shell");
     return 0;
 }
 static int repl_exit(lua_State *const state) {
