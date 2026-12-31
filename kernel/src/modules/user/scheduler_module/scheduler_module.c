@@ -63,7 +63,6 @@ static void scheduler_module_on_create() {
     if (config_module_get_bool("block_untrusted", false, &scheduler_module.block_untrusted) != setting_status_ok) {
         LOG(WARN, "Scheduler module failed to get block_untrusted setting, fallback to %d", scheduler_module.block_untrusted);
     }
-    LOG(INFO, "Scheduler module block_untrusted=%d", scheduler_module.block_untrusted);
     if (!timer_module_subscribe(&scheduler_module, scheduler_module_handle_tick)) {
         PANIC(scheduler_module_vtable.base.name, "Failed to subscribe to timer");
     }
@@ -93,11 +92,9 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
         result.error = task_execute_error_invalid_argument;
         return result;
     }
-    LOG(INFO, "Scheduler module is loading task name=%s...", name ? name : "(null)");
 
     const char *trusted_name = integrity_module_check(data, size);
     if ((scheduler_module.block_untrusted || block_untrusted) && trusted_name == nullptr) {
-        LOG(INFO, "Schedule module blocked untrusted task %s", name ? name : "(null)");
         result.error = task_execute_error_untrusted;
         goto done;
     }
@@ -108,7 +105,9 @@ task_execute_result scheduler_module_register_task(const uint64_t parent_pid, co
     };
     const enum elf_status status = elf_image_create(&image, data, size, MEMORY_PAGE_SIZE, allocator);
     if (status != elf_status_ok) {
-        LOG(status == elf_status_memory_error ? WARN : INFO, "Schedule module failed to create elf_image for task %s status=%u", name ? name : "(null)", (uint32_t)status);
+        if (status == elf_status_memory_error) {
+            LOG(WARN, "Schedule module failed to create elf_image for task %s status=%u", name ? name : "(null)", (uint32_t)status);
+        }
         if (status == elf_status_unsupported_image) {
             result.error = task_execute_error_unsupported_image;
         }
@@ -174,9 +173,6 @@ done:
         task_destroy(&task);
     }
     elf_image_destroy(&image);
-    if (result.ok) {
-        LOG(INFO, "Scheduler module registered task pid=%llu trusted=%s", (unsigned long long)result.pid, trusted_name ? trusted_name : "untrusted");
-    }
     return result;
 }
 
@@ -248,7 +244,6 @@ static void scheduler_module_reap_done() {
         scheduler_module_detach_children(task);
         task_destroy(task);
         tasks_remove(&scheduler_module.tasks, &task_pid);
-        LOG(INFO, "Scheduler module finished task pid=%llu with exit code %lld", (unsigned long long)task_pid, (long long)task_exit_code);
     }
 }
 static struct task *scheduler_module_find_next() {
@@ -297,9 +292,6 @@ static void scheduler_module_resume_next(struct task *next, const struct timer_c
     next->state = task_state_running;
     scheduler_module.current_pid = next->pid;
     *args->next_frame_is_initial = initial;
-    if (initial) {
-        LOG(INFO, "Scheduler module starting task: pid=%llu", (unsigned long long)next->pid);
-    }
     *args->next_frame = task_prepare_restore(next);
 }
 

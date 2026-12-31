@@ -239,7 +239,6 @@ static void random_module_seed(uint8_t *output, const uint64_t len) {
 }
 
 static void random_module_reseed() {
-    LOG(INFO, "Random module reseed");
     random_module_seed((uint8_t*)&random_module.key, sizeof(random_module.key));
     random_module.ready = true;
 
